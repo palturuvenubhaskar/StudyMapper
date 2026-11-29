@@ -5,7 +5,7 @@ import { generateMorningDigest } from '../../core/analytics/morningDigest';
 import { Bot, X, Plus, Trash2, Edit2, Check, Menu, MoreVertical, MessageSquare, Maximize2, Minimize2, GraduationCap, AlertCircle, Sparkles } from 'lucide-react';
 import GeneratingState from '../GeneratingState/GeneratingState';
 import AIChatPanel from './AIChatPanel';
-import { consumeAICoachRequest } from './coachBridge';
+import { consumeAICoachRequest, consumeAICoachPrompt } from './coachBridge';
 import './AIAssistant.css';
 
 export default function AIAssistant({ userId = 'guest', currentTopic = null, currentActivity = 'general' }) {
@@ -62,6 +62,7 @@ export default function AIAssistant({ userId = 'guest', currentTopic = null, cur
   const [sessions, setSessions] = useState([]);
   const [activeSessionId, setActiveSessionId] = useState(null);
   const [messages, setMessages] = useState([]);
+  const [queuedPrompt, setQueuedPrompt] = useState('');
   const [editingTitleId, setEditingTitleId] = useState(null);
   const [newTitle, setNewTitle] = useState('');
   
@@ -95,15 +96,24 @@ export default function AIAssistant({ userId = 'guest', currentTopic = null, cur
   }, [isOpen, digest, userId]);
 
   useEffect(() => {
+    const applyPendingOpen = () => {
+      const nextPrompt = consumeAICoachPrompt();
+      if (nextPrompt) {
+        setQueuedPrompt(nextPrompt);
+        setActiveSessionId('new');
+        setMessages([]);
+      }
+      setIsOpen(true);
+    };
     const handleToggle = () => setIsOpen(prev => !prev);
     const handleOpen = () => {
       consumeAICoachRequest();
-      setIsOpen(true);
+      applyPendingOpen();
     };
     window.addEventListener('toggle-ai-coach', handleToggle);
     window.addEventListener('open-ai-coach', handleOpen);
     // A page may have asked to open the coach before this lazy chunk loaded.
-    if (consumeAICoachRequest()) setIsOpen(true);
+    if (consumeAICoachRequest()) applyPendingOpen();
     return () => {
       window.removeEventListener('toggle-ai-coach', handleToggle);
       window.removeEventListener('open-ai-coach', handleOpen);
@@ -152,7 +162,7 @@ export default function AIAssistant({ userId = 'guest', currentTopic = null, cur
   }, []);
 
   useEffect(() => {
-    if (activeSessionId) {
+    if (activeSessionId && activeSessionId !== 'new') {
       loadMessages(activeSessionId);
     } else {
       setMessages([]);
@@ -392,7 +402,9 @@ export default function AIAssistant({ userId = 'guest', currentTopic = null, cur
               setSessionId={setActiveSessionId}
               onSessionUpdated={loadSessions}
               messages={messages} 
-              setMessages={setMessages} 
+              setMessages={setMessages}
+              initialPrompt={queuedPrompt}
+              onConsumeInitialPrompt={() => setQueuedPrompt('')}
             />
           ) : (
             <div className="coach-dashboard-scrollable" style={{ padding: '24px', display: 'flex', flexDirection: 'column', height: '100%' }}>

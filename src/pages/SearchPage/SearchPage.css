@@ -40,7 +40,9 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
-  border: none;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
   font: inherit;
   text-align: left;
   color: inherit;

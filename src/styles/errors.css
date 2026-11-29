@@ -13,17 +13,11 @@
 .error-container {
   max-width: 560px;
   text-align: center;
-  background: rgba(255, 255, 255, 0.7);
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  border-radius: 24px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
   padding: 48px 40px;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.08);
-  backdrop-filter: blur(12px);
-}
-
-[data-theme='dark'] .error-container {
-  background: rgba(30, 30, 30, 0.6);
-  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: var(--shadow-md);
 }
 
 .error-icon {
@@ -44,15 +38,17 @@
 }
 
 .error-container h1 {
+  font-family: var(--font-heading);
   font-size: 5rem;
-  font-weight: 800;
+  font-weight: 700;
   margin: 0;
   color: var(--text-primary);
   line-height: 1;
-  letter-spacing: -2px;
+  letter-spacing: -0.04em;
 }
 
 .error-container h2 {
+  font-family: var(--font-heading);
   font-size: 1.5rem;
   font-weight: 600;
   margin: 16px 0 12px;
@@ -78,49 +74,49 @@
   align-items: center;
   gap: 8px;
   padding: 10px 20px;
-  border-radius: 8px;
-  font-weight: 500;
+  border-radius: var(--radius-full);
+  font-weight: 600;
   text-decoration: none;
-  transition: all 0.2s;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
   border: 1px solid transparent;
   cursor: pointer;
   font-size: 0.9375rem;
 }
 
-.btn-primary {
-  background: #6366f1;
-  color: white;
-  border-color: #6366f1;
+.error-actions .btn-primary {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--primary);
 }
 
-.btn-primary:hover {
-  background: #4f46e5;
+.error-actions .btn-primary:hover {
+  opacity: 0.92;
 }
 
-.btn-secondary {
-  background: var(--bg-surface);
+.error-actions .btn-secondary {
+  background: var(--raised);
   color: var(--text-primary);
   border-color: var(--border-strong);
 }
 
-.btn-secondary:hover {
+.error-actions .btn-secondary:hover {
   background: var(--surface-hover);
 }
 
-.btn-ghost {
+.error-actions .btn-ghost {
   background: transparent;
   color: var(--text-secondary);
   border-color: transparent;
 }
 
-.btn-ghost:hover {
+.error-actions .btn-ghost:hover {
   color: var(--text-primary);
-  background: var(--bg-surface);
+  background: var(--raised);
 }
 
-.btn-danger {
+.error-actions .btn-danger {
   background: var(--danger);
-  color: white;
+  color: #ffffff;
   border-color: var(--danger);
 }
 

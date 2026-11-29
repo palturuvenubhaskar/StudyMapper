@@ -242,11 +242,9 @@ body:has(.practice-workspace) .ai-fab {
   flex-direction: column;
   overflow: hidden;
   border-radius: var(--practice-radius);
-  border: 1px solid var(--border-glass);
-  background: var(--bg-surface);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  box-shadow: var(--shadow-md);
+  border: 1px solid var(--border);
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
 }
 
 .practice-pane-head {
@@ -734,15 +732,15 @@ body:has(.practice-workspace) .ai-fab {
 
 .practice-editor .toolbar-submit-btn {
   padding: 7px 14px;
-  border-radius: 8px;
-  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
-  color: #fff;
-  box-shadow: 0 6px 16px -8px rgba(79, 70, 229, 0.9);
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: var(--shadow-sm);
 }
 
 .practice-editor .toolbar-submit-btn:hover:not(:disabled) {
-  background: linear-gradient(135deg, #7477f4 0%, #4338ca 100%);
-  color: #fff;
+  opacity: 0.9;
+  color: var(--primary-foreground);
 }
 
 .practice-editor .toolbar-submit-btn:disabled {
@@ -763,11 +761,9 @@ body:has(.practice-workspace) .ai-fab {
   flex-direction: column;
   overflow: hidden;
   border-radius: var(--practice-radius);
-  border: 1px solid var(--border-glass);
-  background: var(--bg-surface);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  box-shadow: var(--shadow-md);
+  border: 1px solid var(--border);
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
 }
 
 .practice-tests.is-collapsed {
@@ -790,9 +786,8 @@ body:has(.practice-workspace) .ai-fab {
   height: 26px;
   flex-shrink: 0;
   border-radius: 8px;
-  color: #fff;
-  background: linear-gradient(135deg, #38bdf8, #6366f1);
-  box-shadow: 0 6px 14px -8px rgba(99, 102, 241, 0.9);
+  color: var(--modality-assess-ink);
+  background: var(--modality-assess-bg);
 }
 
 .practice-tests-copy {
@@ -1086,7 +1081,7 @@ body:has(.practice-workspace) .ai-fab {
 .practice-run-fill {
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #38bdf8, #6366f1);
+  background: var(--brand-sf-pink-500);
   transition: width 0.3s ease;
 }
 

@@ -10,33 +10,31 @@
   align-items: center;
   gap: 8px;
   padding: 8px 16px;
-  background: var(--bg-glass);
-  border: 1px solid var(--border-light);
-  border-radius: 100px;
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
   color: var(--text-secondary);
   font-weight: 500;
   font-size: 0.875rem;
   margin-bottom: 24px;
   cursor: pointer;
   transition: all 0.2s;
-  backdrop-filter: blur(10px);
 }
 
 .back-btn:hover {
-  background: var(--bg-surface);
+  background: var(--card);
   color: var(--text-primary);
   transform: translateX(-4px);
 }
 
 .page-title {
+  font-family: var(--font-heading);
   font-size: 2.5rem;
-  font-weight: 800;
+  font-weight: 700;
   margin-bottom: 32px;
   color: var(--text-primary);
-  letter-spacing: -0.5px;
+  letter-spacing: -0.025em;
 }
-
-
 
 /* Quiz Section */
 .quiz-container {
@@ -44,12 +42,11 @@
 }
 
 .quiz-card {
-  background: var(--bg-surface);
-  border-radius: 24px;
+  background: var(--card);
+  border-radius: var(--radius-card);
   padding: 32px;
-  box-shadow: var(--shadow-lg);
-  border: 1px solid var(--border-light);
-  backdrop-filter: blur(20px);
+  box-shadow: var(--shadow-md);
+  border: 1px solid var(--border);
 }
 
 .quiz-progress {
@@ -180,11 +177,10 @@
 }
 
 .score-display {
+  font-family: var(--font-heading);
   font-size: 4rem;
-  font-weight: 800;
-  background: linear-gradient(135deg, #6366f1, #ec4899);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  font-weight: 700;
+  color: var(--modality-tutor-ink);
   margin-bottom: 16px;
 }
 
@@ -265,9 +261,9 @@
 }
 
 .count-option.active {
-  background: linear-gradient(135deg, #6366f1, #a855f7, #ec4899);
-  color: white;
-  border-color: var(--accent-primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--primary);
 }
 
 .generate-action {

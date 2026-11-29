@@ -37,7 +37,15 @@ const ChatMessage = memo(function ChatMessage({ message }) {
   );
 });
 
-export default function AIChatPanel({ sessionId, setSessionId, onSessionUpdated, messages, setMessages }) {
+export default function AIChatPanel({
+  sessionId,
+  setSessionId,
+  onSessionUpdated,
+  messages,
+  setMessages,
+  initialPrompt = '',
+  onConsumeInitialPrompt,
+}) {
   const [input, setInput] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [streamingText, setStreamingText] = useState('');
@@ -46,6 +54,7 @@ export default function AIChatPanel({ sessionId, setSessionId, onSessionUpdated,
   const chatEndRef = useRef(null);
   const fileInputRef = useRef(null);
   const lastRequestRef = useRef(null);
+  const handleSendRef = useRef(null);
   const location = useLocation();
   const toast = useToast();
 
@@ -86,7 +95,7 @@ export default function AIChatPanel({ sessionId, setSessionId, onSessionUpdated,
     const textToSend = typeof overrideText === 'string' ? overrideText : input;
     if ((!textToSend.trim() && !attachment) || isGenerating) return;
 
-    let currentSessionId = sessionId;
+    let currentSessionId = sessionId && sessionId !== 'new' ? sessionId : null;
     if (!currentSessionId) {
       currentSessionId = await createAISession(textToSend.substring(0, 30) + (textToSend.length > 30 ? '...' : ''));
       if (setSessionId) setSessionId(currentSessionId);
@@ -120,6 +129,16 @@ export default function AIChatPanel({ sessionId, setSessionId, onSessionUpdated,
 
     await runAssistant({ apiHistory, currentContext, sessionId: currentSessionId });
   };
+
+  handleSendRef.current = handleSend;
+
+  useEffect(() => {
+    const trimmed = typeof initialPrompt === 'string' ? initialPrompt.trim() : '';
+    if (!trimmed) return;
+    onConsumeInitialPrompt?.();
+    // Auto-dispatch queries submitted from external composers such as the Dashboard tray
+    handleSendRef.current?.(trimmed);
+  }, [initialPrompt, onConsumeInitialPrompt]);
 
   const runAssistant = async ({ apiHistory, currentContext, sessionId: targetSessionId }) => {
     lastRequestRef.current = { apiHistory, currentContext, sessionId: targetSessionId };

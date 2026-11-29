@@ -14,10 +14,9 @@
 }
 
 .ai-brand-text {
-  background: linear-gradient(135deg, var(--text-primary), var(--accent-brand));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  font-family: var(--font-heading);
+  font-weight: 500;
+  color: var(--foreground);
 }
 
 .ai-resize-handle {
@@ -33,34 +32,31 @@
 }
 
 .ai-resize-handle:hover {
-  background: var(--accent-brand-soft);
+  background: var(--modality-tutor-bg);
 }
 
 .ai-fab {
   position: fixed;
   bottom: 24px;
   right: 24px;
-  width: 56px;
-  height: 56px;
+  width: 54px;
+  height: 54px;
   border-radius: var(--radius-full);
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.7), rgba(129, 140, 248, 0.7));
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  color: white;
-  border: none;
+  background: var(--brand-sf-pink-500);
+  color: var(--brand-off-black);
+  border: 1px solid rgba(25, 25, 25, 0.14);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   pointer-events: auto;
-  transition: right var(--transition-normal), transform var(--transition-fast), background var(--transition-fast);
-  z-index: 900; /* below modals (1000) and toasts, above page content */
-  box-shadow: 0 8px 24px rgba(99, 102, 241, 0.3);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+  z-index: 900;
+  box-shadow: var(--shadow-xl);
 }
 
 .ai-fab:hover {
-  transform: scale(1.1);
-  background: linear-gradient(135deg, var(--accent-primary), #818cf8);
+  transform: translateY(-2px) scale(1.04);
 }
 
 /* The consent dialog is modal enough: don't let the FAB cover its buttons */
@@ -73,14 +69,13 @@ body:has(.cookie-banner) .ai-fab {
   position: relative;
   width: 100%;
   height: 100%;
-  background: var(--bg-surface);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: var(--card);
+  border: 1px solid var(--border);
   border-radius: var(--radius-2xl);
-  box-shadow: var(--shadow-glass);
+  box-shadow: var(--shadow-xl);
   pointer-events: auto;
   display: flex;
-  color: var(--text-primary);
+  color: var(--foreground);
   font-family: var(--font-sans);
   overflow: hidden;
 }
@@ -306,8 +301,8 @@ body:has(.cookie-banner) .ai-fab {
 }
 
 .ai-input-wrapper:focus-within {
-  border-color: rgba(99, 102, 241, 0.3);
-  box-shadow: 0 10px 40px rgba(99, 102, 241, 0.15);
+  border-color: var(--foreground);
+  box-shadow: 0 0 0 3px var(--transparent-hover);
 }
 
 .ai-textarea {
@@ -374,8 +369,8 @@ body:has(.cookie-banner) .ai-fab {
 }
 
 .ai-btn-send {
-  background: linear-gradient(135deg, #6366f1, #8b5cf6);
-  color: white;
+  background: var(--primary);
+  color: var(--primary-foreground);
   border: none;
   width: 40px;
   height: 40px;
@@ -384,12 +379,12 @@ body:has(.cookie-banner) .ai-fab {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: opacity var(--transition-fast), transform var(--duration-press-in) var(--ease-standard);
 }
 
 .ai-btn-send:hover:not(:disabled) {
-  transform: scale(1.1);
-  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.4);
+  opacity: 0.9;
+  transform: scale(1.04);
 }
 
 .ai-btn-send:disabled {
@@ -461,7 +456,10 @@ body:has(.cookie-banner) .ai-fab {
     margin-left: 0;
   }
   .ai-fab {
-    bottom: 90px !important; /* Above mobile nav */
+    width: 46px;
+    height: 46px;
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    right: 16px;
   }
   .ai-sidebar {
     height: 100vh !important;

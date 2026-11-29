@@ -5,32 +5,31 @@
     <link rel="icon" href="/STUDYMAPPER%20LOGO.png" sizes="any" type="image/png" />
     <link rel="apple-touch-icon" href="/STUDYMAPPER%20LOGO.png" />
     <link rel="manifest" href="/manifest.json" />
-    <meta name="theme-color" content="#f8fafc" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0a0f" />
+    <meta name="theme-color" content="#f7f6ef" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#191919" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <meta name="description" content="StudyMapper turns any syllabus into AI notes, flashcards, mock exams, and a study plan that fits your week. Free, offline-first, and built for students." />
     <script>
-      // Apply the saved theme before first paint so dark-mode users do not get
-      // a white flash on every load or full-page navigation.
+      // Apply the saved theme before first paint so users do not get a flash on load.
       (function () {
         try {
           var stored = localStorage.getItem('studymapper_theme');
           var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
           var theme = stored === 'light' || stored === 'dark'
             ? stored
-            : (prefersDark ? 'dark' : 'light');
+            : (stored === 'system' ? (prefersDark ? 'dark' : 'light') : 'light');
           document.documentElement.setAttribute('data-theme', theme);
-          document.documentElement.style.backgroundColor = theme === 'dark' ? '#0a0a0f' : '#ffffff';
+          document.documentElement.style.backgroundColor = theme === 'dark' ? '#191919' : '#f7f6ef';
         } catch (e) {}
       })();
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Bitter:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
-    <title>StudyMapper - AI Study Companion</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bitter:ital,wght@0,400..700;1,400..700&family=Geist:wght@300..800&family=Inter:wght@300..700&family=JetBrains+Mono:wght@400..600&display=swap" rel="stylesheet">
+    <title>StudyMapper — AI Study Companion</title>
   </head>
   <body>
     <div id="root"></div>

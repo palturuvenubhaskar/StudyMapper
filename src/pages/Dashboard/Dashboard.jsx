@@ -1,10 +1,28 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getAllSubjects, getSubjectsProgress, getAllQuestionBanks } from '../../data/repository';
+import {
+  Activity,
+  ArrowUp,
+  Award,
+  BookOpen,
+  ChevronDown,
+  FileText,
+  Play,
+  Plus,
+  Sparkles,
+  Timer,
+  Upload,
+} from 'lucide-react';
 import { db } from '../../data/db';
-import { Search, Play, BookOpen, FileText, Plus, Award, Activity, Timer } from 'lucide-react';
+import { getAllQuestionBanks, getAllSubjects, getSubjectsProgress } from '../../data/repository';
+import { openAICoach } from '../../components/AIAssistant/coachBridge';
 import GamificationDashboard from '../../components/GamificationDashboard/GamificationDashboard';
 import PomodoroTimer from '../../components/PomodoroTimer/PomodoroTimer';
+import {
+  FolderShapeSvg,
+  ModalityTileIcon,
+  StudyMapperAvatarSvg,
+} from '../../components/StudyFetchArt/StudyFetchArt';
 import './Dashboard.css';
 
 function getGreeting() {
@@ -14,25 +32,44 @@ function getGreeting() {
   return 'evening';
 }
 
-function getProgressCaption(progress) {
-  if (progress <= 0) return 'No topics studied yet';
-  if (progress < 25) return 'Just getting started';
-  if (progress < 50) return 'Building momentum';
-  if (progress < 75) return 'Halfway there';
-  if (progress < 100) return 'Almost there';
-  return 'Every topic studied';
-}
+const FOLDER_TONES = ['lemon', 'pink', 'teal', 'lime', 'peach'];
+
+const CYCLING_PROMPTS = [
+  'Ask anything about your courses, weak topics, or exams…',
+  'Summarize key definitions into flashcards with SM-2…',
+  'Quiz me on deadlocks, memory management, or algorithms…',
+  'Rebalance my study schedule before Friday’s mock exam…',
+];
+
+const QUICK_ACTIONS = [
+  { id: 'notes', kind: 'notes', title: 'Notes', hover: 'Create study map', path: '/create' },
+  { id: 'flashcards', kind: 'flashcards', title: 'Flashcards', hover: 'Drill SM-2 cards', action: 'flashcards' },
+  { id: 'banks', kind: 'banks', title: 'Question Bank', hover: 'Build mark sets', path: '/qb/create' },
+  { id: 'exams', kind: 'exams', title: 'Mock Exam', hover: 'Sit timed paper', action: 'mock' },
+  { id: 'planner', kind: 'planner', title: 'Study Plan', hover: 'Map exam dates', path: '/planner' },
+  { id: 'coach', kind: 'coach', title: 'AI Coach', hover: 'Ask tutor live', action: 'coach' },
+  { id: 'roadmap', kind: 'roadmap', title: 'Roadmaps', hover: 'Explore skill path', path: '/roadmap' },
+  { id: 'coding', kind: 'coding', title: 'Coding Lab', hover: 'Run Python code', path: '/coding' },
+];
 
 export default function Dashboard() {
+  const navigate = useNavigate();
   const [subjects, setSubjects] = useState([]);
+  const [subjectProgress, setSubjectProgress] = useState({});
   const [qbanks, setQbanks] = useState([]);
   const [stats, setStats] = useState({ totalUnits: 0, avgProgress: 0, resumeProgress: 0 });
   const [analytics, setAnalytics] = useState({ weekData: [], mockAvg: 0, mockCount: 0 });
   const [loading, setLoading] = useState(true);
-  const navigate = useNavigate();
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
+
+  // StudyFetch Hero Composer state
+  const [selectedSubjectIdx, setSelectedSubjectIdx] = useState(-1); // -1 = All courses
+  const [trayFlash, setTrayFlash] = useState(false);
+  const [promptValue, setPromptValue] = useState('');
+  const [guided, setGuided] = useState(false);
+  const [placeholderIdx, setPlaceholderIdx] = useState(0);
+
   const greeting = getGreeting();
-  const shortcutLabel = /mac/i.test(navigator.platform) ? '⌘K' : 'Ctrl K';
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth <= 768);
@@ -40,12 +77,20 @@ export default function Dashboard() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
+  useEffect(() => {
+    const t = window.setInterval(() => {
+      setPlaceholderIdx((i) => (i + 1) % CYCLING_PROMPTS.length);
+    }, 3600);
+    return () => window.clearInterval(t);
+  }, []);
+
   const loadAnalytics = async () => {
     try {
       const exams = await db.mock_exams.toArray();
-      const avgScore = exams.length > 0
-        ? Math.round(exams.reduce((sum, e) => sum + (e.score || 0), 0) / exams.length)
-        : 0;
+      const avgScore =
+        exams.length > 0
+          ? Math.round(exams.reduce((sum, e) => sum + (e.score || 0), 0) / exams.length)
+          : 0;
 
       const sessions = await db.study_sessions.toArray();
       const dayKey = (value) => {
@@ -62,10 +107,10 @@ export default function Dashboard() {
         };
       });
 
-      sessions.forEach(s => {
+      sessions.forEach((s) => {
         if (s.completed === 0) return;
-        const day = last7Days.find(d => d.dateStr === dayKey(s.created_at));
-        if (day) day.minutes += (s.duration_minutes || 0);
+        const day = last7Days.find((d) => d.dateStr === dayKey(s.created_at));
+        if (day) day.minutes += s.duration_minutes || 0;
       });
 
       setAnalytics({ weekData: last7Days, mockAvg: avgScore, mockCount: exams.length });
@@ -80,7 +125,8 @@ export default function Dashboard() {
     setSubjects(subs);
     setQbanks(allQbanks);
 
-    const progress = await getSubjectsProgress(subs.map(s => s.id));
+    const progress = await getSubjectsProgress(subs.map((s) => s.id));
+    setSubjectProgress(progress);
     const progressValues = Object.values(progress);
     const totalProgressSum = progressValues.reduce((sum, p) => sum + p, 0);
 
@@ -94,9 +140,10 @@ export default function Dashboard() {
     setLoading(false);
   };
 
-  useEffect(() => { loadSubjects(); }, []);
+  useEffect(() => {
+    loadSubjects();
+  }, []);
 
-  // Keep the weekly focus chart honest when a session finishes on this page.
   useEffect(() => {
     let timer;
     const refresh = () => {
@@ -110,128 +157,277 @@ export default function Dashboard() {
     };
   }, []);
 
-  const maxStudyMinutes = Math.max(...analytics.weekData.map(d => d.minutes), 30);
+  const cycleSubjectTab = () => {
+    if (subjects.length === 0) {
+      navigate('/create');
+      return;
+    }
+    setSelectedSubjectIdx((i) => (i + 1 >= subjects.length ? -1 : i + 1));
+    setTrayFlash(true);
+    window.setTimeout(() => setTrayFlash(false), 420);
+  };
+
+  const handleComposerSend = (e) => {
+    e.preventDefault();
+    const activeSub = selectedSubjectIdx >= 0 ? subjects[selectedSubjectIdx] : null;
+    const prefix = activeSub ? `[${activeSub.title}] ` : '';
+    openAICoach(promptValue.trim() ? `${prefix}${promptValue.trim()}` : '');
+    setPromptValue('');
+  };
+
+  const handleQuickAction = (item) => {
+    if (item.path) {
+      navigate(item.path);
+      return;
+    }
+    if (item.action === 'coach') {
+      openAICoach();
+    } else if (item.action === 'flashcards') {
+      if (subjects.length > 0) navigate(`/subject/${subjects[0].id}`);
+      else navigate('/create');
+    } else if (item.action === 'mock') {
+      if (qbanks.length > 0) navigate(`/mock-exam/setup/${qbanks[0].id}`);
+      else navigate('/qb/create');
+    }
+  };
+
+  const activeSubject = selectedSubjectIdx >= 0 ? subjects[selectedSubjectIdx] : null;
+  const maxStudyMinutes = Math.max(...analytics.weekData.map((d) => d.minutes), 30);
   const weekMinutes = analytics.weekData.reduce((sum, d) => sum + d.minutes, 0);
   const avgMinutes = Math.round(weekMinutes / 7);
   const resumeSubject = subjects[0];
   const resumeProgress = resumeSubject ? stats.resumeProgress : 0;
-  const resumeTitle = resumeSubject ? resumeSubject.title : 'Create your first subject';
-  const resumeMeta = !resumeSubject
-    ? 'Your first study map starts here.'
-    : resumeProgress > 0
-      ? `${resumeProgress}% of topics studied`
-      : 'No topics studied yet';
-  const avgProgressCaption = stats.totalUnits === 0
-    ? 'Add a subject to begin'
-    : getProgressCaption(stats.avgProgress);
 
   return (
     <div className="dashboard-content">
-      {/* Top Search Bar */}
-      <div className="dashboard-top-bar">
-        <button
-          type="button"
-          className="search-trigger"
-          onClick={() => navigate('/search')}
-          aria-label="Search subjects, topics and notes"
-        >
-          <Search size={18} className="search-icon" aria-hidden="true" />
-          <span className="search-trigger-text">Search subjects, topics and notes…</span>
-          <kbd className="search-trigger-kbd">{shortcutLabel}</kbd>
-        </button>
-      </div>
-
       {loading ? (
-        <div className="dashboard-grid" style={{ padding: '2rem' }}>
-          <div className="skeleton" style={{ height: '140px', marginBottom: '24px' }}></div>
-          <div className="dashboard-snapshot">
-            <div className="skeleton" style={{ height: '232px' }}></div>
-            <div className="skeleton" style={{ height: '232px' }}></div>
-          </div>
+        <div className="sf-home-shell" style={{ paddingBlock: '2rem' }}>
+          <div className="skeleton" style={{ height: '180px', borderRadius: '20px', marginBottom: '28px' }} />
+          <div className="skeleton" style={{ height: '130px', borderRadius: '20px' }} />
         </div>
       ) : (
-        <div className="dashboard-grid">
-          
-          {/* Hero Banner */}
-          <section className="surface-card dashboard-hero">
-            <div className="dashboard-hero-copy">
-              <p className="dashboard-eyebrow">Your study workspace</p>
-              <h1 className="dashboard-title">
-                Good <span className="dashboard-title-accent">{greeting}</span>
-              </h1>
-              <p className="dashboard-subtitle">
-                {subjects.length > 0
-                  ? 'Pick up where you left off or start something new.'
-                  : 'Create your first subject to start mapping your learning.'}
-              </p>
-            </div>
-            <div className="dashboard-hero-actions">
-              <button type="button" className="btn btn-secondary" onClick={() => navigate('/qb/create')}>
-                <FileText size={18} aria-hidden="true" /> Upload Bank
-              </button>
-              <button type="button" className="btn btn-gradient" onClick={() => navigate('/create')}>
-                <Plus size={18} aria-hidden="true" /> New Subject
-              </button>
+        <div className="sf-home-shell">
+          {/* 1. StudyFetch Hero Companion Composer (composer-module__RyLZ2q) */}
+          <section className="sf-composer-section" aria-label="Study companion composer">
+            <h1 className="sf-composer-title">
+              <StudyMapperAvatarSvg size={42} />
+              <span>
+                Good <em>{greeting}</em>
+              </span>
+            </h1>
+
+            <div className="sf-composer-tray-wrap" data-flash={trayFlash ? 'true' : undefined}>
+              <div className="sf-composer-tab-row">
+                <div className="sf-composer-tab">
+                  <button
+                    type="button"
+                    className="sf-composer-set-btn"
+                    onClick={cycleSubjectTab}
+                    aria-label="Switch active study subject"
+                  >
+                    <span className="sf-material-tiles" aria-hidden="true">
+                      <span className="sf-material-tile" style={{ background: '#f9f284' }}>
+                        <BookOpen size={11} />
+                      </span>
+                      <span className="sf-material-tile" style={{ background: '#bbeef0' }}>
+                        <FileText size={11} />
+                      </span>
+                    </span>
+                    <span className="sf-set-name">
+                      {activeSubject ? activeSubject.title : subjects.length > 0 ? 'All courses' : 'Select or create course'}
+                    </span>
+                    <ChevronDown size={14} />
+                  </button>
+                </div>
+              </div>
+
+              <div className="sf-composer-tray-body">
+                <form className="sf-composer-card" onSubmit={handleComposerSend}>
+                  <div className="sf-composer-input-row">
+                    <div className="sf-composer-field-wrap">
+                      <input
+                        type="text"
+                        className="sf-composer-input"
+                        value={promptValue}
+                        onChange={(e) => setPromptValue(e.target.value)}
+                        aria-label="Ask StudyMapper AI Coach"
+                      />
+                      {!promptValue && (
+                        <span key={placeholderIdx} className="sf-composer-placeholder">
+                          {CYCLING_PROMPTS[placeholderIdx]}
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type="submit"
+                      className="sf-composer-send"
+                      aria-label="Ask AI Coach"
+                    >
+                      <ArrowUp size={17} />
+                    </button>
+                  </div>
+
+                  <div className="sf-composer-toolbar">
+                    <button
+                      type="button"
+                      className="sf-guided-btn"
+                      aria-pressed={guided}
+                      onClick={() => setGuided((v) => !v)}
+                    >
+                      <Sparkles size={13} />
+                      <span>Guided study</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="sf-toolbar-chip"
+                      onClick={() => navigate('/create')}
+                    >
+                      <Upload size={13} />
+                      <span>Add syllabus / notes</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="sf-toolbar-chip"
+                      onClick={() => navigate('/qb/create')}
+                    >
+                      <FileText size={13} />
+                      <span>Upload bank</span>
+                    </button>
+                  </div>
+                </form>
+              </div>
             </div>
           </section>
 
-          {/* Mobile Subjects & Question Banks */}
-          {isMobile && (
-            <div className="mobile-only-section" style={{ marginBottom: '32px' }}>
-              <div style={{ marginBottom: '24px' }}>
-                <PomodoroTimer />
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                <h3 style={{ fontSize: '1.25rem', fontWeight: '700', color: 'var(--text-primary)' }}>Your Subjects</h3>
-                <button type="button" className="btn-ghost btn-sm dashboard-more-btn" onClick={() => navigate('/create')}>New</button>
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: '16px', marginBottom: '32px' }}>
-                {subjects.slice(0, 4).map(sub => (
-                  <button
-                    type="button"
-                    key={sub.id}
-                    className="surface-card premium-card dashboard-tile"
-                    onClick={() => navigate(`/subject/${sub.id}`)}
-                  >
-                    <span className="dashboard-tile-icon">
-                      <BookOpen size={24} aria-hidden="true" />
-                    </span>
-                    <span className="dashboard-tile-title">{sub.title}</span>
-                  </button>
-                ))}
-                {subjects.length === 0 && <div style={{ color: 'var(--text-muted)', gridColumn: '1 / -1', textAlign: 'center', padding: '20px' }}>No subjects yet.</div>}
-              </div>
+          {/* 2. StudyFetch 2x4 Quick Action Tile Grid (composer-module__RyLZ2q__actions) */}
+          <section className="sf-actions-section" aria-label="Study tools">
+            <div className="sf-action-grid">
+              {QUICK_ACTIONS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="sf-action-btn"
+                  onClick={() => handleQuickAction(item)}
+                >
+                  <span className="sf-action-tile">
+                    <ModalityTileIcon kind={item.kind} size={46} />
+                  </span>
+                  <span className="sf-action-label">
+                    <span>{item.title}</span>
+                    <span><em>{item.hover}</em></span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                <h3 style={{ fontSize: '1.25rem', fontWeight: '700', color: 'var(--text-primary)' }}>Question Banks</h3>
-                <button type="button" className="btn-ghost btn-sm dashboard-more-btn" onClick={() => navigate('/qb/create')}>New</button>
+          {/* 3. StudyFetch SVG Library Folders Grid (HomeFolders-module__ulFXzW) */}
+          <section className="sf-folders-section" aria-label="Your library">
+            <div className="sf-section-head">
+              <h2>Your study folders</h2>
+              <div className="sf-section-head-actions">
+                <button type="button" className="sf-head-pill" onClick={() => navigate('/qb/create')}>
+                  + Question Bank
+                </button>
+                <button type="button" className="sf-head-pill is-dark" onClick={() => navigate('/create')}>
+                  + New Subject
+                </button>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: '16px' }}>
-                {qbanks.slice(0, 4).map(qb => (
+            </div>
+
+            {subjects.length === 0 && qbanks.length === 0 ? (
+              <div className="sf-empty-folder-stage-card" onClick={() => navigate('/create')} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate('/create'); }}>
+                <div className="sf-fanned-stage" aria-hidden="true">
+                  <div className="sf-leaf" style={{ '--x': '-130', '--angle': '-18deg', background: '#f5d5ff' }}>Plan</div>
+                  <div className="sf-leaf" style={{ '--x': '-65', '--angle': '-9deg', background: '#bcf887' }}>Cards</div>
+                  <div className="sf-leaf" style={{ '--x': '0', '--angle': '0deg', background: '#f9f284' }}>Notes</div>
+                  <div className="sf-leaf" style={{ '--x': '65', '--angle': '9deg', background: '#bbeef0' }}>Mock</div>
+                  <div className="sf-leaf" style={{ '--x': '130', '--angle': '18deg', background: '#ffca98' }}>Code</div>
+                  <div className="sf-fanned-plus">
+                    <Plus size={22} />
+                  </div>
+                </div>
+                <h3>Create your first subject folder</h3>
+                <p>Drop in a syllabus PDF, DOCX, or photo to build notes, flashcards, and quizzes automatically.</p>
+              </div>
+            ) : (
+              <div className="sf-folders-grid">
+                {subjects.map((sub, i) => {
+                  const pct = subjectProgress[sub.id] ?? 0;
+                  const tone = FOLDER_TONES[i % FOLDER_TONES.length];
+                  return (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      className="sf-folder-tile"
+                      onClick={() => navigate(`/subject/${sub.id}`)}
+                    >
+                      <div className="sf-folder-shape">
+                        <FolderShapeSvg tone={tone} className="sf-folder-svg" />
+                        <div className="sf-folder-inside">
+                          <span className="sf-folder-pct">{pct}%</span>
+                          <span className="sf-folder-open-pill">Open map</span>
+                        </div>
+                      </div>
+                      <span className="sf-folder-name">{sub.title}</span>
+                      <span className="sf-folder-sub">{pct > 0 ? `${pct}% studied` : 'Ready to start'}</span>
+                    </button>
+                  );
+                })}
+
+                {qbanks.map((qb) => (
                   <button
-                    type="button"
                     key={qb.id}
-                    className="surface-card premium-card dashboard-tile"
+                    type="button"
+                    className="sf-folder-tile"
                     onClick={() => navigate(`/qb/${qb.id}`)}
                   >
-                    <span className="dashboard-tile-icon">
-                      <FileText size={24} aria-hidden="true" />
-                    </span>
-                    <span className="dashboard-tile-title">{qb.title}</span>
+                    <div className="sf-folder-shape">
+                      <FolderShapeSvg tone="teal" className="sf-folder-svg" />
+                      <div className="sf-folder-inside">
+                        <span className="sf-folder-pct">QB</span>
+                        <span className="sf-folder-open-pill">Practice</span>
+                      </div>
+                    </div>
+                    <span className="sf-folder-name">{qb.title}</span>
+                    <span className="sf-folder-sub">Question bank</span>
                   </button>
                 ))}
-                {qbanks.length === 0 && <div style={{ color: 'var(--text-muted)', gridColumn: '1 / -1', textAlign: 'center', padding: '20px' }}>No question banks yet.</div>}
+
+                {/* Create New Subject Folder Slot */}
+                <button
+                  type="button"
+                  className="sf-folder-tile is-create"
+                  onClick={() => navigate('/create')}
+                >
+                  <div className="sf-folder-shape">
+                    <FolderShapeSvg tone="muted" className="sf-folder-svg" />
+                    <div className="sf-folder-inside">
+                      <span className="sf-folder-plus-circle">
+                        <Plus size={20} />
+                      </span>
+                    </div>
+                  </div>
+                  <span className="sf-folder-name">New Subject</span>
+                  <span className="sf-folder-sub">Import notes or outline</span>
+                </button>
               </div>
+            )}
+          </section>
+
+          {/* Mobile inline Focus Timer */}
+          {isMobile && (
+            <div style={{ marginBottom: '12px' }}>
+              <PomodoroTimer />
             </div>
           )}
 
+          {/* 4. Resume Strip + Progress + Quests & 7-Day Focus Analytics */}
           <section className="dashboard-snapshot" aria-label="Learning snapshot">
-            {/* Resume card */}
             <button
               type="button"
               className="resume-card card-button"
               onClick={() => navigate(resumeSubject ? `/subject/${resumeSubject.id}` : '/create')}
-              aria-label={resumeSubject ? `Continue learning ${resumeSubject.title}, ${resumeProgress}% studied` : 'Create your first subject'}
             >
               {resumeSubject && (
                 <span className="resume-initial" aria-hidden="true">
@@ -244,8 +440,10 @@ export default function Dashboard() {
               </span>
               <span className="resume-main">
                 <span className="resume-copy">
-                  <span className="resume-title" title={resumeTitle}>{resumeTitle}</span>
-                  <span className="resume-meta">{resumeMeta}</span>
+                  <span className="resume-title">{resumeSubject ? resumeSubject.title : 'Create your first subject'}</span>
+                  <span className="resume-meta">
+                    {resumeSubject ? `${resumeProgress}% of topics studied` : 'Your first study map starts here.'}
+                  </span>
                 </span>
                 <span className="resume-action" aria-hidden="true">
                   <Play size={20} fill="currentColor" />
@@ -259,7 +457,6 @@ export default function Dashboard() {
               </span>
             </button>
 
-            {/* Average progress */}
             <div className="metric-card surface-card">
               <div className="metric-top">
                 <span className="metric-label">Avg progress</span>
@@ -280,17 +477,16 @@ export default function Dashboard() {
                     }}
                   />
                 </span>
-                <p className="metric-caption">{avgProgressCaption}</p>
+                <p className="metric-caption">
+                  {stats.totalUnits === 0 ? 'Add a subject to begin' : `${stats.totalUnits} active subjects`}
+                </p>
               </div>
             </div>
           </section>
 
-          {/* Gamification Dashboard */}
-          <div>
-            <GamificationDashboard userId="guest" />
-          </div>
+          <GamificationDashboard userId="guest" />
 
-          {/* Analytics Dashboard */}
+          {/* Study Analytics */}
           <div className="surface-card premium-card analytics-panel">
             <div className="analytics-header">
               <div className="analytics-heading">
@@ -306,7 +502,6 @@ export default function Dashboard() {
             </div>
 
             <div className="analytics-grid">
-              {/* 7-Day Study Time Chart */}
               <section className="analytics-chart-container" aria-label="Focus time over the last 7 days">
                 <div className="analytics-stat-head">
                   <div>
@@ -327,10 +522,7 @@ export default function Dashboard() {
                       const heightPct = Math.min((day.minutes / maxStudyMinutes) * 100, 100);
                       const isToday = idx === analytics.weekData.length - 1;
                       return (
-                        <div
-                          key={day.dateStr}
-                          className={`focus-column ${isToday ? 'is-today' : ''}`}
-                        >
+                        <div key={day.dateStr} className={`focus-column ${isToday ? 'is-today' : ''}`}>
                           <div className="focus-bar-track">
                             <div
                               className="focus-bar-fill"
@@ -353,7 +545,6 @@ export default function Dashboard() {
                 </div>
               </section>
 
-              {/* Mock Exam Average */}
               <section className="analytics-performance-container" aria-label="Mock exam performance">
                 <div className="analytics-stat-head">
                   <div>
@@ -362,16 +553,14 @@ export default function Dashboard() {
                       {analytics.mockAvg}<span className="analytics-stat-unit">%</span>
                     </div>
                   </div>
-                  <span className="analytics-stat-meta">
-                    {analytics.mockCount} taken
-                  </span>
+                  <span className="analytics-stat-meta">{analytics.mockCount} taken</span>
                 </div>
 
                 <div className="performance-card">
                   <div
                     className="radial-progress-wrapper"
                     style={{
-                      background: `conic-gradient(#38bdf8 ${analytics.mockAvg * 3.6}deg, var(--border-strong) ${analytics.mockAvg * 3.6}deg)`,
+                      background: `conic-gradient(var(--info) ${analytics.mockAvg * 3.6}deg, var(--border-strong) ${analytics.mockAvg * 3.6}deg)`,
                     }}
                   >
                     <div className="radial-progress-inner">
@@ -390,9 +579,8 @@ export default function Dashboard() {
               </section>
             </div>
           </div>
-
-         </div>
-       )}
+        </div>
+      )}
     </div>
   );
 }

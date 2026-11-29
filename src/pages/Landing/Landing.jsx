@@ -1,1194 +1,1308 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+  ArrowLeft,
   ArrowRight,
-  ArrowUpRight,
-  BookOpen,
-  CalendarDays,
   Check,
-  CheckCircle2,
   ChevronDown,
-  ClipboardCheck,
-  Clock3,
-  Code2,
-  FileText,
-  Flame,
-  Layers,
-  MapPin,
   Menu,
-  MessageSquare,
   Play,
   Plus,
   Sparkles,
-  Star,
-  Timer,
-  TrendingUp,
-  WifiOff,
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+import {
+  DrawnArrowSvg,
+  FooterSceneSvg,
+  HeroBirdsSvg,
+  HeroPictographSvg,
+  HeroSceneSvg,
+  MascotOwnerSvg,
+  ModalityTileIcon,
+  PerchedMascotSvg,
+  ResearchStatIconSvg,
+  StudyMapperAvatarSvg,
+} from '../../components/StudyFetchArt/StudyFetchArt';
 import './Landing.css';
 import './LandingSections.css';
 import './LandingVisuals.css';
 import './LandingResponsive.css';
 
-const FEATURES = [
+const FEATURES_MEGA = [
+  {
+    col: 'Organize',
+    items: [
+      { kind: 'planner', title: 'Study Plan', desc: 'Build a personalized semester schedule', path: '/planner' },
+      { kind: 'notes', title: 'Subject Notes', desc: 'Generate structured explanations from syllabi', path: '/create' },
+      { kind: 'coach', title: 'Quick Jump', desc: 'Jump to any topic, card, or problem (⌘K)', path: '/search' },
+      { kind: 'banks', title: 'Bookmarks', desc: 'Keep key explanations one click away', path: '/bookmarks' },
+    ],
+  },
+  {
+    col: 'Learn',
+    items: [
+      { kind: 'coach', title: 'AI Study Coach', desc: 'Get 1-on-1 context-aware help anytime', path: '/dashboard' },
+      { kind: 'roadmap', title: 'Skill Roadmaps', desc: 'Track structured career & tech paths', path: '/roadmap' },
+      { kind: 'notes', title: 'Mermaid Diagrams', desc: 'Visual concept flows inside every topic', path: '/create' },
+      { kind: 'planner', title: 'Offline-First Sync', desc: 'Your full library stored fast in IndexedDB', path: '/dashboard' },
+    ],
+  },
+  {
+    col: 'Practice & Test',
+    items: [
+      { kind: 'flashcards', title: 'Flashcards (SM-2)', desc: 'Adaptive spaced-repetition recall intervals', path: '/dashboard' },
+      { kind: 'banks', title: 'Question Banks', desc: 'Mark-weighted questions & answer keys', path: '/qb/create' },
+      { kind: 'exams', title: 'Mock Exams', desc: 'Timed exam simulator with topic breakdown', path: '/qb/create' },
+      { kind: 'coding', title: 'Coding Practice', desc: 'Browser Python runner & test cases', path: '/coding' },
+    ],
+  },
+  {
+    col: 'Career & Setup',
+    items: [
+      { kind: 'roadmap', title: 'Placement Prep', desc: 'Aptitude, technical & HR mock interviews', path: '/placement' },
+      { kind: 'coach', title: 'Focus Timer', desc: 'Built-in Pomodoro sprints with XP tracking', path: '/dashboard' },
+      { kind: 'notes', title: 'Themes & Display', desc: 'Warm daylight paper & charcoal studio modes', path: '/settings' },
+      { kind: 'banks', title: 'Help Center', desc: 'Offline guides, shortcuts & support', path: '/help' },
+    ],
+  },
+];
+
+const WORKSPACE_MEGA = [
+  {
+    col: 'Core Workspace',
+    items: [
+      { kind: 'notes', title: 'Curriculum Mapper', desc: 'Turn PDFs, DOCX, or photos into topic trees', path: '/create' },
+      { kind: 'coach', title: 'AI Coach Drawer', desc: 'Grounded help across coding, placement & notes', path: '/dashboard' },
+      { kind: 'planner', title: 'Adaptive Study Plan', desc: 'Auto-rebalance around exam countdowns', path: '/planner' },
+    ],
+  },
+  {
+    col: 'Interview & Code Labs',
+    items: [
+      { kind: 'coding', title: 'Interactive Python Lab', desc: 'Run and validate algorithms in the browser', path: '/coding' },
+      { kind: 'roadmap', title: 'Role Roadmaps', desc: 'Guided skill graphs with prerequisites', path: '/roadmap' },
+      { kind: 'exams', title: 'Placement Simulator', desc: 'Aptitude & behavioral practice sessions', path: '/placement' },
+    ],
+  },
+];
+
+const STACK_CARDS = [
+  {
+    id: 'study-plan',
+    tab: 'Study Plan',
+    kicker: 'Study Plan',
+    title: 'Know exactly what comes next',
+    body: 'StudyMapper builds an adaptive study schedule around your syllabi and exam dates, balancing daily sessions automatically.',
+    face: 'var(--brand-sf-pink-500, #f5d5ff)',
+    cta: 'Open planner',
+    path: '/planner',
+  },
   {
     id: 'notes',
-    label: 'Notes',
-    tone: 'mint',
-    kicker: 'AI notes',
+    tab: 'Notes',
+    kicker: 'Notes AI',
     title: 'Notes that actually explain',
-    body: 'Turn a syllabus line or a lecture slide into structured notes with examples, diagrams, and the context your textbook skips.',
-    points: ['Beginner-friendly breakdowns', 'Auto-generated diagrams', 'Built from your own material'],
+    body: 'Turn dense syllabus lines or uploaded slides into clean, example-rich study guides with crisp Mermaid concept diagrams.',
+    face: 'var(--brand-sf-lemon-500, #f9f284)',
+    cta: 'Create subject',
     path: '/create',
-    cta: 'Create a subject',
-    visual: 'notes',
+  },
+  {
+    id: 'coach',
+    tab: 'AI Coach',
+    kicker: 'AI Tutor',
+    title: 'Personalized 1-on-1 guidance',
+    body: 'Ask questions right alongside any topic, problem, or mock exam without switching windows or losing context.',
+    face: 'var(--brand-sf-blue-500, #bbeef0)',
+    cta: 'Ask AI Coach',
+    path: '/dashboard',
   },
   {
     id: 'flashcards',
-    label: 'Flashcards',
-    tone: 'lemon',
-    kicker: 'Smart recall',
-    title: 'Cards that come back at the right time',
-    body: 'Every card is scheduled with spaced repetition, so the hard ones return sooner and the ones you know stop wasting your time.',
-    points: ['SM-2 spaced repetition', 'Flip, rate, and move on', 'Generated from your notes'],
-    path: '/create',
-    cta: 'Build a deck',
-    visual: 'flashcards',
-  },
-  {
-    id: 'planner',
-    label: 'Planner',
-    tone: 'lilac',
-    kicker: 'Study planner',
-    title: 'A plan that bends, not breaks',
-    body: 'Add your exam dates and StudyMapper spreads the work across real days. Fall behind and it rebalances instead of guilt-tripping you.',
-    points: ['Adaptive weekly schedule', 'Cram mode for tight deadlines', 'Calendar export'],
-    path: '/planner',
-    cta: 'Open the planner',
-    visual: 'planner',
+    tab: 'Flashcards',
+    kicker: 'Flashcards',
+    title: 'Cards tuned to your memory',
+    body: 'Every review adjusts your SM-2 interval—hard cards surface right away while mastered concepts stay out of your way.',
+    face: 'var(--brand-sf-lime-500, #bcf887)',
+    cta: 'Open workspace',
+    path: '/dashboard',
   },
   {
     id: 'banks',
-    label: 'Question banks',
-    tone: 'peach',
-    kicker: 'Question banks',
+    tab: 'Question Banks',
+    kicker: 'Assessments',
     title: 'Practice that thinks in marks',
-    body: 'Generate questions with mark allocations and model answers, then drill the ones your exam actually rewards.',
-    points: ['Mark-weighted answers', 'Wrong-answer analysis', 'Import your own papers'],
-    path: '/qb/create',
+    body: 'Generate mark-weighted short and long-answer question banks, flag weak topics, and drill high-yield papers.',
+    face: 'var(--brand-sf-peach-500, #ffca98)',
     cta: 'Create a bank',
-    visual: 'banks',
+    path: '/qb/create',
   },
   {
     id: 'exams',
-    label: 'Mock exams',
-    tone: 'aqua',
-    kicker: 'Mock exams',
-    title: 'Rehearse the real thing',
-    body: 'Build a timed paper from your question bank, sit it without hints, and get a score breakdown the moment you submit.',
-    points: ['Timed exam mode', 'Question shuffling', 'Topic-level results'],
+    tab: 'Mock Exams',
+    kicker: 'Exam Mode',
+    title: 'Rehearse under real timing',
+    body: 'Sit timed mock exams shuffled from your question banks with instant score breakdown and per-topic remediation.',
+    face: 'var(--brand-sf-lemon-400, #fdff96)',
+    cta: 'Start a mock',
     path: '/qb/create',
-    cta: 'Set up a mock',
-    visual: 'exams',
-  },
-  {
-    id: 'roadmaps',
-    label: 'Roadmaps',
-    tone: 'pink',
-    kicker: 'Skill roadmaps',
-    title: 'See the whole path, not just the next step',
-    body: 'Pick a career goal and get an ordered roadmap of skills, why each one matters, and how long it should take.',
-    points: ['Goal-based curriculum', 'Prerequisite ordering', 'Progress you can see'],
-    path: '/roadmap',
-    cta: 'Explore roadmaps',
-    visual: 'roadmaps',
-  },
-  {
-    id: 'placement',
-    label: 'Placement',
-    tone: 'sand',
-    kicker: 'Placement prep',
-    title: 'Walk into the interview ready',
-    body: 'Practice aptitude sets, technical rounds, and HR answers in one place, with feedback on what to tighten.',
-    points: ['Aptitude, technical, and HR', 'Answer feedback', 'Session history'],
-    path: '/placement',
-    cta: 'Start placement prep',
-    visual: 'placement',
   },
   {
     id: 'coding',
-    label: 'Coding',
-    tone: 'sky',
-    kicker: 'Coding practice',
-    title: 'Learn by running the code',
-    body: 'Solve DSA problems in the browser, run the test cases, and ask for a hint before the solution is spoiled.',
-    points: ['Python in the browser', 'Real test cases', 'Hints before answers'],
+    tab: 'Coding Lab',
+    kicker: 'Practice & Placement',
+    title: 'Write, test & refine solutions',
+    body: 'Practice DSA, Python in-browser execution, and placement aptitude tests without any external IDE setup.',
+    face: '#eceae0',
+    cta: 'Open Coding Lab',
     path: '/coding',
-    cta: 'Open the workspace',
-    visual: 'coding',
+  },
+];
+
+const CAROUSEL_SLIDES = [
+  {
+    kicker: 'Architecture',
+    title: 'Offline-first IndexedDB storage built for zero wait time',
+    body: 'All your subjects, notes, spaced-repetition intervals, mock attempts, and coding progress persist locally inside Dexie/IndexedDB—even on airplane Wi-Fi or zero connection.',
+    cta: 'Open your workspace',
+    path: '/dashboard',
+    metrics: [
+      { label: 'Subjects, units & notes', value: 'IndexedDB · Local' },
+      { label: 'Flashcard SM-2 state', value: 'Instant (<10ms)' },
+      { label: 'PDF, DOCX & Photo OCR', value: 'In-browser parse' },
+    ],
+  },
+  {
+    kicker: 'Career Readiness',
+    title: 'Structured Skill Roadmaps & Placement Prep in one hub',
+    body: 'Follow ordered prerequisite paths from CS fundamentals to system design, then pressure-test yourself with aptitude, technical, and HR practice modes.',
+    cta: 'Explore Skill Roadmaps',
+    path: '/roadmap',
+    metrics: [
+      { label: 'Guided role roadmaps', value: 'Full interactive graph' },
+      { label: 'In-browser Python runner', value: 'Pyodide sandbox' },
+      { label: 'Focus sprints & streaks', value: 'Built-in Pomodoro' },
+    ],
   },
 ];
 
 const FAQS = [
   {
-    q: 'What can I upload?',
-    a: 'PDFs, Word documents, images of notes, or plain text. StudyMapper reads the material, pulls out units and topics, and builds the map for you.',
+    q: 'What does StudyMapper create from my syllabus or files?',
+    a: 'Drop in a PDF, DOCX, photo of handwritten notes, or pasted outline. StudyMapper extracts a clean unit and topic tree, generates structured study guides, Mermaid diagrams, SM-2 flashcards, and mark-weighted question banks.',
   },
   {
-    q: 'Do I need an account?',
-    a: 'No. StudyMapper runs in your browser and keeps your work on your device, so you can start studying straight away. An account is optional.',
+    q: 'Does my study library work offline?',
+    a: 'Yes. Subjects, topic guides, flashcard review queues, mock exam history, bookmarks, and Pomodoro sessions are persisted locally in IndexedDB so you can review and study anywhere without a connection.',
   },
   {
-    q: 'How are notes generated?',
-    a: 'Your syllabus and topic prompts go to the AI service configured for the app. Notes are generated topic by topic, and you can regenerate or edit anything that does not fit.',
+    q: 'How does the AI Coach connect to what I am studying?',
+    a: 'Your active workspace route, coding workspace, placement mode, or topic context follows you cleanly—so asking a follow-up gives focused, step-by-step explanations instead of generic answers.',
   },
   {
-    q: 'Does it work offline?',
-    a: 'Your saved subjects, notes, flashcards, and progress stay available offline. Generating brand-new AI content needs a connection, but your library does not.',
+    q: 'Are Placement Prep, Skill Roadmaps, and Coding Practice included?',
+    a: 'Yes. Beyond semester coursework, StudyMapper includes interactive career roadmaps, aptitude and interview practice modes, and an in-browser Python coding lab with test cases.',
   },
   {
-    q: 'Can I use it for placement prep?',
-    a: 'Yes. Placement prep covers aptitude, technical interviews, and HR rounds, and the coding workspace runs your Python against real test cases.',
-  },
-  {
-    q: 'What if my exam is tomorrow?',
-    a: 'The planner has a cram mode that ranks the highest-value topics first, so a short session goes to what is most likely to move your score.',
-  },
-  {
-    q: 'Is my data private?',
-    a: 'Your study library is stored locally in your browser with IndexedDB. Only the material needed for a generation request is sent to the AI service.',
+    q: 'Can I switch between Light warm paper mode and Dark studio mode?',
+    a: 'Yes. Toggle anytime from the sidebar or Settings—light mode defaults to StudyFetch’s warm #f7f6ef canvas with high-contrast #171717 sidebar, while dark mode shifts to #191919 charcoal.',
   },
 ];
 
-function BrandMark({ size = 'md' }) {
-  const gradientId = `lp-mark-gradient-${useId().replace(/:/g, '')}`;
+const PICTOGRAPH_POOL = ['sound', 'slides', 'video', 'flashcards', 'star'];
 
-  return (
-    <span className={`lp-brand-mark lp-brand-mark-${size}`} aria-hidden="true">
-      <svg viewBox="0 0 40 40" role="img">
-        <defs>
-          <linearGradient id={gradientId} x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#4F8DF7" />
-            <stop offset="0.52" stopColor="#8B5CF6" />
-            <stop offset="1" stopColor="#E879C9" />
-          </linearGradient>
-        </defs>
-        <rect width="40" height="40" rx="12" fill={`url(#${gradientId})`} />
-        <path
-          d="M26.5 13.2c-1.4-1.5-3.4-2.3-5.8-2.3-3.7 0-6.2 1.9-6.2 4.7 0 2.6 1.8 3.9 5.5 4.7l1.7.4c2 .5 2.8 1 2.8 2.1 0 1.3-1.3 2.1-3.4 2.1-2.3 0-4.1-.9-5.6-2.5l-2.6 2.7c1.9 2 4.6 3.1 8 3.1 4.2 0 7-2.1 7-5.3 0-2.8-1.7-4.2-5.6-5l-1.8-.4c-1.9-.4-2.6-.9-2.6-1.8 0-1.1 1.1-1.8 2.9-1.8 1.9 0 3.4.6 4.6 1.8l2.4-2.5Z"
-          fill="#fff"
-        />
-      </svg>
-    </span>
-  );
-}
-
-function HeroPreview() {
-  return (
-    <div className="lp-hero-preview" aria-hidden="true">
-      <div className="lp-preview-window">
-        <div className="lp-preview-bar">
-          <span className="lp-preview-dots">
-            <i />
-            <i />
-            <i />
-          </span>
-          <span className="lp-preview-url">studymapper.app/dashboard</span>
-          <span className="lp-preview-avatar">S</span>
-        </div>
-        <div className="lp-preview-body">
-          <div className="lp-preview-rail">
-            <span className="lp-rail-logo">
-              <BrandMark size="sm" />
-            </span>
-            <span className="lp-rail-item is-active">
-              <Layers size={14} />
-            </span>
-            <span className="lp-rail-item">
-              <CalendarDays size={14} />
-            </span>
-            <span className="lp-rail-item">
-              <Code2 size={14} />
-            </span>
-            <span className="lp-rail-item">
-              <MapPin size={14} />
-            </span>
-          </div>
-          <div className="lp-preview-main">
-            <div className="lp-preview-heading">
-              <div>
-                <p className="lp-preview-eyebrow">Your study map</p>
-                <h3>Operating Systems</h3>
-              </div>
-              <span className="lp-preview-pill">
-                <Check size={12} /> 68% mapped
-              </span>
-            </div>
-            <div className="lp-preview-progress">
-              <span style={{ width: '68%' }} />
-            </div>
-            <div className="lp-preview-units">
-              <div className="lp-unit is-done">
-                <span className="lp-unit-check">
-                  <Check size={11} />
-                </span>
-                <div>
-                  <strong>Unit 1 · Foundations</strong>
-                  <small>8 of 8 topics studied</small>
-                </div>
-                <span className="lp-unit-pct">100%</span>
-              </div>
-              <div className="lp-unit is-active">
-                <span className="lp-unit-check">
-                  <Play size={10} />
-                </span>
-                <div>
-                  <strong>Unit 2 · Processes &amp; threads</strong>
-                  <small>5 of 7 topics studied</small>
-                </div>
-                <span className="lp-unit-pct">72%</span>
-              </div>
-              <div className="lp-unit">
-                <span className="lp-unit-check">
-                  <BookOpen size={11} />
-                </span>
-                <div>
-                  <strong>Unit 3 · Deadlocks</strong>
-                  <small>2 of 6 topics studied</small>
-                </div>
-                <span className="lp-unit-pct">35%</span>
-              </div>
-              <div className="lp-unit">
-                <span className="lp-unit-check">
-                  <BookOpen size={11} />
-                </span>
-                <div>
-                  <strong>Unit 4 · Memory management</strong>
-                  <small>Not started</small>
-                </div>
-                <span className="lp-unit-pct">0%</span>
-              </div>
-              <div className="lp-unit">
-                <span className="lp-unit-check">
-                  <BookOpen size={11} />
-                </span>
-                <div>
-                  <strong>Unit 5 · File systems</strong>
-                  <small>Not started</small>
-                </div>
-                <span className="lp-unit-pct">0%</span>
-              </div>
-              <div className="lp-unit">
-                <span className="lp-unit-check">
-                  <BookOpen size={11} />
-                </span>
-                <div>
-                  <strong>Unit 6 · I/O systems</strong>
-                  <small>Not started</small>
-                </div>
-                <span className="lp-unit-pct">0%</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="lp-float-card lp-float-flash">
-        <div className="lp-float-card-top">
-          <span className="lp-float-tag">Flashcard · 4/12</span>
-          <span className="lp-float-streak">
-            <Flame size={12} /> 12 day streak
-          </span>
-        </div>
-        <p className="lp-float-question">What is a deadlock?</p>
-        <p className="lp-float-answer">
-          Two processes each hold a resource the other needs, so neither can move.
-        </p>
-        <div className="lp-float-actions">
-          <span>Again</span>
-          <span>Hard</span>
-          <span className="is-good">Good</span>
-        </div>
-      </div>
-
-      <div className="lp-float-card lp-float-plan">
-        <span className="lp-float-plan-icon">
-          <CalendarDays size={15} />
-        </span>
-        <div>
-          <strong>Plan is on track</strong>
-          <small>3 sessions this week</small>
-        </div>
-        <CheckCircle2 size={17} className="lp-float-plan-check" />
-      </div>
-
-      <span className="lp-hero-spark lp-hero-spark-1">
-        <Star size={15} />
-      </span>
-      <span className="lp-hero-spark lp-hero-spark-2">
-        <Sparkles size={14} />
-      </span>
-    </div>
-  );
-}
-
-function StepArt({ type }) {
-  if (type === 'upload') {
-    return (
-      <div className="lp-step-art lp-art-upload">
-        <div className="lp-art-file lp-art-file-pdf">
-          <FileText size={15} /> Syllabus.pdf
-        </div>
-        <div className="lp-art-file lp-art-file-doc">
-          <FileText size={15} /> Timetable.docx
-        </div>
-        <div className="lp-art-file lp-art-file-img">
-          <Layers size={15} /> Notes.jpg
-        </div>
-        <span className="lp-art-plus">
-          <Plus size={16} />
-        </span>
-      </div>
-    );
-  }
-
-  if (type === 'map') {
-    return (
-      <div className="lp-step-art lp-art-map">
-        <span className="lp-art-node is-root">Semester 5</span>
-        <span className="lp-art-node lp-art-node-a">Operating Systems</span>
-        <span className="lp-art-node lp-art-node-b">DBMS</span>
-        <span className="lp-art-node lp-art-node-c">Computer Networks</span>
-        <span className="lp-art-node lp-art-node-d">Deadlocks</span>
-        <span className="lp-art-node lp-art-node-e">Processes</span>
-      </div>
-    );
-  }
-
-  return (
-    <div className="lp-step-art lp-art-tools">
-      <span className="lp-art-tool">
-        <BookOpen size={14} /> Notes
-      </span>
-      <span className="lp-art-tool">
-        <Layers size={14} /> Flashcards
-      </span>
-      <span className="lp-art-tool">
-        <ClipboardCheck size={14} /> Mock exam
-      </span>
-      <span className="lp-art-tool">
-        <Code2 size={14} /> Code
-      </span>
-      <span className="lp-art-tool is-muted">
-        <CalendarDays size={14} /> Plan
-      </span>
-    </div>
-  );
-}
-
-function FeatureVisual({ type }) {
-  if (type === 'notes') {
-    return (
-      <div className="lp-visual lp-visual-notes">
-        <div className="lp-doc">
-          <div className="lp-doc-head">
-            <span className="lp-doc-label">Unit 3 · Deadlocks</span>
-            <span className="lp-doc-chip">
-              <Sparkles size={11} /> AI notes
-            </span>
-          </div>
-          <h4>Why deadlocks happen</h4>
-          <p>A deadlock needs four conditions to hold at the same time:</p>
-          <ul>
-            <li>Mutual exclusion of a resource</li>
-            <li>Hold and wait by a process</li>
-            <li>No preemption allowed</li>
-            <li>Circular wait between processes</li>
-          </ul>
-          <div className="lp-doc-diagram">
-            <span>P1</span>
-            <i />
-            <span>R1</span>
-            <i />
-            <span>P2</span>
-            <i />
-            <span>R2</span>
-          </div>
-          <p className="lp-doc-note">Break any one condition and the cycle can be resolved.</p>
-        </div>
-        <span className="lp-visual-float">
-          <CheckCircle2 size={13} /> Generated in 8s
-        </span>
-      </div>
-    );
-  }
-
-  if (type === 'flashcards') {
-    return (
-      <div className="lp-visual lp-visual-flash">
-        <div className="lp-flash-stack">
-          <div className="lp-flash-card lp-flash-card-back" />
-          <div className="lp-flash-card lp-flash-card-mid" />
-          <div className="lp-flash-card lp-flash-card-front">
-            <div className="lp-flash-meta">
-              <span>Calculus</span>
-              <span>Card 4 / 12</span>
-            </div>
-            <p className="lp-flash-q">What is a derivative?</p>
-            <p className="lp-flash-a">The slope of a curve at a single point.</p>
-            <div className="lp-flash-rate">
-              <span>Again</span>
-              <span>Hard</span>
-              <span className="is-good">Good</span>
-            </div>
-          </div>
-        </div>
-        <span className="lp-visual-float lp-visual-float-right">
-          <Clock3 size={13} /> Next review in 3 days
-        </span>
-      </div>
-    );
-  }
-
-  if (type === 'planner') {
-    return (
-      <div className="lp-visual lp-visual-planner">
-        <div className="lp-plan-head">
-          <div>
-            <span className="lp-plan-label">This week</span>
-            <strong>Finals in 18 days</strong>
-          </div>
-          <span className="lp-plan-badge">On track</span>
-        </div>
-        <div className="lp-plan-grid">
-          {[
-            ['Mon', 'OS · 45m'],
-            ['Tue', 'DSA · 30m'],
-            ['Wed', 'DBMS · 45m'],
-            ['Thu', 'Mock test'],
-            ['Fri', 'OS · 30m'],
-            ['Sat', 'Review'],
-            ['Sun', 'Rest'],
-          ].map(([day, task], index) => (
-            <div className={`lp-plan-day ${index === 3 ? 'is-test' : ''} ${index === 6 ? 'is-rest' : ''}`} key={day}>
-              <span>{day}</span>
-              <strong>{task}</strong>
-            </div>
-          ))}
-        </div>
-        <div className="lp-plan-foot">
-          <span className="lp-plan-progress">
-            <i style={{ width: '64%' }} />
-          </span>
-          <small>8 of 12 sessions done</small>
-        </div>
-      </div>
-    );
-  }
-
-  if (type === 'banks') {
-    return (
-      <div className="lp-visual lp-visual-banks">
-        <div className="lp-bank-card">
-          <div className="lp-bank-head">
-            <span className="lp-bank-tag">Unit 2 · Processes</span>
-            <span className="lp-bank-marks">6 marks</span>
-          </div>
-          <p className="lp-bank-q">
-            Explain why a deadlock can still occur when every process releases its resources after use.
-          </p>
-          <div className="lp-bank-answer">
-            <span className="lp-bank-answer-label">
-              <Sparkles size={11} /> Model answer
-            </span>
-            <p>
-              Release after use removes one hold-and-wait case, but a circular wait can still form when
-              processes acquire resources in different orders.
-            </p>
-          </div>
-          <div className="lp-bank-actions">
-            <span>Mark answer</span>
-            <span className="is-primary">Generate another</span>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (type === 'exams') {
-    return (
-      <div className="lp-visual lp-visual-exams">
-        <div className="lp-exam-card">
-          <div className="lp-exam-top">
-            <span className="lp-exam-timer">
-              <Timer size={14} /> 42:18
-            </span>
-            <span className="lp-exam-count">Question 7 of 20</span>
-          </div>
-          <p className="lp-exam-q">Which scheduling algorithm can starve a low-priority process indefinitely?</p>
-          <div className="lp-exam-options">
-            <span>A. First come, first served</span>
-            <span>B. Round robin</span>
-            <span className="is-picked">
-              <Check size={12} /> C. Priority scheduling
-            </span>
-            <span>D. Shortest job first</span>
-          </div>
-          <div className="lp-exam-foot">
-            <span>Flag for review</span>
-            <span className="is-primary">Next question</span>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (type === 'roadmaps') {
-    return (
-      <div className="lp-visual lp-visual-roadmaps">
-        <div className="lp-roadmap">
-          <div className="lp-roadmap-head">
-            <span className="lp-roadmap-label">Backend engineer</span>
-            <span className="lp-roadmap-time">14 weeks</span>
-          </div>
-          <div className="lp-roadmap-step is-done">
-            <span className="lp-roadmap-dot">
-              <Check size={11} />
-            </span>
-            <div>
-              <strong>Python fundamentals</strong>
-              <small>2 weeks · complete</small>
-            </div>
-          </div>
-          <div className="lp-roadmap-step is-active">
-            <span className="lp-roadmap-dot">2</span>
-            <div>
-              <strong>Data structures</strong>
-              <small>3 weeks · in progress</small>
-            </div>
-          </div>
-          <div className="lp-roadmap-step">
-            <span className="lp-roadmap-dot">3</span>
-            <div>
-              <strong>APIs and databases</strong>
-              <small>4 weeks · up next</small>
-            </div>
-          </div>
-          <div className="lp-roadmap-step">
-            <span className="lp-roadmap-dot">4</span>
-            <div>
-              <strong>System design</strong>
-              <small>5 weeks · locked</small>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (type === 'placement') {
-    return (
-      <div className="lp-visual lp-visual-placement">
-        <div className="lp-chat">
-          <div className="lp-chat-head">
-            <span className="lp-chat-avatar">AI</span>
-            <div>
-              <strong>Technical round</strong>
-              <small>Question 3 of 8</small>
-            </div>
-            <span className="lp-chat-live">Live</span>
-          </div>
-          <div className="lp-chat-bubble is-bot">
-            Walk me through the project on your resume and the hardest tradeoff you made.
-          </div>
-          <div className="lp-chat-bubble is-user">
-            I built a study planner with offline storage. The hardest part was keeping the schedule
-            responsive while the AI plan was still streaming.
-          </div>
-          <div className="lp-chat-feedback">
-            <TrendingUp size={13} />
-            <span>Strong start. Add one measurable outcome.</span>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="lp-visual lp-visual-coding">
-      <div className="lp-code">
-        <div className="lp-code-head">
-          <span>
-            <Code2 size={13} /> two_sum.py
-          </span>
-          <span className="lp-code-run">
-            <Play size={11} /> Run
-          </span>
-        </div>
-        <pre>
-          <code>
-            <span className="lp-code-key">def</span> <span className="lp-code-fn">two_sum</span>(nums, target):{'\n'}
-            {'    '}seen = {'{}'}
-            {'\n'}
-            {'    '}
-            <span className="lp-code-key">for</span> i, n <span className="lp-code-key">in</span> enumerate(nums):
-            {'\n'}
-            {'        '}
-            <span className="lp-code-key">if</span> target - n <span className="lp-code-key">in</span> seen:
-            {'\n'}
-            {'            '}
-            <span className="lp-code-key">return</span> [seen[target - n], i]{'\n'}
-            {'        '}seen[n] = i
-          </code>
-        </pre>
-        <div className="lp-code-result">
-          <CheckCircle2 size={13} /> 2 / 2 tests passed
-          <span>0.04s</span>
-        </div>
-      </div>
-    </div>
-  );
-}
+const DEMO_STEPS = [
+  {
+    id: 'upload',
+    label: '1. Drop Syllabus / Notes',
+    heading: 'Parsed OS_Syllabus_Sem5.pdf → 4 units mapped',
+    lines: ['Unit 1: Process Scheduling & Threads', 'Unit 2: Synchronization & Deadlocks', 'Unit 3: Paging & Virtual Memory', 'Unit 4: File Systems & I/O'],
+  },
+  {
+    id: 'notes',
+    label: '2. Generate Notes & Flashcards',
+    heading: 'Structured explanation + 18 SM-2 cards ready',
+    lines: ['Deadlock 4 Coffman Conditions summary', 'Banker’s Algorithm step walkthrough', 'Mermaid resource allocation diagram', 'Spaced repetition queue scheduled'],
+  },
+  {
+    id: 'quiz',
+    label: '3. Sit Mock Exam & Drill',
+    heading: 'Timed Mock: 45 min · 25 Questions · Mark breakdown',
+    lines: ['Instant answer explanations', 'Weak-topic retry filter active', 'Study plan auto-rebalanced for Friday'],
+  },
+];
 
 export default function Landing() {
-  useDocumentTitle('The AI study companion that maps your semester');
-
+  useDocumentTitle('Learning that adapts to you | StudyMapper');
   const navigate = useNavigate();
-  const { user } = useAuth();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [activeFeature, setActiveFeature] = useState(FEATURES[0].id);
+  const { user, loading } = useAuth();
+  const scrollRef = useRef(null);
+
+  const [bannerVisible, setBannerVisible] = useState(true);
+  const [navDocked, setNavDocked] = useState(false);
+  const [openMenu, setOpenMenu] = useState(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [picStep, setPicStep] = useState(0);
+  const [demoOpen, setDemoOpen] = useState(false);
+  const [demoStepIdx, setDemoStepIdx] = useState(0);
+  const [frontIndex, setFrontIndex] = useState(0);
+  const [slideIndex, setSlideIndex] = useState(0);
   const [openFaq, setOpenFaq] = useState(0);
-  const [scrolled, setScrolled] = useState(false);
 
-  const feature = FEATURES.find((item) => item.id === activeFeature) ?? FEATURES[0];
+  const primaryCtaPath = !loading && user ? '/dashboard' : '/login';
+  const primaryCtaLabel = !loading && user ? 'Open workspace' : 'Try for free';
 
+  // @property --dock scroll observer on .landing-scroll
   useEffect(() => {
-    const scroller = document.querySelector('.landing-scroll');
-    const container = document.querySelector('.content-container');
+    const el = scrollRef.current;
+    if (!el) return undefined;
     const onScroll = () => {
-      const top = Math.max(
-        scroller?.scrollTop ?? 0,
-        container?.scrollTop ?? 0,
-        window.scrollY || 0,
-      );
-      setScrolled(top > 24);
+      const docked = el.scrollTop > 20;
+      setNavDocked(docked);
+      if (docked) {
+        setOpenMenu(null);
+        document.documentElement.setAttribute('data-nav-docked', 'true');
+      } else {
+        document.documentElement.removeAttribute('data-nav-docked');
+      }
     };
-    onScroll();
-    const targets = [scroller, container].filter(Boolean);
-    targets.forEach((target) => target.addEventListener('scroll', onScroll, { passive: true }));
-    window.addEventListener('scroll', onScroll, { passive: true });
+    el.addEventListener('scroll', onScroll, { passive: true });
     return () => {
-      targets.forEach((target) => target.removeEventListener('scroll', onScroll));
-      window.removeEventListener('scroll', onScroll);
+      el.removeEventListener('scroll', onScroll);
+      document.documentElement.removeAttribute('data-nav-docked');
     };
   }, []);
 
-  const go = (path) => {
-    setMenuOpen(false);
+  // StudyFetch Hero pictograph cycling animation
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setPicStep((n) => (n + 1) % PICTOGRAPH_POOL.length);
+    }, 2600);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  // Close megamenu on Escape or click outside
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        setOpenMenu(null);
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const goTo = (path) => {
+    setOpenMenu(null);
+    setMobileMenuOpen(false);
+    if (path.startsWith('#')) {
+      const target = document.querySelector(path);
+      if (target) target.scrollIntoView({ behavior: 'smooth' });
+      return;
+    }
     navigate(path);
   };
 
-  const scrollTo = (id) => {
-    setMenuOpen(false);
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const getDeckPos = (index) => {
+    const total = STACK_CARDS.length;
+    const offset = (index - frontIndex + total) % total;
+    return offset <= 4 ? String(offset) : 'hidden';
   };
 
+  const handleDeckKey = (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      setFrontIndex((i) => (i + 1) % STACK_CARDS.length);
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      setFrontIndex((i) => (i - 1 + STACK_CARDS.length) % STACK_CARDS.length);
+    }
+  };
+
+  const slot0Type = PICTOGRAPH_POOL[picStep % PICTOGRAPH_POOL.length];
+  const slot1Type = PICTOGRAPH_POOL[(picStep + 1) % PICTOGRAPH_POOL.length];
+  const slot2Type = PICTOGRAPH_POOL[(picStep + 2) % PICTOGRAPH_POOL.length];
+
   return (
-    <div className="landing-scroll">
-      <div className="landing">
-        <header className={`lp-header ${scrolled ? 'is-scrolled' : ''}`}>
-          <div className="lp-header-inner">
-            <button type="button" className="lp-brand" onClick={() => scrollTo('top')} aria-label="StudyMapper home">
-              <BrandMark />
-              <span className="lp-brand-name">StudyMapper</span>
+    <div className="landing-scroll" ref={scrollRef}>
+      <div
+        className="landing"
+        data-nav-docked={navDocked ? 'true' : undefined}
+        style={{ '--sfb-nav-banner-offset': bannerVisible && !navDocked ? '44px' : '0px' }}
+        onMouseLeave={() => setOpenMenu(null)}
+      >
+        {/* Top Pink Announcement Banner */}
+        {bannerVisible && (
+          <div className="sf-top-banner" role="region" aria-label="Announcement">
+            <p>
+              StudyMapper has a new look!
+              <button
+                type="button"
+                className="sf-banner-link"
+                onClick={() => navigate('/dashboard')}
+              >
+                Open workspace ↗
+              </button>
+            </p>
+            <button
+              type="button"
+              className="sf-banner-close"
+              aria-label="Dismiss banner"
+              onClick={() => setBannerVisible(false)}
+            >
+              <X size={16} />
             </button>
+          </div>
+        )}
 
-            <nav className="lp-nav" aria-label="Main navigation">
-              <button type="button" onClick={() => scrollTo('features')}>
-                Features
+        {/* Sticky Scroll-Docking Navbar + Megamenus */}
+        <div className="sf-sticky-header">
+          <header className="sf-header" role="banner">
+            <div className="sfb-nav-pill">
+              <button
+                type="button"
+                className="sfb-brand"
+                aria-label="StudyMapper Home"
+                onClick={() => scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
+              >
+                <StudyMapperAvatarSvg size={42} />
+                <span className="sfb-brand-wordmark">StudyMapper</span>
               </button>
-              <button type="button" onClick={() => scrollTo('how')}>
-                How it works
-              </button>
-              <button type="button" onClick={() => scrollTo('offline')}>
-                Offline
-              </button>
-              <button type="button" onClick={() => scrollTo('faq')}>
-                FAQ
-              </button>
-            </nav>
 
-            <div className="lp-header-actions">
-              <button type="button" className="lp-btn lp-btn-ghost" onClick={() => go('/login')}>
-                Log in
+              <nav className="sfb-main-nav" aria-label="Main navigation">
+                <ul className="sfb-nav-list">
+                  <li>
+                    <button
+                      type="button"
+                      className="sfb-nav-trigger"
+                      aria-haspopup="true"
+                      aria-expanded={openMenu === 'features'}
+                      onMouseEnter={() => setOpenMenu('features')}
+                      onClick={() => setOpenMenu((m) => (m === 'features' ? null : 'features'))}
+                    >
+                      Features
+                      <ChevronDown size={13} />
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      className="sfb-nav-trigger"
+                      aria-haspopup="true"
+                      aria-expanded={openMenu === 'workspace'}
+                      onMouseEnter={() => setOpenMenu('workspace')}
+                      onClick={() => setOpenMenu((m) => (m === 'workspace' ? null : 'workspace'))}
+                    >
+                      Workspace &amp; Career
+                      <ChevronDown size={13} />
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      className="sfb-nav-trigger"
+                      onMouseEnter={() => setOpenMenu(null)}
+                      onClick={() => goTo('#landing-faq')}
+                    >
+                      FAQ
+                    </button>
+                  </li>
+                </ul>
+              </nav>
+
+              <div className="sfb-nav-actions">
+                <button
+                  type="button"
+                  className="sfb-nav-login"
+                  onClick={() => goTo('/login')}
+                >
+                  Login
+                </button>
+                <button
+                  type="button"
+                  className="sfb-nav-cta"
+                  onClick={() => goTo('/dashboard')}
+                >
+                  Start for Free
+                </button>
+              </div>
+
+              <div className="sfb-mobile-right">
+                <button
+                  type="button"
+                  className="sfb-nav-cta"
+                  style={{ minHeight: '38px', paddingInline: '14px', fontSize: '0.85rem' }}
+                  onClick={() => goTo('/dashboard')}
+                >
+                  Open App
+                </button>
+                <button
+                  type="button"
+                  className="sfb-hamburger"
+                  aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+                  onClick={() => setMobileMenuOpen((v) => !v)}
+                >
+                  {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+                </button>
+              </div>
+            </div>
+
+            {/* Desktop Features Megamenu */}
+            <div
+              className="sfb-nav-panel"
+              data-open={openMenu === 'features' ? 'true' : 'false'}
+              role="dialog"
+              aria-label="Features"
+              aria-hidden={openMenu !== 'features'}
+            >
+              <div className="sfb-mega-grid">
+                {FEATURES_MEGA.map((group) => (
+                  <div key={group.col} className="sfb-mega-col">
+                    <p className="sfb-mega-col-title">{group.col}</p>
+                    <ul>
+                      {group.items.map((item) => (
+                        <li key={item.title}>
+                          <button
+                            type="button"
+                            className="sfb-mega-item"
+                            onClick={() => goTo(item.path)}
+                          >
+                            <ModalityTileIcon kind={item.kind} size={36} />
+                            <span className="sfb-mega-copy">
+                              <span className="sfb-mega-title">{item.title}</span>
+                              <span className="sfb-mega-desc">{item.desc}</span>
+                            </span>
+                            <ArrowRight size={14} className="sfb-mega-arrow" aria-hidden="true" />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Desktop Workspace & Career Megamenu */}
+            <div
+              className="sfb-nav-panel"
+              data-open={openMenu === 'workspace' ? 'true' : 'false'}
+              role="dialog"
+              aria-label="Workspace and Career"
+              aria-hidden={openMenu !== 'workspace'}
+            >
+              <div className="sfb-mega-grid sfb-mega-grid--compact">
+                {WORKSPACE_MEGA.map((group) => (
+                  <div key={group.col} className="sfb-mega-col">
+                    <p className="sfb-mega-col-title">{group.col}</p>
+                    <ul>
+                      {group.items.map((item) => (
+                        <li key={item.title}>
+                          <button
+                            type="button"
+                            className="sfb-mega-item"
+                            onClick={() => goTo(item.path)}
+                          >
+                            <ModalityTileIcon kind={item.kind} size={36} />
+                            <span className="sfb-mega-copy">
+                              <span className="sfb-mega-title">{item.title}</span>
+                              <span className="sfb-mega-desc">{item.desc}</span>
+                            </span>
+                            <ArrowRight size={14} className="sfb-mega-arrow" aria-hidden="true" />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Mobile Drawer */}
+            {mobileMenuOpen && (
+              <div className="sfb-mobile-drawer">
+                <button type="button" className="sfb-mobile-link" onClick={() => goTo('#landing-features')}>
+                  Features <ArrowRight size={15} />
+                </button>
+                <button type="button" className="sfb-mobile-link" onClick={() => goTo('/roadmap')}>
+                  Skill Roadmaps <ArrowRight size={15} />
+                </button>
+                <button type="button" className="sfb-mobile-link" onClick={() => goTo('/coding')}>
+                  Coding Practice <ArrowRight size={15} />
+                </button>
+                <button type="button" className="sfb-mobile-link" onClick={() => goTo('#landing-faq')}>
+                  FAQ <ArrowRight size={15} />
+                </button>
+                <div className="sfb-mobile-actions">
+                  <button type="button" className="sfb-nav-login" onClick={() => goTo('/login')}>
+                    Login
+                  </button>
+                  <button type="button" className="sfb-nav-cta" onClick={() => goTo('/dashboard')}>
+                    Open Workspace
+                  </button>
+                </div>
+              </div>
+            )}
+          </header>
+        </div>
+
+        {/* SECTION 0: Editorial Hero + Animated Scene, Steam & Floating Pictographs */}
+        <section className="sf-hero">
+          <div className="sf-hero-inner">
+            <div className="sf-hero-pill-wrap">
+              <button
+                type="button"
+                className="sf-hero-pill"
+                onClick={() => goTo('/qb/create')}
+              >
+                <Check size={16} strokeWidth={2.4} />
+                Question Banks &amp; Offline Workspace
+                <span className="sf-hero-pill-arrow" aria-hidden="true">→</span>
               </button>
-              <button type="button" className="lp-btn lp-btn-dark" onClick={() => go('/dashboard')}>
-                {user ? 'Open dashboard' : 'Start for free'}
-                <ArrowUpRight size={15} />
+            </div>
+
+            <h1 className="sf-hero-title">
+              Learning that <em>adapts to you</em>
+            </h1>
+
+            <div className="sf-hero-cta-wrap">
+              <button
+                type="button"
+                className="sf-hero-cta"
+                onClick={() => goTo(primaryCtaPath)}
+              >
+                {primaryCtaLabel}
+              </button>
+            </div>
+
+            {/* Mobile scene fallback */}
+            <div className="sf-hero-mobile-scene" aria-hidden="true">
+              <HeroSceneSvg className="sf-hero-scene-svg" />
+            </div>
+          </div>
+
+          {/* Desktop StudyFetch-exact bottom corner scene, birds, steam wisps & cycling badges */}
+          <div className="sf-hero-art-layer" aria-hidden="true">
+            <div className="sf-hero-scene-anchor">
+              <HeroSceneSvg className="sf-hero-scene-svg" />
+
+              {/* Animated Rising Coffee Mug Steam Wisps */}
+              <svg viewBox="0 0 514 291" fill="none" className="sf-hero-steam-svg">
+                <defs>
+                  <clipPath id="hero-steam-clip">
+                    <rect x="0" y="0" width="514" height="205" />
+                  </clipPath>
+                </defs>
+                <g clipPath="url(#hero-steam-clip)">
+                  <path
+                    className="sf-steam-path"
+                    d="M43.2396 149.228C42.323 151.977 41.1772 157.564 41.7236 160.966C42.6403 166.764 47.1 167.716 47.6641 174.836C48.1224 180.635 44.1562 183.12 44.7732 189.007C45.3902 194.893 47.6641 198.26 47.6641 201.503C47.6641 204.745 45.0905 208.764 45.7956 214.051"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeDasharray="67.5"
+                  />
+                  <path
+                    className="sf-steam-path sf-steam-path--slow"
+                    d="M57.8706 173.303C58.1702 185.499 61.5195 185.041 61.5195 192.813C61.5195 200.586 57.236 207.019 57.377 214.174"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeDasharray="41.8"
+                  />
+                </g>
+              </svg>
+
+              {/* Left birds scene */}
+              <HeroBirdsSvg className="sf-hero-birds" />
+
+              {/* 3 Animated Pop-In Modality Pictographs */}
+              <div className="sf-hero-slot sf-hero-slot--0">
+                {PICTOGRAPH_POOL.map((kind) => (
+                  <div key={kind} className="sf-hero-mark" data-active={slot0Type === kind ? 'true' : 'false'}>
+                    <HeroPictographSvg type={kind} />
+                  </div>
+                ))}
+              </div>
+              <div className="sf-hero-slot sf-hero-slot--1">
+                {PICTOGRAPH_POOL.map((kind) => (
+                  <div key={kind} className="sf-hero-mark" data-active={slot1Type === kind ? 'true' : 'false'}>
+                    <HeroPictographSvg type={kind} />
+                  </div>
+                ))}
+              </div>
+              <div className="sf-hero-slot sf-hero-slot--2">
+                {PICTOGRAPH_POOL.map((kind) => (
+                  <div key={kind} className="sf-hero-mark" data-active={slot2Type === kind ? 'true' : 'false'}>
+                    <HeroPictographSvg type={kind} />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION 1: Trusted Platform + 3-Card Overlapping Collage */}
+        <section className="sf-stats-section">
+          <div className="sf-container">
+            <div className="sf-stats-grid">
+              <div className="sf-stats-left">
+                <h2>The offline-first AI study workspace for students</h2>
+              </div>
+
+              <div className="sf-stats-collage">
+                <article className="sf-collage-card sf-collage-card--1">
+                  <span className="sf-collage-num">8+</span>
+                  <p className="sf-collage-caption-bare">Integrated study &amp; career modalities</p>
+                </article>
+
+                <article className="sf-collage-card sf-collage-card--2">
+                  <span className="sf-collage-num">100%</span>
+                  <div className="sf-collage-white-box">
+                    <p>IndexedDB persistence works even when completely offline</p>
+                  </div>
+                </article>
+
+                <article className="sf-collage-card sf-collage-card--3">
+                  <span className="sf-collage-num">
+                    SM-2 <Sparkles size={24} />
+                  </span>
+                  <div className="sf-collage-white-box">
+                    <p>Spaced-repetition memory &amp; adaptive weekly rebalancer</p>
+                  </div>
+                </article>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION 2: "Start really learning in seconds" Showcase */}
+        <section className="sf-showcase-section" id="landing-workflow">
+          <div className="sf-container">
+            <h2 className="sf-showcase-title">
+              Start <em>really</em> learning in seconds
+            </h2>
+            <p className="sf-showcase-sub">
+              Stop fighting your notes. Understand them. See how StudyMapper turns course materials into notes, flashcards, and mock exams.
+            </p>
+
+            <div className="sf-showcase-frame-wrap">
+              <div className="sf-showcase-callout" aria-hidden="true">
+                <p>See how StudyMapper works</p>
+                <DrawnArrowSvg className="sf-showcase-arrow" />
+              </div>
+
+              <PerchedMascotSvg className="sf-showcase-mascot" />
+
+              <div className="sf-showcase-screen">
+                <div className="sf-demo-cover">
+                  <div className="sf-demo-sidebar">
+                    {DEMO_STEPS.map((st, idx) => (
+                      <button
+                        key={st.id}
+                        type="button"
+                        className={`sf-demo-step-btn ${demoStepIdx === idx ? 'is-active' : ''}`}
+                        onClick={() => {
+                          setDemoOpen(true);
+                          setDemoStepIdx(idx);
+                        }}
+                      >
+                        {st.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="sf-demo-canvas">
+                    <div className="sf-stage-head">
+                      <strong>{DEMO_STEPS[demoStepIdx].heading}</strong>
+                      <span className="sf-stage-badge" style={{ background: '#f9f284', color: '#191919' }}>
+                        Interactive preview
+                      </span>
+                    </div>
+                    <div className="sf-stage-rows">
+                      {DEMO_STEPS[demoStepIdx].lines.map((line) => (
+                        <div key={line} className="sf-stage-row">
+                          <span>{line}</span>
+                          <Check size={15} />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {!demoOpen && (
+                  <button
+                    type="button"
+                    className="sf-demo-watch-overlay"
+                    aria-label="Explore interactive workflow demo"
+                    onClick={() => setDemoOpen(true)}
+                  >
+                    <span className="sf-demo-play-pill">
+                      <Play size={22} fill="currentColor" />
+                      Explore · Interactive Tour
+                    </span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION 3: 3D Stacked Fanned Feature Deck (sfb-stack-tabs + sfb-stack-card) */}
+        <section className="sf-features-section" id="landing-features">
+          <div className="sf-container">
+            <p className="sf-kicker-italic">Features</p>
+            <div className="sf-features-head">
+              <h2>
+                <em>Personalized</em> studying, totally redefined
+              </h2>
+              <p>
+                Upload your course materials once and switch seamlessly between study plans, AI notes, spaced-repetition flashcards, mock exams, and coding labs.
+              </p>
+            </div>
+
+            <div className="sf-deck-wrapper">
+              <MascotOwnerSvg className="sf-deck-mascot-owner" />
+
+              <div role="tablist" className="sfb-stack-tabs" aria-label="StudyMapper modalities">
+                {STACK_CARDS.map((card, idx) => (
+                  <button
+                    key={card.id}
+                    type="button"
+                    role="tab"
+                    className="sfb-stack-tab"
+                    aria-selected={frontIndex === idx}
+                    data-active={frontIndex === idx ? 'true' : undefined}
+                    onClick={() => setFrontIndex(idx)}
+                  >
+                    {card.tab}
+                  </button>
+                ))}
+              </div>
+
+              <div
+                tabIndex={0}
+                role="region"
+                aria-label="Features carousel, use arrow keys to navigate"
+                className="sfb-stack-viewport"
+                onKeyDown={handleDeckKey}
+              >
+                {STACK_CARDS.map((card, idx) => {
+                  const pos = getDeckPos(idx);
+                  return (
+                    <div
+                      key={card.id}
+                      className="sfb-stack-card"
+                      data-pos={pos}
+                      aria-hidden={pos !== '0'}
+                      style={{ '--card-face': card.face, background: card.face }}
+                      onClick={() => {
+                        if (pos !== '0') setFrontIndex(idx);
+                      }}
+                    >
+                      <div className="sfb-stack-card-left">
+                        <div>
+                          <p className="sf-kicker-italic">{card.kicker}</p>
+                          <h3>{card.title}</h3>
+                          <p className="sfb-stack-card-desc">{card.body}</p>
+                        </div>
+                        <div className="sfb-stack-actions">
+                          <button
+                            type="button"
+                            className="sfb-stack-cta"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              goTo(card.path);
+                            }}
+                          >
+                            {card.cta}
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="sfb-stack-stage-wrap">
+                        <div className="sfb-stack-stage">
+                          <StackStagePreview cardId={card.id} />
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION 4: Dark #191919 Research / Architecture Band */}
+        <section className="sf-research-section">
+          <div className="sf-research-corner-card" aria-hidden="true">
+            <span className="sf-stage-badge" style={{ background: '#bcf887', color: '#191919', width: 'fit-content' }}>
+              Local-First Architecture
+            </span>
+            <p style={{ color: '#faf9f5', margin: 0, fontSize: '1.15rem', fontFamily: 'var(--font-heading)' }}>
+              Zero vendor lock-in. Export iCal schedules, drill flashcards offline, and keep momentum daily.
+            </p>
+          </div>
+
+          <div className="sf-container">
+            <div className="sf-research-grid">
+              <div className="sf-research-left">
+                <p>Built for Focus</p>
+                <h2>
+                  Finals week puts tools to the test. Ours stays <em>calm</em>.
+                </h2>
+                <button
+                  type="button"
+                  className="sf-research-btn"
+                  onClick={() => goTo('/dashboard')}
+                >
+                  Open workspace
+                </button>
+              </div>
+
+              <div className="sf-research-rows">
+                <div className="sf-research-row">
+                  <div className="sf-research-row-inner">
+                    <span className="sf-research-stat">100%</span>
+                    <span className="sf-research-icon">
+                      <ResearchStatIconSvg variant={1} />
+                    </span>
+                    <p className="sf-research-copy">offline availability via IndexedDB storage across notes &amp; banks</p>
+                  </div>
+                  <div className="sf-research-divider" />
+                </div>
+
+                <div className="sf-research-row">
+                  <div className="sf-research-row-inner">
+                    <span className="sf-research-stat">SM-2</span>
+                    <span className="sf-research-icon">
+                      <ResearchStatIconSvg variant={2} />
+                    </span>
+                    <p className="sf-research-copy">adaptive spaced-repetition scheduling tuned by your recall</p>
+                  </div>
+                  <div className="sf-research-divider" />
+                </div>
+
+                <div className="sf-research-row">
+                  <div className="sf-research-row-inner">
+                    <span className="sf-research-stat">8+</span>
+                    <span className="sf-research-icon">
+                      <ResearchStatIconSvg variant={3} />
+                    </span>
+                    <p className="sf-research-copy">study, exam, roadmap, placement &amp; Python tools connected</p>
+                  </div>
+                  <div className="sf-research-divider" />
+                </div>
+
+                <p className="sf-research-footnote">
+                  *Architecture verified locally across IndexedDB tables, SM-2 interval engine, and Pyodide runner
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION 5: Teal #bbeef0 Sliding Carousel */}
+        <section className="sf-carousel-section" id="landing-offline" aria-label="StudyMapper Highlights">
+          <div className="sf-container">
+            <div className="sf-carousel-viewport">
+              <div
+                className="sf-carousel-track"
+                style={{ transform: `translateX(-${slideIndex * 100}%)` }}
+              >
+                {CAROUSEL_SLIDES.map((slide) => (
+                  <div key={slide.kicker} className="sf-carousel-slide">
+                    <div className="sf-carousel-left">
+                      <p className="sf-kicker-italic">{slide.kicker}</p>
+                      <h2>{slide.title}</h2>
+                      <p className="sf-carousel-body">{slide.body}</p>
+                      <button
+                        type="button"
+                        className="sf-carousel-btn"
+                        onClick={() => goTo(slide.path)}
+                      >
+                        {slide.cta}
+                      </button>
+                    </div>
+
+                    <div className="sf-carousel-media">
+                      <div className="sf-stage-head">
+                        <strong>{slide.kicker} Snapshot</strong>
+                        <span className="sf-stage-badge" style={{ background: '#bbeef0', color: '#191919' }}>
+                          Active
+                        </span>
+                      </div>
+                      <div className="sf-teal-mockup-list">
+                        {slide.metrics.map((m) => (
+                          <div key={m.label} className="sf-teal-mockup-row">
+                            <span>{m.label}</span>
+                            <strong>{m.value}</strong>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="sf-carousel-controls">
+              <button
+                type="button"
+                className="sf-carousel-arrow"
+                aria-label="Previous slide"
+                onClick={() => setSlideIndex((i) => (i - 1 + CAROUSEL_SLIDES.length) % CAROUSEL_SLIDES.length)}
+              >
+                <ArrowLeft size={18} />
               </button>
               <button
                 type="button"
-                className="lp-menu-toggle"
-                aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-                aria-expanded={menuOpen}
-                onClick={() => setMenuOpen((open) => !open)}
+                className="sf-carousel-arrow"
+                aria-label="Next slide"
+                onClick={() => setSlideIndex((i) => (i + 1) % CAROUSEL_SLIDES.length)}
               >
-                {menuOpen ? <X size={20} /> : <Menu size={20} />}
+                <ArrowRight size={18} />
               </button>
+              <div className="sf-carousel-dots">
+                {CAROUSEL_SLIDES.map((s, idx) => (
+                  <button
+                    key={s.kicker}
+                    type="button"
+                    aria-label={`Go to slide ${idx + 1}`}
+                    className={`sf-carousel-dot ${slideIndex === idx ? 'is-active' : ''}`}
+                    onClick={() => setSlideIndex(idx)}
+                  />
+                ))}
+              </div>
             </div>
           </div>
+        </section>
 
-          {menuOpen && (
-            <div className="lp-mobile-menu">
-              <button type="button" onClick={() => scrollTo('features')}>
-                Features
-              </button>
-              <button type="button" onClick={() => scrollTo('how')}>
-                How it works
-              </button>
-              <button type="button" onClick={() => scrollTo('offline')}>
-                Offline
-              </button>
-              <button type="button" onClick={() => scrollTo('faq')}>
-                FAQ
-              </button>
-              <div className="lp-mobile-menu-actions">
-                <button type="button" className="lp-btn lp-btn-outline" onClick={() => go('/login')}>
-                  Log in
-                </button>
-                <button type="button" className="lp-btn lp-btn-dark" onClick={() => go('/dashboard')}>
-                  {user ? 'Open dashboard' : 'Start for free'}
-                  <ArrowUpRight size={15} />
-                </button>
-              </div>
-            </div>
-          )}
-        </header>
+        {/* SECTION 6: Split FAQ + Stacked Cards */}
+        <section className="sf-faq-section" id="landing-faq">
+          <div className="sf-faq-pointer" aria-hidden="true">
+            <span>Got questions?</span>
+            <DrawnArrowSvg className="sf-showcase-arrow" />
+          </div>
 
-        <main id="top">
-          <section className="lp-hero">
-            <div className="lp-hero-glow" aria-hidden="true" />
-            <div className="lp-hero-inner">
-              <span className="lp-badge">
-                <Sparkles size={13} />
-                Your AI study companion
-                <ArrowRight size={13} />
-              </span>
-              <h1>
-                Learning that
-                <br />
-                <em>maps to you</em>
-              </h1>
-              <p className="lp-hero-sub">
-                Turn any syllabus into notes, flashcards, mock exams, and a study plan that fits your
-                real week.
-              </p>
-              <div className="lp-hero-ctas">
-                <button type="button" className="lp-btn lp-btn-dark lp-btn-lg" onClick={() => go('/dashboard')}>
-                  Start studying free
-                  <ArrowRight size={16} />
-                </button>
-                <button type="button" className="lp-btn lp-btn-outline lp-btn-lg" onClick={() => scrollTo('how')}>
-                  <Play size={14} />
-                  See how it works
-                </button>
-              </div>
-              <p className="lp-hero-micro">
-                <Check size={13} /> Free to start
-                <span />
-                <Check size={13} /> Works offline
-                <span />
-                <Check size={13} /> Your data stays yours
-              </p>
-            </div>
-            <HeroPreview />
-          </section>
-
-          <section className="lp-trust" aria-labelledby="lp-trust-title">
-            <div className="lp-trust-head">
-              <h2 id="lp-trust-title">Built for students who&apos;d rather understand than cram.</h2>
-              <p>
-                One map for the whole semester, with the tools to actually work through it.
-              </p>
-            </div>
-            <div className="lp-trust-cards">
-              <article className="lp-trust-card is-aqua">
-                <span className="lp-trust-icon">
-                  <Layers size={17} />
-                </span>
-                <strong>8+</strong>
-                <span>study tools in one place</span>
-                <div className="lp-trust-mini">
-                  <span>Notes</span>
-                  <span>Cards</span>
-                  <span>Tests</span>
-                </div>
-              </article>
-              <article className="lp-trust-card is-cream">
-                <span className="lp-trust-icon">
-                  <WifiOff size={17} />
-                </span>
-                <strong>100%</strong>
-                <span>of your library stays on your device</span>
-                <div className="lp-trust-device">
-                  <span className="lp-trust-device-screen">
-                    <CheckCircle2 size={18} />
-                  </span>
-                  <span>Offline ready</span>
-                </div>
-              </article>
-              <article className="lp-trust-card is-lemon">
-                <span className="lp-trust-icon">
-                  <Sparkles size={17} />
-                </span>
-                <strong>24/7</strong>
-                <span>AI help when you get stuck</span>
-                <div className="lp-trust-mini">
-                  <span>Explain</span>
-                  <span>Hints</span>
-                  <span>Summarise</span>
-                </div>
-              </article>
-            </div>
-          </section>
-
-          <section className="lp-how" id="how" aria-labelledby="lp-how-title">
-            <div className="lp-section-head">
-              <h2 id="lp-how-title">
-                From syllabus to study session <em>in seconds.</em>
-              </h2>
-              <p>
-                Upload what you already have. StudyMapper does the sorting, sequencing, and
-                scheduling before you open a single tab.
-              </p>
-            </div>
-            <div className="lp-steps">
-              <article className="lp-step">
-                <span className="lp-step-num">01</span>
-                <StepArt type="upload" />
-                <h3>Add your syllabus</h3>
-                <p>Drop in a PDF, a Word file, a photo of the board, or just type the topics.</p>
-              </article>
-              <article className="lp-step">
-                <span className="lp-step-num">02</span>
-                <StepArt type="map" />
-                <h3>AI maps the semester</h3>
-                <p>Units, topics, prerequisites, and a realistic plan ordered the way you should learn.</p>
-              </article>
-              <article className="lp-step">
-                <span className="lp-step-num">03</span>
-                <StepArt type="tools" />
-                <h3>Study your way</h3>
-                <p>Read the notes, drill the cards, sit a mock, or open the code editor.</p>
-              </article>
-            </div>
-          </section>
-
-          <section className="lp-features" id="features" aria-labelledby="lp-features-title">
-            <div className="lp-section-head">
-              <h2 id="lp-features-title">
-                One map. <em>Every way</em> to learn.
-              </h2>
-              <p>
-                The same topic, rebuilt as whatever your brain needs next: a clear explanation, a
-                quick recall drill, or a timed test.
-              </p>
-            </div>
-
-            <div className="lp-feature-tabs" role="tablist" aria-label="Study tools">
-              {FEATURES.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="tab"
-                  id={`lp-tab-${item.id}`}
-                  aria-selected={activeFeature === item.id}
-                  aria-controls="lp-feature-panel"
-                  className={`lp-feature-tab ${activeFeature === item.id ? 'is-active' : ''}`}
-                  onClick={() => setActiveFeature(item.id)}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-
-            <div
-              className={`lp-feature-stage is-${feature.tone}`}
-              id="lp-feature-panel"
-              role="tabpanel"
-              aria-labelledby={`lp-tab-${feature.id}`}
-            >
-              <div className="lp-feature-copy">
-                <span className="lp-feature-kicker">{feature.kicker}</span>
-                <h3>{feature.title}</h3>
-                <p>{feature.body}</p>
-                <ul>
-                  {feature.points.map((point) => (
-                    <li key={point}>
-                      <Check size={14} />
-                      {point}
-                    </li>
-                  ))}
-                </ul>
-                <div className="lp-feature-actions">
-                  <button type="button" className="lp-btn lp-btn-dark" onClick={() => go(feature.path)}>
-                    {feature.cta}
-                    <ArrowRight size={15} />
+          <div className="sf-container">
+            <div className="sf-faq-grid">
+              <div className="sf-faq-left">
+                <h2>Frequently asked questions</h2>
+                <p>
+                  Everything to know about mapping syllabi, working offline, spaced repetition, and StudyMapper’s workspace tools.
+                </p>
+                <div className="sf-faq-btns">
+                  <button type="button" className="sf-faq-btn-dark" onClick={() => goTo('/support')}>
+                    Contact support <ArrowRight size={16} />
                   </button>
-                  <button type="button" className="lp-text-link" onClick={() => go('/dashboard')}>
-                    Open the app
-                    <ArrowUpRight size={13} />
+                  <button type="button" className="sf-faq-btn-outline" onClick={() => goTo('/help')}>
+                    Visit help center
                   </button>
                 </div>
-              </div>
-              <div className="lp-feature-visual-wrap">
-                <FeatureVisual type={feature.visual} />
-              </div>
-            </div>
-          </section>
 
-          <section className="lp-proof" aria-labelledby="lp-proof-title">
-            <div className="lp-proof-inner">
-              <h2 id="lp-proof-title">
-                Study less. <em>Understand more.</em>
-              </h2>
-              <p className="lp-proof-sub">
-                StudyMapper is built on the study methods that already work. It just removes the
-                setup work that stops most people from using them.
-              </p>
-              <div className="lp-proof-stats">
-                <div className="lp-proof-stat">
-                  <strong>8+</strong>
-                  <span>ways to revisit the same topic</span>
-                </div>
-                <div className="lp-proof-stat">
-                  <strong>100%</strong>
-                  <span>of your library stored locally</span>
-                </div>
-                <div className="lp-proof-stat">
-                  <strong>24/7</strong>
-                  <span>help the moment you are stuck</span>
-                </div>
-              </div>
-              <p className="lp-proof-foot">
-                Grounded in retrieval practice, spaced repetition, and adaptive planning. No cloud
-                account required.
-              </p>
-            </div>
-          </section>
-
-          <section className="lp-offline" id="offline" aria-labelledby="lp-offline-title">
-            <div className="lp-offline-copy">
-              <h2 id="lp-offline-title">
-                Your notes shouldn&apos;t need <em>the cloud.</em>
-              </h2>
-              <p>
-                Subjects, notes, cards, and progress live in your browser. A dead Wi-Fi signal should
-                not end a study session.
-              </p>
-              <ul className="lp-offline-list">
-                <li>
-                  <Check size={15} /> Works on a train, a flight, or campus Wi-Fi that gave up
-                </li>
-                <li>
-                  <Check size={15} /> Your library stays on your device with IndexedDB
-                </li>
-                <li>
-                  <Check size={15} /> Export your study plan to your calendar
-                </li>
-              </ul>
-              <button type="button" className="lp-btn lp-btn-dark" onClick={() => go('/dashboard')}>
-                Open the app
-                <ArrowRight size={15} />
-              </button>
-            </div>
-            <div className="lp-offline-visual" aria-hidden="true">
-              <div className="lp-device">
-                <div className="lp-device-top">
-                  <span className="lp-device-camera" />
-                  <span className="lp-device-time">9:41</span>
-                  <WifiOff size={13} />
-                </div>
-                <div className="lp-device-screen">
-                  <span className="lp-device-badge">
-                    <CheckCircle2 size={13} /> Offline ready
-                  </span>
-                  <p className="lp-device-title">Operating Systems</p>
-                  <div className="lp-device-row is-done">
-                    <span>
-                      <Check size={10} />
+                <div className="sf-faq-collage" aria-hidden="true">
+                  <div className="sf-faq-photo sf-faq-photo--1">
+                    <span className="sf-stage-badge" style={{ background: '#191919', color: '#f9f284', width: 'fit-content' }}>
+                      Offline Ready
                     </span>
-                    Deadlocks
-                    <small>Reviewed</small>
+                    <strong style={{ fontFamily: 'var(--font-heading)', fontSize: '1.35rem', fontWeight: 400 }}>
+                      Notes, decks &amp; banks stay on your device
+                    </strong>
                   </div>
-                  <div className="lp-device-row">
-                    <span>
-                      <BookOpen size={10} />
+                  <div className="sf-faq-photo sf-faq-photo--2">
+                    <span className="sf-stage-badge" style={{ background: '#f5d5ff', color: '#191919', width: 'fit-content' }}>
+                      Quick Jump ⌘K
                     </span>
-                    Memory management
-                    <small>12 cards</small>
-                  </div>
-                  <div className="lp-device-row">
-                    <span>
-                      <ClipboardCheck size={10} />
-                    </span>
-                    Mock exam
-                    <small>20 questions</small>
+                    <strong style={{ fontFamily: 'var(--font-heading)', fontSize: '1.5rem', fontWeight: 400 }}>
+                      Switch smoothly between subjects, mock exams &amp; coding
+                    </strong>
                   </div>
                 </div>
               </div>
-              <span className="lp-offline-note">
-                <CheckCircle2 size={14} /> Synced to this device
-              </span>
-            </div>
-          </section>
 
-          <section className="lp-faq" id="faq" aria-labelledby="lp-faq-title">
-            <div className="lp-faq-head">
-              <h2 id="lp-faq-title">
-                Got questions?
-                <br />
-                <em>Good. Ask away.</em>
-              </h2>
-              <p>Here is what students usually want to know before they start.</p>
-              <button type="button" className="lp-btn lp-btn-outline" onClick={() => go('/support')}>
-                <MessageSquare size={15} />
-                Talk to support
-              </button>
+              <dl className="sf-faq-list">
+                {FAQS.map((item, idx) => {
+                  const isOpen = openFaq === idx;
+                  return (
+                    <div key={item.q} className="sf-faq-item">
+                      <dt>
+                        <button
+                          type="button"
+                          className="sf-faq-trigger"
+                          aria-expanded={isOpen}
+                          onClick={() => setOpenFaq(isOpen ? -1 : idx)}
+                        >
+                          <span>{item.q}</span>
+                          {isOpen ? <X size={18} /> : <Plus size={18} />}
+                        </button>
+                      </dt>
+                      {isOpen && <dd>{item.a}</dd>}
+                    </div>
+                  );
+                })}
+              </dl>
             </div>
-            <div className="lp-faq-list">
-              {FAQS.map((item, index) => {
-                const isOpen = openFaq === index;
-                return (
-                  <div className={`lp-faq-item ${isOpen ? 'is-open' : ''}`} key={item.q}>
+          </div>
+        </section>
+
+        {/* SECTION 7: Dark #191919 Staggered Editorial Highlights */}
+        <section className="sf-reviews-section">
+          <div className="sf-container">
+            <p className="sf-reviews-kicker">Workflow Pillars</p>
+            <hr className="sf-reviews-hr" />
+            <h2 className="sf-reviews-heading">Built around how real students study.</h2>
+
+            <ul className="sf-reviews-list">
+              <li className="sf-review-row sf-review-row--0">
+                <div className="sf-review-badge" style={{ background: '#f9f284' }}>
+                  01
+                </div>
+                <figure>
+                  <blockquote>
+                    “Upload a syllabus PDF or paste lecture topics once—StudyMapper turns them into notes, diagrams, flashcards, and timed mock exams in one connected tree.”
+                  </blockquote>
+                  <figcaption>Curriculum Mapping · Subject &amp; Topic Engine</figcaption>
+                </figure>
+              </li>
+
+              <li className="sf-review-row sf-review-row--1">
+                <div className="sf-review-badge" style={{ background: '#bcf887' }}>
+                  02
+                </div>
+                <figure>
+                  <blockquote>
+                    “Instead of re-reading passively before finals, SM-2 intervals bring back weak concepts automatically while adaptive study plans rebalance if you miss a day.”
+                  </blockquote>
+                  <figcaption>Active Recall · Flashcards &amp; Adaptive Study Planner</figcaption>
+                </figure>
+              </li>
+
+              <li className="sf-review-row sf-review-row--2">
+                <div className="sf-review-badge" style={{ background: '#f5d5ff' }}>
+                  03
+                </div>
+                <figure>
+                  <blockquote>
+                    “Switch straight from semester exams to structured tech skill roadmaps, aptitude tests, and Python coding practice inside the same workspace.”
+                  </blockquote>
+                  <figcaption>Career Readiness · Roadmaps, Placement &amp; Code Lab</figcaption>
+                </figure>
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        {/* Dark #191919 StudyFetch Footer */}
+        <footer className="sf-footer-shell">
+          <div className="sf-footer-body">
+            <div className="sf-container">
+              <div className="sf-footer-cta-row">
+                <div className="sf-footer-cta-copy">
+                  <h2>Ready to transform how you study?</h2>
+                  <p>Map your courses, drill with SM-2, and keep every resource organized offline.</p>
+                  <div className="sf-footer-cta-btns">
                     <button
                       type="button"
-                      className="lp-faq-question"
-                      aria-expanded={isOpen}
-                      onClick={() => setOpenFaq(isOpen ? -1 : index)}
+                      className="sf-footer-btn-light"
+                      onClick={() => goTo('/dashboard')}
                     >
-                      <span>{item.q}</span>
-                      <ChevronDown size={18} />
+                      Start for Free <ArrowRight size={16} />
                     </button>
-                    <div className="lp-faq-answer" hidden={!isOpen}>
-                      <p>{item.a}</p>
-                    </div>
+                    <button
+                      type="button"
+                      className="sf-footer-btn-outline"
+                      onClick={() => goTo('/login')}
+                    >
+                      Login
+                    </button>
                   </div>
-                );
-              })}
-            </div>
-          </section>
-
-          <section className="lp-personas" aria-labelledby="lp-personas-title">
-            <div className="lp-personas-head">
-              <h2 id="lp-personas-title">
-                Built for the way <em>you actually study.</em>
-              </h2>
-            </div>
-            <div className="lp-persona-grid">
-              <article className="lp-persona-card">
-                <span className="lp-persona-tag">Semester mode</span>
-                <p>
-                  Six subjects, three deadlines, one map. Every syllabus becomes a topic list you can
-                  actually finish.
-                </p>
-                <span className="lp-persona-foot">
-                  <BookOpen size={14} /> For the full course load
-                </span>
-              </article>
-              <article className="lp-persona-card is-featured">
-                <span className="lp-persona-tag">Placement season</span>
-                <p>
-                  Aptitude drills, technical rounds, HR answers, and code that runs against real
-                  tests. Practise the whole loop before the first interview.
-                </p>
-                <span className="lp-persona-foot">
-                  <TrendingUp size={14} /> For the offer you want
-                </span>
-              </article>
-              <article className="lp-persona-card">
-                <span className="lp-persona-tag">The night before</span>
-                <p>
-                  When time is short, the planner surfaces what matters tonight and quietly drops
-                  what can wait until the weekend.
-                </p>
-                <span className="lp-persona-foot">
-                  <Timer size={14} /> For the deadline you have
-                </span>
-              </article>
-            </div>
-          </section>
-
-          <section className="lp-cta" aria-labelledby="lp-cta-title">
-            <div className="lp-cta-card">
-              <span className="lp-cta-doodle" aria-hidden="true">
-                <Sparkles size={18} />
-              </span>
-              <h2 id="lp-cta-title">
-                Ready to map <em>your semester?</em>
-              </h2>
-              <p>Start with one subject. The rest of the map builds itself.</p>
-              <div className="lp-cta-actions">
-                <button type="button" className="lp-btn lp-btn-dark lp-btn-lg" onClick={() => go('/dashboard')}>
-                  Start studying free
-                  <ArrowRight size={16} />
-                </button>
-                <button type="button" className="lp-btn lp-btn-outline lp-btn-lg" onClick={() => scrollTo('features')}>
-                  Browse the tools
-                </button>
+                </div>
+                <FooterSceneSvg className="sf-footer-scene" />
               </div>
             </div>
-          </section>
-        </main>
 
-        <footer className="lp-footer">
-          <div className="lp-footer-top">
-            <div className="lp-footer-brand">
-              <button type="button" className="lp-brand" onClick={() => scrollTo('top')} aria-label="StudyMapper home">
-                <BrandMark />
-                <span className="lp-brand-name">StudyMapper</span>
-              </button>
-              <p>
-                An AI study companion that turns the syllabus you were given into the semester you
-                can actually handle.
-              </p>
-              <span className="lp-footer-note">
-                <CheckCircle2 size={13} /> Offline-first by design
-              </span>
-            </div>
-            <div className="lp-footer-col">
-              <strong>Product</strong>
-              <button type="button" onClick={() => scrollTo('features')}>Features</button>
-              <button type="button" onClick={() => go('/planner')}>Study planner</button>
-              <button type="button" onClick={() => go('/qb/create')}>Question banks</button>
-              <button type="button" onClick={() => go('/dashboard')}>Dashboard</button>
-            </div>
-            <div className="lp-footer-col">
-              <strong>Learn</strong>
-              <button type="button" onClick={() => go('/roadmap')}>Skill roadmaps</button>
-              <button type="button" onClick={() => go('/placement')}>Placement prep</button>
-              <button type="button" onClick={() => go('/coding')}>Coding practice</button>
-              <button type="button" onClick={() => go('/create')}>Create a subject</button>
-            </div>
-            <div className="lp-footer-col">
-              <strong>Support</strong>
-              <button type="button" onClick={() => go('/help')}>Help center</button>
-              <button type="button" onClick={() => go('/support')}>Contact support</button>
-              <button type="button" onClick={() => go('/privacy-policy')}>Privacy policy</button>
-              <button type="button" onClick={() => go('/terms-and-conditions')}>Terms</button>
+            <hr className="sf-footer-hr" />
+
+            <div className="sf-container">
+              <div className="sf-footer-links-area">
+                <div className="sf-footer-brand-row">
+                  <button
+                    type="button"
+                    className="sfb-brand"
+                    onClick={() => scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
+                  >
+                    <StudyMapperAvatarSvg size={46} />
+                    <span className="sfb-brand-wordmark" style={{ color: '#faf9f5' }}>
+                      StudyMapper
+                    </span>
+                  </button>
+                </div>
+
+                <div className="sf-footer-columns">
+                  <div className="sf-footer-col">
+                    <h3>Website</h3>
+                    <ul>
+                      <li><button type="button" onClick={() => scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}>Home</button></li>
+                      <li><button type="button" onClick={() => goTo('/dashboard')}>Dashboard</button></li>
+                      <li><button type="button" onClick={() => goTo('/login')}>Login</button></li>
+                    </ul>
+                  </div>
+
+                  <div className="sf-footer-col">
+                    <h3>Study Tools</h3>
+                    <ul>
+                      <li><button type="button" onClick={() => goTo('/create')}>AI Subject Mapper</button></li>
+                      <li><button type="button" onClick={() => goTo('/planner')}>Study Planner</button></li>
+                      <li><button type="button" onClick={() => goTo('/qb/create')}>Question Banks &amp; Mocks</button></li>
+                      <li><button type="button" onClick={() => goTo('/dashboard')}>AI Study Coach</button></li>
+                    </ul>
+                  </div>
+
+                  <div className="sf-footer-col">
+                    <h3>Career &amp; Labs</h3>
+                    <ul>
+                      <li><button type="button" onClick={() => goTo('/roadmap')}>Skill Roadmaps</button></li>
+                      <li><button type="button" onClick={() => goTo('/placement')}>Placement Prep</button></li>
+                      <li><button type="button" onClick={() => goTo('/coding')}>Python Coding Lab</button></li>
+                      <li><button type="button" onClick={() => goTo('/bookmarks')}>Saved Bookmarks</button></li>
+                    </ul>
+                  </div>
+
+                  <div className="sf-footer-col">
+                    <h3>Support &amp; Legal</h3>
+                    <ul>
+                      <li><button type="button" onClick={() => goTo('/help')}>Help Center</button></li>
+                      <li><button type="button" onClick={() => goTo('/support')}>Support</button></li>
+                      <li><button type="button" onClick={() => goTo('/privacy')}>Privacy Policy</button></li>
+                      <li><button type="button" onClick={() => goTo('/terms')}>Terms of Service</button></li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
-          <div className="lp-footer-bottom">
-            <span>© {new Date().getFullYear()} StudyMapper. Built for learners.</span>
-            <span className="lp-footer-status">
-              <span className="lp-status-dot" /> Your data stays on your device
-            </span>
+
+          <div className="sf-footer-bottom">
+            <span>StudyMapper · Offline-First Study Companion</span>
+            <div className="sf-footer-bottom-links">
+              <button type="button" onClick={() => goTo('/terms')}>Terms of Service</button>
+              <button type="button" onClick={() => goTo('/privacy')}>Privacy Policy</button>
+            </div>
           </div>
         </footer>
       </div>
+    </div>
+  );
+}
+
+function StackStagePreview({ cardId }) {
+  if (cardId === 'study-plan') {
+    return (
+      <div className="sf-stage-card">
+        <div className="sf-stage-head">
+          <strong>Finals Week Plan · OS &amp; DBMS</strong>
+          <span className="sf-stage-badge" style={{ background: '#f5d5ff', color: '#191919' }}>Auto-balanced</span>
+        </div>
+        <div className="sf-stage-rows">
+          <div className="sf-stage-row is-active">
+            <span>Mon · Process Scheduling &amp; Mutexes</span>
+            <strong>45 min</strong>
+          </div>
+          <div className="sf-stage-row">
+            <span>Tue · B+ Tree Indexing + SM-2 Review</span>
+            <strong>60 min</strong>
+          </div>
+          <div className="sf-stage-row">
+            <span>Thu · Full Mock Exam Timed Drill</span>
+            <strong>90 min</strong>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  if (cardId === 'notes') {
+    return (
+      <div className="sf-stage-card">
+        <div className="sf-stage-head">
+          <strong>Deadlocks · Structured Study Guide</strong>
+          <span className="sf-stage-badge" style={{ background: '#f9f284', color: '#191919' }}>Streaming</span>
+        </div>
+        <div className="sf-stage-rows">
+          <div className="sf-stage-row">
+            <span>1. Mutual Exclusion — non-shareable lock held</span>
+          </div>
+          <div className="sf-stage-row">
+            <span>2. Circular Wait — wait-for cycle detected<span className="sf-stage-caret" /></span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  if (cardId === 'coach') {
+    return (
+      <div className="sf-stage-card">
+        <div className="sf-stage-head">
+          <strong>AI Study Coach</strong>
+          <span className="sf-stage-badge" style={{ background: '#bbeef0', color: '#191919' }}>Context-aware</span>
+        </div>
+        <div className="sf-stage-rows">
+          <div className="sf-stage-row">
+            <span>“Explain Banker’s safe sequence vs avoidance”</span>
+          </div>
+          <div className="sf-stage-row is-active">
+            <span>Checks if Need &le; Work row-by-row so resources finish cleanly.<span className="sf-stage-caret" /></span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  if (cardId === 'flashcards') {
+    return (
+      <div className="sf-stage-card">
+        <div className="sf-stage-head">
+          <strong>Flashcard 4 / 12 · Virtual Memory</strong>
+          <span className="sf-stage-badge" style={{ background: '#bcf887', color: '#191919' }}>SM-2 Active</span>
+        </div>
+        <div className="sf-stage-row">
+          <span>Belady’s Anomaly: adding frames increases page faults under FIFO replacement.</span>
+        </div>
+        <div className="sf-stage-evals">
+          <span style={{ background: '#f9f284' }}>Again</span>
+          <span style={{ background: '#ffca98' }}>Hard</span>
+          <span style={{ background: '#bcf887' }}>Easy</span>
+        </div>
+      </div>
+    );
+  }
+  if (cardId === 'banks' || cardId === 'exams') {
+    return (
+      <div className="sf-stage-card">
+        <div className="sf-stage-head">
+          <strong>{cardId === 'exams' ? 'Timed Mock · 45:00' : 'Mark-Weighted Bank'}</strong>
+          <span className="sf-stage-badge" style={{ background: '#ffca98', color: '#191919' }}>10 Marks</span>
+        </div>
+        <div className="sf-stage-rows">
+          <div className="sf-stage-row is-active">
+            <span>Q3 · Trace Belady’s anomaly step-by-step</span>
+            <strong>5 pts</strong>
+          </div>
+          <div className="sf-stage-row">
+            <span>Q4 · Compare Paging vs Segmentation</span>
+            <strong>5 pts</strong>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="sf-stage-card">
+      <div className="sf-stage-head">
+        <strong>Python Sandbox · Pyodide</strong>
+        <span className="sf-stage-badge" style={{ background: '#eceae0', color: '#191919' }}>3 / 3 passed</span>
+      </div>
+      <pre className="sf-stage-code">{`def two_sum(nums, target):\n  seen = {}\n  for i, n in enumerate(nums):\n    if target - n in seen: return [seen[target - n], i]\n    seen[n] = i`}</pre>
     </div>
   );
 }

@@ -33,19 +33,30 @@
   align-items: center;
   justify-content: center;
   gap: 12px;
-  padding: 48px 32px;
+  padding: 44px 28px;
   text-align: center;
   cursor: pointer;
-  transition: all var(--transition-base);
+  border-radius: var(--radius-card);
+  transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .create-option:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--shadow-glow);
+  transform: translateY(-2px);
+  border-color: var(--foreground);
+  box-shadow: var(--shadow-md);
 }
 
 .create-option svg {
-  color: var(--accent-brand);
+  color: var(--foreground);
+  background: var(--modality-notes-surface);
+  padding: 10px;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-xl);
+}
+
+[data-theme='dark'] .create-option svg {
+  color: var(--modality-notes-ink);
 }
 
 .create-option h3 {

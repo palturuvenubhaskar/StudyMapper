@@ -37,13 +37,11 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 16px 20px 14px;
-  border-radius: var(--ts-radius);
-  border: 1px solid var(--border-glass);
-  background: var(--bg-surface);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  box-shadow: var(--shadow-md);
+  padding: 20px 22px 16px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border);
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
 }
 
 .ts-hero-top {
@@ -403,7 +401,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #38bdf8 0%, #818cf8 100%);
+  background: var(--foreground);
   transition: width 160ms linear;
 }
 
@@ -504,11 +502,9 @@
 }
 
 .content-section {
-  border-radius: var(--ts-radius);
-  border: 1px solid var(--border-glass);
-  background: var(--bg-surface);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border);
+  background: var(--card);
   box-shadow: var(--shadow-sm);
   overflow: hidden;
   scroll-margin-top: 20px;
@@ -1082,25 +1078,26 @@
 
 .ts-next-card.is-primary {
   border-color: transparent;
-  background: linear-gradient(135deg, #38bdf8 0%, #818cf8 100%);
-  box-shadow: 0 12px 24px -14px rgba(99, 102, 241, 0.95);
+  background: var(--primary);
+  box-shadow: var(--shadow-md);
 }
 
 .ts-next-card.is-primary .ts-next-icon {
-  background: rgba(255, 255, 255, 0.22);
-  color: #ffffff;
+  background: var(--brand-sf-lemon-500);
+  color: var(--brand-off-black);
 }
 
 .ts-next-card.is-primary .ts-next-body strong {
-  color: #ffffff;
+  color: var(--primary-foreground);
 }
 
 .ts-next-card.is-primary .ts-next-body span {
-  color: rgba(255, 255, 255, 0.82);
+  color: var(--primary-foreground);
+  opacity: 0.8;
 }
 
 .ts-next-card.is-primary .ts-next-arrow {
-  color: #ffffff;
+  color: var(--primary-foreground);
 }
 
 /* ---------- Quiz ---------- */
@@ -1323,7 +1320,7 @@
   z-index: 1200;
   height: 3px;
   border-radius: 0 3px 3px 0;
-  background: linear-gradient(90deg, #38bdf8 0%, #818cf8 100%);
+  background: var(--foreground);
   transition: width 160ms linear;
 }
 

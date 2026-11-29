@@ -46,21 +46,22 @@
 }
 
 .duration-btn {
-  padding: 0.4rem 0.75rem;
+  padding: 0.45rem 0.9rem;
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  background: var(--bg-surface);
-  color: var(--text-primary);
+  border-radius: var(--radius-full);
+  background: var(--card);
+  color: var(--foreground);
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
   font-weight: 500;
+  font-size: 0.875rem;
 }
 
-.duration-btn.active, .duration-btn:hover {
-  background: var(--accent-brand);
-  color: white;
-  border-color: var(--accent-brand);
-  box-shadow: 0 4px 12px var(--accent-brand-soft);
+.duration-btn.active,
+.duration-btn:hover {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--primary);
 }
 
 .range-slider-container {
@@ -193,25 +194,25 @@
 }
 
 .marks-badge {
-  background: var(--accent-brand-soft);
-  color: var(--accent-brand);
-  padding: 0.25rem 1rem;
+  background: var(--modality-assess-bg);
+  color: var(--modality-assess-ink);
+  padding: 0.25rem 0.9rem;
   border-radius: var(--radius-full);
   font-weight: 600;
-  font-size: 0.95rem;
-  border: 1px solid rgba(56, 189, 248, 0.2);
+  font-size: 0.875rem;
+  border: 1px solid var(--brand-sf-blue-400);
 }
 
 .variant-badge {
-  background: var(--bg-surface-active);
-  color: var(--accent-brand);
+  background: var(--modality-tutor-bg);
+  color: var(--modality-tutor-ink);
   padding: 0.25rem 0.75rem;
-  border-radius: var(--radius-md);
-  font-size: 0.85rem;
+  border-radius: var(--radius-full);
+  font-size: 0.82rem;
   font-weight: 600;
   margin-bottom: 1rem;
   display: inline-block;
-  border: 1px dashed var(--accent-brand);
+  border: 1px solid var(--brand-sf-pink-400);
 }
 
 .question-text {

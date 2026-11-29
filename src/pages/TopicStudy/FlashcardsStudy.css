@@ -69,16 +69,16 @@
   width: 100%;
   height: 100%;
   backface-visibility: hidden;
-  border-radius: 24px;
-  padding: 80px 40px 60px 40px;
+  border-radius: var(--radius-card);
+  padding: 76px 40px 56px;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-glass);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.05), 0 4px 12px rgba(99, 102, 241, 0.03);
-  transition: box-shadow 0.3s ease, transform 0.3s ease;
+  background: var(--card);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-lg);
+  transition: box-shadow 0.28s var(--ease-calm), transform 0.28s var(--ease-calm);
 }
 
 .card-content::-webkit-scrollbar {
@@ -95,37 +95,44 @@
 }
 
 .card-viewport:hover .flashcard {
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(99, 102, 241, 0.08);
-  transform: translateY(-4px);
+  transform: translateY(-2px);
 }
 
 .card-face.front {
-  border-top: 5px solid var(--accent-brand);
+  background: var(--card);
 }
 
 .card-face.back {
   transform: rotateY(180deg);
-  border-top: 5px solid var(--success);
+  background: var(--raised);
 }
 
 .card-tag {
   position: absolute;
-  top: 24px;
-  left: 24px;
-  background: var(--accent-brand-soft);
-  color: var(--accent-brand);
-  padding: 6px 16px;
+  top: 22px;
+  left: 22px;
+  background: var(--modality-practice-surface);
+  color: var(--brand-off-black);
+  padding: 5px 14px;
   border-radius: var(--radius-full);
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 1px;
+  letter-spacing: 0.08em;
   border: none;
 }
 
+[data-theme='dark'] .card-tag {
+  color: var(--modality-practice-ink);
+}
+
 .card-face.back .card-tag {
-  background: var(--success-soft);
-  color: var(--success);
+  background: var(--modality-tutor-surface);
+  color: var(--brand-off-black);
+}
+
+[data-theme='dark'] .card-face.back .card-tag {
+  color: var(--modality-tutor-ink);
 }
 
 .card-hint {
@@ -223,23 +230,33 @@
 }
 
 .review-btn-again {
-  color: var(--danger);
-  border-color: rgba(239, 68, 68, 0.35);
-  background: var(--danger-soft);
+  color: var(--brand-off-black);
+  border-color: var(--eval-again);
+  background: var(--brand-sf-lemon-300);
 }
 
 .review-btn-again:hover {
-  border-color: rgba(239, 68, 68, 0.55);
+  background: var(--brand-sf-lemon-500);
 }
 
 .review-btn-good {
-  color: var(--success);
-  border-color: rgba(16, 185, 129, 0.35);
-  background: var(--success-soft);
+  color: var(--brand-off-black);
+  border-color: var(--eval-easy);
+  background: var(--brand-sf-lime-300);
 }
 
 .review-btn-good:hover {
-  border-color: rgba(16, 185, 129, 0.55);
+  background: var(--brand-sf-lime-500);
+}
+
+[data-theme='dark'] .review-btn-again {
+  background: var(--modality-notes-surface);
+  color: var(--modality-notes-ink);
+}
+
+[data-theme='dark'] .review-btn-good {
+  background: var(--modality-practice-surface);
+  color: var(--modality-practice-ink);
 }
 
 .review-btn kbd {

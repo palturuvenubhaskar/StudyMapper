@@ -1,0 +1,205 @@
+/* ============================================================
+   StudyFetch-Parity HomeTopbar (home-topbar-module)
+   ============================================================ */
+
+.sf-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 24px;
+  background: var(--background);
+  border-bottom: 1px solid var(--border);
+  container: home-topbar / inline-size;
+}
+
+.sf-topbar-left,
+.sf-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sf-topbar-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms ease-out, border-color 140ms ease-out;
+}
+
+.sf-topbar-btn:hover {
+  background: var(--secondary);
+  border-color: var(--border-strong);
+}
+
+.sf-topbar-btn.is-icon {
+  width: 34px;
+  padding: 0;
+  justify-content: center;
+}
+
+.sf-topbar-btn.is-plan-active {
+  background: var(--study-plan-covered-ultra-low, #fcf6ff);
+  border-color: var(--study-plan-assessment-border, #f5d5ff);
+  color: var(--study-plan-mastered, #8a00b5);
+}
+
+.sf-topbar-btn.is-primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 600;
+}
+
+.sf-topbar-btn.is-primary:hover {
+  opacity: 0.9;
+  background: var(--primary);
+}
+
+.sf-topbar-search {
+  min-width: 190px;
+  color: var(--muted-foreground);
+  justify-content: space-between;
+}
+
+.sf-topbar-search kbd {
+  padding: 1px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: var(--raised);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--muted-foreground);
+}
+
+.sf-topbar-streak {
+  background: var(--modality-warm-bg);
+  border-color: var(--modality-warm-border, var(--border-color));
+  color: var(--modality-warm-ink);
+}
+
+.sf-topbar-timer {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Popover Wrap */
+.sf-topbar-pop-wrap {
+  position: relative;
+}
+
+.sf-topbar-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 310px;
+  padding: 16px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  box-shadow: var(--shadow-lg);
+  z-index: 80;
+  animation: sf-pop-in 160ms var(--ease-expressive, ease-out);
+}
+
+@keyframes sf-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.sf-pop-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted-foreground);
+}
+
+.sf-pop-section-head button {
+  border: none;
+  background: none;
+  color: var(--foreground);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sf-pop-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+  margin-bottom: 14px;
+}
+
+.sf-pop-list:last-child {
+  margin-bottom: 0;
+}
+
+.sf-pop-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--raised);
+  color: var(--foreground);
+  font-size: 0.84rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.sf-pop-item:hover {
+  background: var(--secondary);
+}
+
+.sf-pop-empty {
+  font-size: 0.82rem;
+  color: var(--muted-foreground);
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px dashed var(--border);
+  text-align: center;
+}
+
+@container home-topbar (max-width: 720px) {
+  .sf-topbar-search,
+  .sf-topbar-hide-sm {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .sf-topbar {
+    display: none;
+  }
+}

@@ -27,14 +27,13 @@
 }
 
 .streak-flame-premium.active .streak-flame-icon-box {
-  background: linear-gradient(135deg, #fb923c, #f97316);
-  color: #ffffff;
-  box-shadow: 0 4px 10px rgba(249, 115, 22, 0.28);
+  background: var(--brand-sf-peach-500);
+  color: var(--brand-off-black);
 }
 
 .streak-flame-premium.hot .streak-flame-icon-box {
-  background: linear-gradient(135deg, #f97316, #ef4444);
-  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+  background: var(--brand-sf-peach-700);
+  color: #ffffff;
 }
 
 .streak-flame-text-box {

@@ -120,10 +120,17 @@ export default function Login() {
     <div className="login-container">
       <div className="login-card-wrapper">
         <div className="login-illustration">
-          <div className="illustration-bg-shape"></div>
+          <div className="illustration-bg-shape" aria-hidden="true"></div>
           <div className="illustration-content">
+            <span className="login-brand-pill">Offline-first workspace</span>
             <h1>StudyMapper</h1>
-            <p>Your intelligent companion for organized learning, skill mapping, and career placement preparation.</p>
+            <p>Turn any syllabus into AI notes, spaced-repetition flashcards, mock exams, and an adaptive weekly plan.</p>
+            <div className="login-feature-chips">
+              <span>AI Notes</span>
+              <span>SM-2 Cards</span>
+              <span>Mock Exams</span>
+              <span>Python Lab</span>
+            </div>
           </div>
         </div>
         
@@ -309,6 +316,15 @@ export default function Login() {
               </button>
             </form>
           )}
+
+          <div className="login-guest-links">
+            <button type="button" onClick={() => navigate('/forgot-password')}>
+              Forgot password?
+            </button>
+            <button type="button" onClick={() => navigate('/dashboard')}>
+              Continue offline →
+            </button>
+          </div>
 
         </div>
       </div>

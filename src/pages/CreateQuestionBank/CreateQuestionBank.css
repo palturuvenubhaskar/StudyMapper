@@ -21,7 +21,7 @@
 
 .file-upload-box {
   border: 2px dashed var(--border-strong);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-card);
   padding: 40px 20px;
   display: flex;
   flex-direction: column;
@@ -31,12 +31,13 @@
   position: relative;
   text-align: center;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  background: var(--raised);
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
 }
 
 .file-upload-box:hover {
-  border-color: var(--accent-brand);
-  background: var(--bg-hover);
+  border-color: var(--foreground);
+  background: var(--secondary);
 }
 
 .file-upload-box input[type="file"] {
@@ -50,7 +51,7 @@
 }
 
 .file-upload-box svg {
-  color: var(--accent-brand);
+  color: var(--modality-assess-ink);
 }
 
 .review-header {

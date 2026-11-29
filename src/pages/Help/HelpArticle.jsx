@@ -3,6 +3,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import helpArticles from './helpArticles.json';
 import { ArrowLeft } from 'lucide-react';
 import { NotFound } from '../Errors/NotFound';
+import '../../styles/publicPages.css';
 
 export function HelpArticle() {
   const { articleId } = useParams();

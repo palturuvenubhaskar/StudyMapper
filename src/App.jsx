@@ -11,7 +11,7 @@ import { routeLoaders } from './routes/routeLoaders';
 import { prefetchNavRoutes, prefetchAIAssistant } from './utils/prefetch';
 
 import Sidebar from './components/Sidebar/Sidebar';
-import RightSidebar from './components/Sidebar/RightSidebar';
+import HomeTopbar from './components/HomeTopbar/HomeTopbar';
 import CommandPalette from './components/CommandPalette/CommandPalette';
 import MobileHeader from './components/MobileHeader/MobileHeader';
 import MobileNav from './components/MobileNav/MobileNav';
@@ -93,11 +93,11 @@ function ScrollToTop() {
 
 function AppContent() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const location = useLocation();
   const isDesktop = useMediaQuery('(min-width: 769px)');
   const isLoginPage = location.pathname === '/login' || location.pathname === '/forgot-password' || location.pathname === '/reset-password';
   const isLandingPage = location.pathname === '/';
-  const isDashboard = location.pathname === '/dashboard';
   const isAppPage = !isLoginPage && !isLandingPage;
 
   const { 
@@ -177,14 +177,27 @@ function AppContent() {
       <div className={`app-layout ${isLandingPage ? 'landing-mode' : ''}`}>
         <a className="skip-link" href="#main-content">Skip to content</a>
         <OfflineIndicator />
-        {isAppPage && <Sidebar />}
+        {isAppPage && (
+          <Sidebar
+            onSearchClick={() => setIsSearchOpen(true)}
+            isCollapsed={isSidebarCollapsed}
+            onToggleCollapse={() => setIsSidebarCollapsed((c) => !c)}
+          />
+        )}
         {isAppPage && <MobileHeader onSearchClick={() => setIsSearchOpen(true)} />}
-        <div className="content-container">
+        <div className={`content-container ${isAppPage && isSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
           <main
             id="main-content"
             tabIndex={-1}
-            className={`main-content-wrapper ${isLoginPage || isLandingPage ? 'full-width' : ''} ${!isDashboard ? 'no-right-sidebar' : ''}`}
+            className={`main-content-wrapper no-right-sidebar ${isLoginPage || isLandingPage ? 'full-width' : ''}`}
           >
+            {isAppPage && isDesktop && (
+              <HomeTopbar
+                isSidebarCollapsed={isSidebarCollapsed}
+                onToggleSidebar={() => setIsSidebarCollapsed((c) => !c)}
+                onSearchClick={() => setIsSearchOpen(true)}
+              />
+            )}
             <Suspense fallback={<div className="route-loading"><InlineLoading text="Loading…" size="md" /></div>}>
             <Routes>
               <Route path="/" element={<Landing />} />
@@ -247,7 +260,6 @@ function AppContent() {
             </Routes>
             </Suspense>
           </main>
-          {isDashboard && isDesktop && <RightSidebar />}
         </div>
         {isAppPage && <MobileNav />}
         {isAppPage && (

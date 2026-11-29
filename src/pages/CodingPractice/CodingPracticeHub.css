@@ -5,11 +5,11 @@
    ============================ */
 
 .hub-page {
-  --hub-radius: 18px;
+  --hub-radius: var(--radius-card);
   --hub-ink: color-mix(in srgb, var(--text-primary) 8%, transparent);
   --hub-faint: color-mix(in srgb, var(--text-primary) 4%, transparent);
-  --hub-cta: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
-  --hub-cta-hover: linear-gradient(135deg, #7477f4 0%, #4338ca 100%);
+  --hub-cta: var(--primary);
+  --hub-cta-hover: color-mix(in srgb, var(--primary) 88%, var(--foreground));
 
   width: 100%;
   max-width: 1180px;
@@ -47,18 +47,16 @@
 
 .hub-title {
   margin: 0;
-  font-size: 1.8125rem;
+  font-family: var(--font-heading);
+  font-size: 1.85rem;
   font-weight: 700;
-  letter-spacing: -0.028em;
+  letter-spacing: -0.025em;
   line-height: 1.15;
   color: var(--text-primary);
 }
 
 .hub-title-accent {
-  background: linear-gradient(135deg, #38bdf8, #818cf8);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--modality-tutor-ink);
 }
 
 .hub-subtitle {
@@ -77,10 +75,8 @@
   flex-shrink: 0;
   overflow: hidden;
   border-radius: 12px;
-  border: 1px solid var(--border-light);
-  background: var(--bg-glass);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border);
+  background: var(--card);
 }
 
 .hub-metric {
@@ -212,11 +208,9 @@
 .hub-card {
   padding: 18px 20px 20px;
   border-radius: var(--hub-radius);
-  border: 1px solid var(--border-glass);
-  background: var(--bg-surface);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  box-shadow: var(--shadow-md);
+  border: 1px solid var(--border);
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
 }
 
 .hub-card-head {
@@ -232,19 +226,18 @@
   width: 30px;
   height: 30px;
   border-radius: 9px;
-  color: #fff;
-  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
-  box-shadow: 0 6px 14px -8px rgba(99, 102, 241, 0.9);
+  color: var(--modality-tutor-ink);
+  background: var(--modality-tutor-bg);
 }
 
 .hub-icon.is-emerald {
-  background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
-  box-shadow: 0 6px 14px -8px rgba(16, 185, 129, 0.9);
+  color: var(--modality-practice-ink);
+  background: var(--modality-practice-bg);
 }
 
 .hub-icon.is-sky {
-  background: linear-gradient(135deg, #38bdf8 0%, #6366f1 100%);
-  box-shadow: 0 6px 14px -8px rgba(56, 189, 248, 0.9);
+  color: var(--modality-notes-ink);
+  background: var(--modality-notes-bg);
 }
 
 .hub-card-copy {
@@ -317,16 +310,16 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 18px;
+  padding: 10px 20px;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-full);
   background: var(--hub-cta);
-  color: #fff;
+  color: var(--primary-foreground);
   font: inherit;
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 8px 18px -10px rgba(79, 70, 229, 0.9);
+  box-shadow: var(--shadow-sm);
   transition: background var(--transition-fast);
 }
 
@@ -368,7 +361,7 @@
 .hub-track-fill {
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #38bdf8, #818cf8);
+  background: var(--brand-sf-pink-500);
   transition: width 0.4s ease;
 }
 
@@ -694,7 +687,7 @@
 
 .hub-step.is-active .hub-step-state {
   background: var(--hub-cta);
-  color: #fff;
+  color: var(--primary-foreground);
 }
 
 .hub-step.is-completed .hub-step-state {

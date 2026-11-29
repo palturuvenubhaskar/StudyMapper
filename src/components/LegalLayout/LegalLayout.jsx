@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Printer, ArrowUp } from 'lucide-react';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+import '../../styles/publicPages.css';
 
 export function LegalLayout({ title, children, lastUpdated }) {
   useDocumentTitle(title);

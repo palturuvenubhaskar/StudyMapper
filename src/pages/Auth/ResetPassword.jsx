@@ -3,6 +3,7 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { Lock, Eye, EyeOff, Loader2, CheckCircle } from 'lucide-react';
 import { getAuth, verifyPasswordResetCode, confirmPasswordReset } from 'firebase/auth';
+import '../../styles/publicPages.css';
 
 export function ResetPassword() {
   useDocumentTitle('Reset Password');

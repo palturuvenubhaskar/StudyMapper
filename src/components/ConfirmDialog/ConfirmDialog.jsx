@@ -32,44 +32,51 @@ export function ConfirmDialog({
     <Modal isOpen={isOpen} onClose={handleClose} title={title} size="sm" variant={variant}>
       <div className="confirm-dialog" style={{ textAlign: 'center' }}>
         {variant === 'danger' && (
-          <AlertTriangle style={{ color: 'var(--danger)', marginBottom: '16px' }} size={40} />
+          <div
+            aria-hidden="true"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: '48px',
+              height: '48px',
+              borderRadius: '9999px',
+              background: 'var(--error-background)',
+              color: 'var(--destructive)',
+              marginBottom: '14px',
+            }}
+          >
+            <AlertTriangle size={22} />
+          </div>
         )}
-        <p style={{ color: 'var(--text-secondary)', marginBottom: '20px', lineHeight: 1.5 }}>
+        <p style={{ color: 'var(--text-secondary)', marginBottom: '20px', lineHeight: 1.55, fontSize: '0.9375rem' }}>
           {description}
         </p>
 
         {requireText && (
           <div style={{ marginBottom: '20px', textAlign: 'left' }}>
-            <label style={{ display: 'block', fontSize: '0.875rem', marginBottom: '6px', color: 'var(--text-secondary)' }}>
-              Type <strong style={{ color: 'var(--text-primary)' }}>{requireText}</strong> to confirm
+            <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '6px', color: 'var(--text-secondary)' }}>
+              Type <strong style={{ color: 'var(--foreground)' }}>{requireText}</strong> to confirm
             </label>
             <input
               type="text"
+              className="input"
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '10px 12px',
-                borderRadius: '6px',
-                border: '1px solid var(--border)',
-                background: 'var(--bg-primary)',
-                color: 'var(--text-primary)',
-                fontSize: '0.9375rem',
-              }}
               autoFocus
             />
           </div>
         )}
 
-        <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
-          <button className="btn btn-secondary" onClick={handleClose}>
+        <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
+          <button type="button" className="btn btn-secondary" onClick={handleClose}>
             {cancelLabel}
           </button>
           <button
-            className={`btn btn-${variant}`}
+            type="button"
+            className={`btn btn-${variant === 'danger' ? 'danger' : 'primary'}`}
             onClick={handleConfirm}
             disabled={isConfirmDisabled}
-            style={{ opacity: isConfirmDisabled ? 0.5 : 1 }}
           >
             {confirmLabel}
           </button>

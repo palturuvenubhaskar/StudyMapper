@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { Mail, MessageSquare, Send, Loader2, CheckCircle } from 'lucide-react';
 import { db } from '../../data/db';
+import '../../styles/publicPages.css';
 
 export function Support() {
   useDocumentTitle('Support');

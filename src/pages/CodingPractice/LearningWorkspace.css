@@ -5,9 +5,9 @@
    ============================ */
 
 .lesson-workspace {
-  --lesson-radius: 18px;
-  --lesson-cta: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
-  --lesson-cta-hover: linear-gradient(135deg, #7477f4 0%, #4338ca 100%);
+  --lesson-radius: var(--radius-card);
+  --lesson-cta: var(--primary);
+  --lesson-cta-hover: color-mix(in srgb, var(--primary) 88%, var(--foreground));
   --lesson-soft-ink: color-mix(in srgb, var(--text-primary) 8%, transparent);
   --lesson-faint-ink: color-mix(in srgb, var(--text-primary) 4%, transparent);
 
@@ -160,7 +160,7 @@ body:has(.lesson-workspace) .ai-fab {
 .lesson-progress-fill {
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #38bdf8, #6366f1);
+  background: var(--brand-sf-pink-500);
 }
 
 .lesson-status {
@@ -235,11 +235,9 @@ body:has(.lesson-workspace) .ai-fab {
   flex-direction: column;
   overflow: hidden;
   border-radius: var(--lesson-radius);
-  border: 1px solid var(--border-glass);
-  background: var(--bg-surface);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  box-shadow: var(--shadow-md);
+  border: 1px solid var(--border);
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
 }
 
 .lesson-pane-head {
@@ -664,21 +662,21 @@ body:has(.lesson-workspace) .ai-fab {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #38bdf8;
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+  background: var(--brand-sf-lemon-500);
+  box-shadow: 0 0 0 3px rgba(249, 242, 132, 0.22);
 }
 
 .lesson-editor .is-learn-cta {
   padding: 7px 14px;
-  border-radius: 8px;
+  border-radius: var(--radius-full);
   background: var(--lesson-cta);
-  color: #fff;
-  box-shadow: 0 6px 16px -8px rgba(79, 70, 229, 0.9);
+  color: var(--primary-foreground);
+  box-shadow: var(--shadow-sm);
 }
 
 .lesson-editor .is-learn-cta:hover:not(:disabled) {
   background: var(--lesson-cta-hover);
-  color: #fff;
+  color: var(--primary-foreground);
 }
 
 .lesson-editor .is-learn-cta:disabled {
@@ -696,11 +694,9 @@ body:has(.lesson-workspace) .ai-fab {
   flex-direction: column;
   overflow: hidden;
   border-radius: var(--lesson-radius);
-  border: 1px solid var(--border-glass);
-  background: var(--bg-surface);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  box-shadow: var(--shadow-md);
+  border: 1px solid var(--border);
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
 }
 
 .lesson-review.is-collapsed {
@@ -722,9 +718,8 @@ body:has(.lesson-workspace) .ai-fab {
   height: 26px;
   flex-shrink: 0;
   border-radius: 8px;
-  color: #fff;
-  background: linear-gradient(135deg, #38bdf8, #6366f1);
-  box-shadow: 0 6px 14px -8px rgba(99, 102, 241, 0.9);
+  color: var(--modality-tutor-ink);
+  background: var(--modality-tutor-bg);
 }
 
 .lesson-review-copy {
@@ -1020,9 +1015,8 @@ body:has(.lesson-workspace) .ai-fab {
   width: 42px;
   height: 42px;
   border-radius: 12px;
-  color: #fff;
-  background: linear-gradient(135deg, #38bdf8, #6366f1);
-  box-shadow: 0 10px 20px -12px rgba(99, 102, 241, 0.9);
+  color: var(--modality-notes-ink);
+  background: var(--modality-notes-bg);
 }
 
 .lesson-empty h2 {
