@@ -3,8 +3,9 @@ import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { ToastProvider } from './components/ToastProvider/ToastProvider';
 import { ThemeProvider } from './context/ThemeProvider';
 import { PlacementStateProvider } from './context/PlacementStateContext';
-import { AuthProvider, useAuth } from './context/AuthContext';
+import { AuthProvider } from './context/AuthContext';
 import Dashboard from './pages/Dashboard/Dashboard';
+import Landing from './pages/Landing/Landing';
 import { InlineLoading } from './components/Loading/InlineLoading';
 import { routeLoaders } from './routes/routeLoaders';
 import { prefetchNavRoutes, prefetchAIAssistant } from './utils/prefetch';
@@ -15,7 +16,6 @@ import CommandPalette from './components/CommandPalette/CommandPalette';
 import MobileHeader from './components/MobileHeader/MobileHeader';
 import MobileNav from './components/MobileNav/MobileNav';
 
-import Welcome from './pages/Auth/Welcome';
 import { ErrorBoundary } from './components/ErrorBoundary/ErrorBoundary';
 import { OfflineIndicator } from './components/OfflineIndicator/OfflineIndicator';
 import { CookieConsentBanner } from './components/CookieConsent/CookieConsentBanner';
@@ -77,6 +77,7 @@ function ScrollToTop() {
     // The app shell scrolls inside .main-content-wrapper (desktop) or
     // .content-container (mobile), not the window.
     const scrollers = [
+      document.querySelector('.landing-scroll'),
       document.querySelector('.main-content-wrapper'),
       document.querySelector('.content-container'),
       document.scrollingElement,
@@ -95,7 +96,9 @@ function AppContent() {
   const location = useLocation();
   const isDesktop = useMediaQuery('(min-width: 769px)');
   const isLoginPage = location.pathname === '/login' || location.pathname === '/forgot-password' || location.pathname === '/reset-password';
-  const isDashboard = location.pathname === '/';
+  const isLandingPage = location.pathname === '/';
+  const isDashboard = location.pathname === '/dashboard';
+  const isAppPage = !isLoginPage && !isLandingPage;
 
   const { 
     consent, 
@@ -106,11 +109,7 @@ function AppContent() {
     dismissBanner 
   } = useCookieConsent();
 
-  const { user, loading: authLoading } = useAuth();
   const [showCookiePrefs, setShowCookiePrefs] = useState(false);
-  const [hasSeenWelcome, setHasSeenWelcome] = useState(() => {
-    return localStorage.getItem('hasSeenWelcome') === 'true';
-  });
   const [currentActivity, setCurrentActivity] = useState('general');
   const [currentTopic, setCurrentTopic] = useState(null);
 
@@ -137,13 +136,6 @@ function AppContent() {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
-
-  const handleCloseWelcome = () => {
-    localStorage.setItem('hasSeenWelcome', 'true');
-    setHasSeenWelcome(true);
-  };
-
-  const showWelcome = !authLoading && !user && !hasSeenWelcome && isDashboard && !isLoginPage;
 
   // Detect current activity and topic based on URL
   useEffect(() => {
@@ -182,21 +174,21 @@ function AppContent() {
   return (
     <ErrorBoundary>
       <ScrollToTop />
-      {showWelcome && <Welcome onClose={handleCloseWelcome} />}
-      <div className="app-layout">
+      <div className={`app-layout ${isLandingPage ? 'landing-mode' : ''}`}>
         <a className="skip-link" href="#main-content">Skip to content</a>
         <OfflineIndicator />
-        {!isLoginPage && <Sidebar />}
-        {!isLoginPage && <MobileHeader onSearchClick={() => setIsSearchOpen(true)} />}
+        {isAppPage && <Sidebar />}
+        {isAppPage && <MobileHeader onSearchClick={() => setIsSearchOpen(true)} />}
         <div className="content-container">
           <main
             id="main-content"
             tabIndex={-1}
-            className={`main-content-wrapper ${isLoginPage ? 'full-width' : ''} ${!isDashboard ? 'no-right-sidebar' : ''}`}
+            className={`main-content-wrapper ${isLoginPage || isLandingPage ? 'full-width' : ''} ${!isDashboard ? 'no-right-sidebar' : ''}`}
           >
             <Suspense fallback={<div className="route-loading"><InlineLoading text="Loading…" size="md" /></div>}>
             <Routes>
-              <Route path="/" element={<Dashboard />} />
+              <Route path="/" element={<Landing />} />
+              <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/login" element={<Login />} />
               <Route path="/create" element={<CreateSubject />} />
               <Route path="/subject/:subjectId" element={<SubjectView />} />
@@ -257,8 +249,8 @@ function AppContent() {
           </main>
           {isDashboard && isDesktop && <RightSidebar />}
         </div>
-        {!isLoginPage && <MobileNav />}
-        {!isLoginPage && (
+        {isAppPage && <MobileNav />}
+        {isAppPage && (
           <Suspense fallback={null}>
             <AIAssistant currentActivity={currentActivity} currentTopic={currentTopic} />
           </Suspense>

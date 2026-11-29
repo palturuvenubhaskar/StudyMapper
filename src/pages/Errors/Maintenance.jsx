@@ -38,7 +38,7 @@ export function Maintenance() {
             <RotateCcw size={18} />
             Check Status
           </button>
-          <Link to="/" className="btn btn-secondary">
+          <Link to="/dashboard" className="btn btn-secondary">
             Continue Offline
             <ArrowRight size={18} />
           </Link>

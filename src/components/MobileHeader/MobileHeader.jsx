@@ -9,7 +9,7 @@ export default function MobileHeader({ onSearchClick }) {
 
   return (
     <header className="mobile-header">
-      <button type="button" className="mobile-brand" onClick={() => navigate('/')}>
+      <button type="button" className="mobile-brand" onClick={() => navigate('/dashboard')}>
         <span className="mobile-brand-name">StudyMapper</span>
       </button>
       <div className="mobile-header-actions">

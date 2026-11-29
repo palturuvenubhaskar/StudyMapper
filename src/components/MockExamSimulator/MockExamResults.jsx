@@ -97,7 +97,7 @@ const MockExamResults = () => {
   return (
     <div className="mock-exam-results-container">
       <div className="results-header">
-        <button className="btn btn-outline" onClick={() => navigate('/')}>
+        <button className="btn btn-outline" onClick={() => navigate('/dashboard')}>
           <ArrowLeft size={18} /> Back to Dashboard
         </button>
         <h1>Mock Exam Results</h1>

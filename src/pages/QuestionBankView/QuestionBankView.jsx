@@ -131,7 +131,7 @@ export default function QuestionBankView() {
     setLoading(true);
     hasSelectedOnceRef.current = false;
     const b = await getQuestionBankById(bankId);
-    if (!b) { navigate('/'); return; }
+    if (!b) { navigate('/dashboard'); return; }
     setBank(b);
 
     if (b.subject_id) {

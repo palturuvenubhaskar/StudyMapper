@@ -238,7 +238,7 @@ export default function BookmarksPage() {
                 <Compass size={16} aria-hidden="true" />
                 Explore roadmaps
               </Link>
-              <Link className="btn btn-secondary" to="/">
+              <Link className="btn btn-secondary" to="/dashboard">
                 <LayoutDashboard size={16} aria-hidden="true" />
                 Go to dashboard
               </Link>

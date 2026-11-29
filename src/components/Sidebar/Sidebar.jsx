@@ -13,7 +13,7 @@ export default function Sidebar() {
   const [indicator, setIndicator] = useState({ top: 0, height: 42 });
 
   const navItems = [
-    { name: 'Dashboard', path: '/', icon: LayoutDashboard },
+    { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
     { name: 'Skill Roadmap', path: '/roadmap', icon: MapPin },
     { name: 'Placement Prep', path: '/placement', icon: TrendingUp },
     { name: 'Coding Practice', path: '/coding', icon: Code2 },
@@ -23,8 +23,8 @@ export default function Sidebar() {
   ];
 
   const isActive = (itemPath, currentPath) => {
-    if (itemPath === '/') {
-      return currentPath === '/' || currentPath.startsWith('/subject') || currentPath.startsWith('/qb') || currentPath.startsWith('/topic') || currentPath === '/create';
+    if (itemPath === '/dashboard') {
+      return currentPath === '/dashboard' || currentPath.startsWith('/subject') || currentPath.startsWith('/qb') || currentPath.startsWith('/topic') || currentPath === '/create';
     }
     return currentPath === itemPath || currentPath.startsWith(itemPath + '/');
   };
@@ -55,7 +55,7 @@ export default function Sidebar() {
   return (
     <aside className="app-sidebar">
       <div className="sidebar-header">
-        <button type="button" className="brand-wordmark" onClick={() => navigate('/')}>
+        <button type="button" className="brand-wordmark" onClick={() => navigate('/dashboard')}>
           <span className="brand-name">StudyMapper</span>
         </button>
       </div>

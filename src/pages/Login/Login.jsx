@@ -49,7 +49,7 @@ export default function Login() {
         await loginWithEmail(email, password);
         toast('Logged in successfully!', 'success');
       }
-      navigate('/');
+      navigate('/dashboard');
     } catch (error) {
       console.error(error);
       toast(error.message || 'Authentication failed. Please try again.', 'error');
@@ -93,7 +93,7 @@ export default function Login() {
     try {
       await verifyPhoneOtp(confirmationResult, otp);
       toast('Logged in successfully!', 'success');
-      navigate('/');
+      navigate('/dashboard');
     } catch (error) {
       console.error(error);
       toast(error.message || 'Invalid OTP. Please try again.', 'error');
@@ -107,7 +107,7 @@ export default function Login() {
     try {
       await loginWithGoogle();
       toast('Logged in with Google!', 'success');
-      navigate('/');
+      navigate('/dashboard');
     } catch (error) {
       console.error(error);
       toast(error.message || 'Failed to log in with Google.', 'error');

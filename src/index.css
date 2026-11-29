@@ -305,6 +305,35 @@ option {
   border-radius: var(--radius-2xl);
 }
 
+/* The public landing page runs full bleed, outside the app shell. */
+.app-layout.landing-mode {
+  padding: 0;
+}
+
+.landing-mode .content-container {
+  border-radius: 0;
+  background: transparent;
+}
+
+.landing-mode .main-content-wrapper {
+  border-radius: 0;
+}
+
+/* Desktop keeps its own scroller; small screens scroll the app wrapper. */
+@media (min-width: 769px) {
+  .landing-mode .main-content-wrapper {
+    overflow: hidden;
+  }
+
+  .app-layout.landing-mode .main-content-wrapper > .landing-scroll {
+    height: 100% !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+  }
+}
+
 .route-loading {
   display: flex;
   align-items: center;
@@ -773,6 +802,11 @@ textarea {
     flex: none !important;
     overflow-y: visible !important;
     min-height: 100%; /* Ensure they at least take up the screen if content is short */
+  }
+
+  .landing-mode .main-content-wrapper {
+    padding-bottom: 0;
+    overflow: visible;
   }
 }
 
