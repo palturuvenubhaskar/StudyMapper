@@ -3,6 +3,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { Search, BookOpen, Cpu, GraduationCap, Wrench, User, AlertCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import helpArticles from './helpArticles.json';
+import '../../styles/publicPages.css';
 
 const categories = [
   { id: 'getting-started', name: 'Getting Started', icon: BookOpen },

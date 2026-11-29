@@ -62,7 +62,7 @@
 
 .lr-section.is-complete .lr-section-marker {
   color: #ffffff;
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  background: var(--success);
   border-color: transparent;
 }
 
@@ -132,7 +132,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--success) 0%, #34d399 100%);
+  background: var(--success);
   transition: width var(--transition-normal);
 }
 
@@ -164,11 +164,9 @@
 
 .lr-step {
   position: relative;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-glass);
-  border-radius: 16px;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
@@ -183,8 +181,8 @@
 }
 
 .lr-step.is-done {
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(16, 185, 129, 0.02) 100%);
-  border-color: rgba(16, 185, 129, 0.28);
+  background: var(--modality-practice-surface);
+  border-color: var(--modality-practice-border);
 }
 
 .lr-step.is-in-progress {

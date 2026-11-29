@@ -4,8 +4,9 @@
   left: 0;
   right: 0;
   z-index: 999;
-  background: var(--warning);
-  color: var(--warning-text, #000);
+  background: var(--brand-sf-lemon-500);
+  color: var(--brand-off-black);
+  border-bottom: 1px solid var(--brand-sf-lemon-600);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -13,7 +14,7 @@
   padding: 8px 16px;
   font-size: 0.8125rem;
   font-weight: 500;
-  animation: slideDown 0.3s ease;
+  animation: slideDown 0.25s var(--ease-calm);
 }
 
 .offline-indicator button {
@@ -23,8 +24,8 @@
   cursor: pointer;
   padding: 2px;
   margin-left: 8px;
-  opacity: 0.7;
-  transition: opacity 0.2s;
+  opacity: 0.75;
+  transition: opacity var(--transition-fast);
 }
 
 .offline-indicator button:hover {
@@ -33,7 +34,7 @@
 
 @media (max-width: 768px) {
   .offline-indicator {
-    top: 56px; /* sit below the sticky mobile header */
+    top: 58px;
   }
 
   .offline-indicator button {

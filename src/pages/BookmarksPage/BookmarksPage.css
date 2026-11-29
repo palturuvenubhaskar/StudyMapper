@@ -267,13 +267,11 @@
   display: flex;
   align-items: center;
   min-width: 0;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-glass);
-  border-radius: 16px;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
   transition: border-color var(--transition-fast),
-    background var(--transition-fast),
+    background-color var(--transition-fast),
     box-shadow var(--transition-fast),
     transform var(--transition-fast);
 }
@@ -399,11 +397,9 @@
   flex: 1;
   min-height: 360px;
   padding: clamp(28px, 4vw, 48px);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-glass);
-  border-radius: 24px;
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
 }
 
 .bm-empty-icon {
@@ -561,12 +557,10 @@
   padding: 9px 10px 9px 16px;
   font-size: 0.85rem;
   color: var(--text-primary);
-  background: var(--bg-glass-container);
+  background: var(--card);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-full);
   box-shadow: var(--shadow-lg);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
 }
 
 .bm-undo-btn {

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { Mail, ArrowLeft, Loader2, CheckCircle } from 'lucide-react';
 import { getAuth, sendPasswordResetEmail } from 'firebase/auth';
+import '../../styles/publicPages.css';
 
 export function ForgotPassword() {
   useDocumentTitle('Forgot Password');

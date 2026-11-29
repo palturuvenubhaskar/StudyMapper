@@ -600,13 +600,9 @@
   height: 38px;
   flex-shrink: 0;
   border-radius: 12px;
-  color: #fff;
-  background:
-    radial-gradient(circle at 32% 24%, rgba(255, 255, 255, 0.55), transparent 58%),
-    linear-gradient(140deg, #38bdf8 0%, #6366f1 100%);
-  box-shadow:
-    0 8px 18px -8px rgba(56, 189, 248, 0.65),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  color: var(--modality-tutor-ink);
+  background: var(--modality-tutor-bg);
+  border: 1px solid var(--modality-tutor-border);
 }
 
 .generating-banner-icon svg {
@@ -688,7 +684,7 @@
   height: 100%;
   min-width: 6px; /* keeps a visible start nub at 0% */
   border-radius: inherit;
-  background: linear-gradient(90deg, #38bdf8, #6366f1);
+  background: var(--brand-sf-pink-500);
   transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
   overflow: hidden;
 }
@@ -837,9 +833,9 @@
 }
 
 .lang-option.active {
-  color: #818cf8;
-  background: rgba(129, 140, 248, 0.1);
-  font-weight: 500;
+  color: var(--brand-sf-lemon-500);
+  background: rgba(249, 242, 132, 0.14);
+  font-weight: 600;
 }
 
 /* Toolbar Buttons */
@@ -1097,8 +1093,7 @@
 .submission-modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(4px);
+  background: rgba(17, 17, 17, 0.56);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1107,16 +1102,16 @@
 }
 
 .submission-modal {
-  background: var(--bg-surface);
-  border-radius: 16px;
+  background: var(--card);
+  border-radius: var(--radius-card);
   width: 100%;
   max-width: 560px;
   max-height: 80vh;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
-  border: 1px solid var(--border-light);
+  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--border);
 }
 
 .submission-header {

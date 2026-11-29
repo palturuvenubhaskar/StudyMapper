@@ -17,12 +17,7 @@
 }
 
 .level-orb::before {
-  content: '';
-  position: absolute;
-  inset: -8px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.18) 0%, transparent 70%);
-  pointer-events: none;
+  display: none;
 }
 
 .level-svg {
@@ -41,10 +36,10 @@
 
 .orb-progress {
   fill: none;
+  stroke: var(--info);
   stroke-width: 5;
   stroke-linecap: round;
-  transition: stroke-dasharray 1s cubic-bezier(0.16, 1, 0.3, 1);
-  filter: drop-shadow(0 0 4px rgba(129, 140, 248, 0.45));
+  transition: stroke-dasharray 0.8s var(--ease-calm);
 }
 
 .level-number-display {
@@ -105,8 +100,8 @@
 .xp-bar-fill-inline {
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #38bdf8, #818cf8);
-  transition: width 1s cubic-bezier(0.16, 1, 0.3, 1);
+  background: var(--info);
+  transition: width 0.8s var(--ease-calm);
 }
 
 .xp-text-inline {

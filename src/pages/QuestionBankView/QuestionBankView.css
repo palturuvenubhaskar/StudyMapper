@@ -158,12 +158,10 @@
   flex-direction: column;
   max-height: max(300px, calc(100dvh - 196px));
   overflow: hidden;
-  border: 1px solid var(--border-glass);
-  border-radius: var(--qb-radius);
-  background: var(--bg-surface);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  box-shadow: var(--shadow-md);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
 }
 
 .qb-rail-head {
@@ -233,7 +231,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #34d399, #10b981);
+  background: var(--success);
   transition: width var(--transition-normal);
 }
 
@@ -465,19 +463,17 @@
 
 .qb-card {
   position: relative;
-  padding: 22px 26px 16px;
-  border: 1px solid var(--border-glass);
-  border-radius: var(--qb-radius);
-  background: var(--bg-surface);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  box-shadow: var(--shadow-md);
+  padding: 22px 26px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .qb-card.is-streaming {
-  border-color: color-mix(in srgb, var(--accent-brand) 34%, transparent);
-  box-shadow: 0 0 0 3px var(--accent-brand-soft), var(--shadow-md);
+  border-color: var(--info);
+  box-shadow: 0 0 0 3px var(--modality-assess-bg), var(--shadow-sm);
 }
 
 .qb-card-head {
@@ -491,10 +487,9 @@
   gap: 10px;
   margin: -8px -10px 14px;
   padding: 8px 10px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--bg-surface-active) 92%, transparent);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  border-radius: var(--radius-lg);
+  background: var(--raised);
+  border: 1px solid var(--border-subtle);
 }
 
 .qb-q-meta {
@@ -695,10 +690,13 @@
   width: 36px;
   height: 36px;
   flex-shrink: 0;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
-  color: #fff;
-  box-shadow: 0 6px 14px -8px rgba(99, 102, 241, 0.9);
+  border-radius: var(--radius);
+  background: var(--modality-assess-surface);
+  color: var(--brand-off-black);
+}
+
+[data-theme='dark'] .qb-no-answer-icon {
+  color: var(--modality-assess-ink);
 }
 
 .qb-no-answer-copy {

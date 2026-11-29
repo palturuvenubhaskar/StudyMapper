@@ -1,7 +1,7 @@
 .study-planner-container {
-  --sp-danger-text: #b91c1c;
-  --sp-muted: #64748b;
-  --sp-accent-text: #1d4ed8;
+  --sp-danger-text: var(--error-foreground);
+  --sp-muted: var(--muted-foreground);
+  --sp-accent-text: var(--study-plan-mastered);
   width: 100%;
   max-width: 1280px;
   margin: 0 auto;
@@ -11,9 +11,9 @@
 }
 
 [data-theme='dark'] .study-planner-container {
-  --sp-danger-text: #fca5a5;
-  --sp-muted: #94a3b8;
-  --sp-accent-text: #93c5fd;
+  --sp-danger-text: var(--error-foreground);
+  --sp-muted: var(--muted-foreground);
+  --sp-accent-text: var(--study-plan-mastered);
 }
 
 /* ---------- Page header ---------- */
@@ -108,11 +108,10 @@
 .sp-panel {
   position: relative;
   padding: 26px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-glass);
-  border-radius: 20px;
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-sm);
 }
 
 .sp-panel-head {
@@ -223,9 +222,9 @@
   margin: 6px 0;
   padding: 16px 14px;
   border-top-color: transparent;
-  border-radius: 14px;
-  background: var(--accent-brand-soft);
-  box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.22);
+  border-radius: var(--radius-xl);
+  background: var(--study-plan-covered-ultra-low);
+  box-shadow: inset 0 0 0 1px var(--study-plan-covered);
 }
 
 .sp-day--today + .sp-day {

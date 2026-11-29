@@ -10,6 +10,32 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                name: 'vendor-react',
+                test: /node_modules[\\/](react|react-dom|react-router|react-router-dom)[\\/]/,
+              },
+              {
+                name: 'vendor-firebase',
+                test: /node_modules[\\/](firebase|@firebase)[\\/]/,
+              },
+              {
+                name: 'vendor-db',
+                test: /node_modules[\\/]dexie/,
+              },
+              {
+                name: 'vendor-icons',
+                test: /node_modules[\\/]lucide-react/,
+              },
+            ],
+          },
+        },
+      },
+    },
     server: {
       proxy: {
         // Mirrors the Vercel function in api/chat.js so /api/chat works locally.

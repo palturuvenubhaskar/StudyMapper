@@ -30,11 +30,9 @@
   align-items: center;
   gap: 8px;
   padding: 8px 14px;
-  background: var(--bg-surface);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
   color: var(--text-secondary);
   font-size: 0.875rem;
   margin-bottom: 20px;
@@ -567,9 +565,8 @@
 
 .icon-btn {
   padding: 10px;
-  background: var(--bg-surface);
-  backdrop-filter: blur(8px);
-  border: 1px solid var(--border-light);
+  background: var(--card);
+  border: 1px solid var(--border);
   border-radius: var(--radius-full);
   color: var(--text-secondary);
   cursor: pointer;
@@ -625,10 +622,9 @@
 
 /* Content Area */
 .topic-content-area {
-  background: var(--bg-surface);
-  backdrop-filter: blur(16px);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-lg);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
   padding: 32px;
   min-height: 400px;
   box-shadow: var(--shadow-sm);

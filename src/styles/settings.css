@@ -192,7 +192,8 @@
   flex-shrink: 0;
   padding: 2px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #38bdf8, #818cf8);
+  background: var(--modality-tutor-bg);
+  border: 1px solid var(--border-strong);
 }
 
 .settings-account-avatar img {
@@ -560,23 +561,8 @@
 .set-identity {
   position: relative;
   padding: 22px;
-  background:
-    linear-gradient(
-      115deg,
-      rgba(56, 189, 248, 0.16) 0%,
-      rgba(129, 140, 248, 0.12) 34%,
-      rgba(240, 171, 252, 0.1) 58%,
-      rgba(255, 255, 255, 0) 88%
-    ),
-    var(--bg-glass);
-}
-
-.set-identity::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 3px;
-  background: linear-gradient(90deg, #38bdf8, #818cf8 55%, #f0abfc);
+  background: var(--card);
+  border: 1px solid var(--border);
 }
 
 .set-identity-row {
@@ -600,7 +586,8 @@
   flex-shrink: 0;
   padding: 3px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #38bdf8, #818cf8 55%, #f0abfc);
+  background: var(--modality-tutor-bg);
+  border: 2px solid var(--brand-sf-pink-500);
 }
 
 .set-avatar > img,

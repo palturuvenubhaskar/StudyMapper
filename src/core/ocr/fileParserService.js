@@ -1,19 +1,17 @@
-import * as pdfjsLib from 'pdfjs-dist';
-import pdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
-import mammoth from 'mammoth';
-import { extractTextFromImage } from './ocrService';
-
-// Set up PDF.js worker
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
-
 export const extractTextFromFile = async (file) => {
   const type = file.type;
 
   if (type.startsWith('image/')) {
-    // 1. Image OCR
+    // 1. Image OCR (loaded on demand)
+    const { extractTextFromImage } = await import('./ocrService');
     return await extractTextFromImage(file);
   } else if (type === 'application/pdf') {
-    // 2. PDF Parsing
+    // 2. PDF Parsing (loaded on demand)
+    const [pdfjsLib, { default: pdfWorker }] = await Promise.all([
+      import('pdfjs-dist'),
+      import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
+    ]);
+    pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
     const arrayBuffer = await file.arrayBuffer();
     const pdf = await pdfjsLib.getDocument(arrayBuffer).promise;
     let fullText = '';
@@ -117,7 +115,8 @@ export const extractTextFromFile = async (file) => {
     type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
     file.name.endsWith('.docx')
   ) {
-    // 3. DOCX Parsing
+    // 3. DOCX Parsing (loaded on demand)
+    const { default: mammoth } = await import('mammoth');
     const arrayBuffer = await file.arrayBuffer();
     const result = await mammoth.extractRawText({ arrayBuffer });
     return result.value;

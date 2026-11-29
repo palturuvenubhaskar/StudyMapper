@@ -1,30 +1,26 @@
 .welcome-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(25, 25, 25, 0.55);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 20px;
   z-index: 10000;
-  animation: welcomeFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: welcomeFadeIn 0.22s var(--ease-standard);
 }
 
 .welcome-card {
   position: relative;
   width: 100%;
-  max-width: 640px;
-  background: var(--bg-surface);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid var(--border-glass);
-  border-radius: var(--radius-2xl);
-  box-shadow: var(--shadow-glass);
-  padding: 36px 32px 32px;
-  color: var(--text-primary);
-  animation: welcomeScaleIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  max-width: 620px;
+  background: var(--card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-xl);
+  padding: 36px 32px 30px;
+  color: var(--foreground);
+  animation: welcomeScaleIn 0.28s var(--ease-calm);
   max-height: 90vh;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -32,25 +28,24 @@
 
 .welcome-close-btn {
   position: absolute;
-  top: 18px;
-  right: 18px;
+  top: 16px;
+  right: 16px;
   background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius-full);
-  color: var(--text-muted);
+  color: var(--muted-foreground);
   width: 36px;
   height: 36px;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 
 .welcome-close-btn:hover {
-  background: var(--bg-surface-hover);
-  color: var(--text-primary);
-  border-color: var(--border-light);
+  background: var(--secondary);
+  color: var(--foreground);
 }
 
 .welcome-header {
@@ -62,36 +57,36 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
   width: 52px;
   height: 52px;
-  margin-bottom: 12px;
-  border-radius: var(--radius-lg);
-  background: var(--accent-brand-soft);
-  color: var(--accent-brand);
+  margin-bottom: 14px;
+  border-radius: var(--radius-xl);
+  background: var(--brand-sf-lemon-500);
+  color: var(--brand-off-black);
 }
 
 .welcome-title {
+  font-family: var(--font-heading);
   font-size: 1.85rem;
-  font-weight: 800;
-  margin: 0 0 10px;
-  letter-spacing: -0.5px;
-  color: var(--text-primary);
+  font-weight: 500;
+  margin: 0 0 8px;
+  letter-spacing: -0.02em;
+  color: var(--foreground);
 }
 
 .welcome-subtitle {
-  font-size: 0.975rem;
-  color: var(--text-secondary);
+  font-size: 0.96rem;
+  color: var(--muted-foreground);
   line-height: 1.55;
   margin: 0 auto;
-  max-width: 500px;
+  max-width: 48ch;
 }
 
 .welcome-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 12px;
-  margin-bottom: 28px;
+  margin-bottom: 26px;
 }
 
 @media (max-width: 540px) {
@@ -103,53 +98,33 @@
 .welcome-feature {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
-  background: var(--bg-surface-hover);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-lg);
-  transition: transform var(--transition-fast), border-color var(--transition-fast);
-}
-
-.welcome-feature:hover {
-  transform: translateY(-1px);
-  border-color: var(--border-strong);
+  gap: 12px;
+  padding: 13px 15px;
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
 }
 
 .welcome-feature-icon {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-md);
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius);
   flex-shrink: 0;
+  color: var(--brand-off-black);
 }
 
-.welcome-feature-icon.blue {
-  background: rgba(56, 189, 248, 0.15);
-  color: #0284c7;
-}
-
-.welcome-feature-icon.purple {
-  background: rgba(168, 85, 247, 0.15);
-  color: #9333ea;
-}
-
-.welcome-feature-icon.green {
-  background: rgba(34, 197, 94, 0.15);
-  color: #16a34a;
-}
-
-.welcome-feature-icon.orange {
-  background: rgba(249, 115, 22, 0.15);
-  color: #ea580c;
-}
+.welcome-feature-icon.blue { background: var(--brand-sf-blue-500); }
+.welcome-feature-icon.purple { background: var(--brand-sf-pink-500); }
+.welcome-feature-icon.green { background: var(--brand-sf-lime-500); }
+.welcome-feature-icon.orange { background: var(--brand-sf-peach-500); }
 
 .welcome-feature-text {
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--foreground);
 }
 
 .welcome-actions {
@@ -171,20 +146,18 @@
   justify-content: center;
   gap: 8px;
   padding: 12px 20px;
-  background: linear-gradient(135deg, #38bdf8, #818cf8);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-foreground);
   border: none;
-  border-radius: var(--radius-md);
-  font-weight: 600;
-  font-size: 0.95rem;
+  border-radius: var(--radius-full);
+  font-weight: 500;
+  font-size: 0.94rem;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(56, 189, 248, 0.3);
-  transition: all var(--transition-fast);
+  transition: opacity var(--transition-fast);
 }
 
 .welcome-btn-primary:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(56, 189, 248, 0.4);
+  opacity: 0.9;
 }
 
 .welcome-btn-secondary {
@@ -194,25 +167,24 @@
   justify-content: center;
   gap: 8px;
   padding: 12px 20px;
-  background: var(--bg-surface);
+  background: var(--card);
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  color: var(--text-primary);
-  font-weight: 600;
-  font-size: 0.95rem;
+  border-radius: var(--radius-full);
+  color: var(--foreground);
+  font-weight: 500;
+  font-size: 0.94rem;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast);
 }
 
 .welcome-btn-secondary:hover {
-  background: var(--bg-surface-hover);
-  border-color: var(--accent-brand);
+  background: var(--secondary);
 }
 
 .welcome-footer-text {
   text-align: center;
   font-size: 0.8rem;
-  color: var(--text-muted);
+  color: var(--muted-foreground);
   line-height: 1.45;
   margin: 0;
 }
@@ -225,7 +197,7 @@
 @keyframes welcomeScaleIn {
   from {
     opacity: 0;
-    transform: scale(0.95) translateY(12px);
+    transform: scale(0.96) translateY(8px);
   }
   to {
     opacity: 1;

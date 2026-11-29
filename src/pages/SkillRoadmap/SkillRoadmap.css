@@ -59,27 +59,23 @@
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--text-secondary);
-  background: var(--bg-glass);
-  border: 1px solid var(--border-light);
+  background: var(--raised);
+  border: 1px solid var(--border);
   border-radius: var(--radius-full);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
 }
 
 .rm-title {
   margin: 0 0 8px;
+  font-family: var(--font-heading);
   font-size: clamp(2rem, 3.2vw, 2.7rem);
   font-weight: 700;
   line-height: 1.05;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.03em;
   color: var(--text-primary);
 }
 
 .rm-title span {
-  background: linear-gradient(120deg, #38bdf8 0%, #6366f1 85%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--modality-tutor-ink);
 }
 
 .rm-subtitle {
@@ -91,16 +87,17 @@
 
 .rm-create {
   flex-shrink: 0;
-  padding: 11px 18px;
-  border-radius: 14px;
-  color: #ffffff;
-  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-  box-shadow: 0 10px 22px -12px rgba(37, 99, 235, 0.8);
+  padding: 10px 20px;
+  border-radius: var(--radius-full);
+  font-weight: 600;
+  color: var(--primary-foreground);
+  background: var(--primary);
+  box-shadow: var(--shadow-sm);
 }
 
 .rm-create:hover:not(:disabled) {
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-  color: #ffffff;
+  opacity: 0.92;
+  color: var(--primary-foreground);
 }
 
 /* ---------- Toolbar ---------- */
@@ -301,11 +298,9 @@
   position: relative;
   display: flex;
   min-width: 0;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-glass);
-  border-radius: 16px;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
   transition: border-color var(--transition-fast),
     box-shadow var(--transition-fast),
     transform var(--transition-fast);
@@ -600,13 +595,11 @@
   justify-content: center;
   width: 36px;
   height: 36px;
-  background: var(--bg-glass);
-  border: 1px solid var(--border-light);
+  background: var(--card);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
   color: var(--text-secondary);
   cursor: pointer;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   transition: background var(--transition-fast), color var(--transition-fast),
     border-color var(--transition-fast);
 }
@@ -669,10 +662,11 @@
 
 .rd-title {
   margin: 0 0 10px;
+  font-family: var(--font-heading);
   font-size: clamp(2rem, 3.4vw, 2.6rem);
   font-weight: 700;
   line-height: 1.05;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.03em;
   color: var(--text-primary);
 }
 
@@ -687,12 +681,10 @@
 /* Progress summary */
 .rd-progress-card {
   padding: 16px 18px 18px;
-  background: var(--bg-glass);
-  border: 1px solid var(--border-glass);
-  border-radius: 18px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
   box-shadow: var(--shadow-sm);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
 }
 
 .rd-progress-head {
@@ -737,7 +729,7 @@
 .rd-progress-fill {
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--success) 0%, #34d399 100%);
+  background: var(--success);
   transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -782,22 +774,22 @@
   gap: 8px;
   width: 100%;
   margin-top: 16px;
-  padding: 10px 16px;
+  padding: 10px 18px;
   font-family: var(--font-sans);
   font-size: 0.85rem;
   font-weight: 600;
-  color: #ffffff;
-  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  color: var(--primary-foreground);
+  background: var(--primary);
   border: none;
-  border-radius: 12px;
-  box-shadow: 0 10px 22px -12px rgba(37, 99, 235, 0.9);
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-sm);
   cursor: pointer;
-  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+  transition: transform var(--transition-fast), opacity var(--transition-fast);
 }
 
 .rd-resume:hover {
   transform: translateY(-1px);
-  box-shadow: 0 14px 26px -12px rgba(37, 99, 235, 0.95);
+  opacity: 0.92;
 }
 
 .rd-resume:active {
@@ -809,11 +801,9 @@
   width: calc(100% - 64px);
   max-width: 880px;
   margin: 0 auto 24px;
-  background: var(--bg-glass);
-  border: 1px solid var(--border-light);
-  border-radius: 14px;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
   overflow: hidden;
   transition: border-color var(--transition-fast);
 }
@@ -1169,11 +1159,10 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  font-family: var(--font-heading);
   font-size: 1.8rem;
   margin: 0 24px 32px;
-  background: linear-gradient(135deg, var(--accent-brand), #a78bfa);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--foreground);
 }
 
 /* Profile Setup */
@@ -1261,7 +1250,7 @@
 
 .custom-progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, var(--accent-brand), #a78bfa);
+  background: var(--brand-sf-pink-500);
   border-radius: var(--radius-full);
   transition: width 0.5s ease;
 }
@@ -1597,9 +1586,7 @@
     box-shadow: var(--shadow-glass);
     top: auto;
     border-bottom: 1px solid var(--border-strong);
-    background: var(--bg-glass-container);
-    backdrop-filter: blur(32px);
-    -webkit-backdrop-filter: blur(32px);
+    background: var(--card);
   }
 }
 

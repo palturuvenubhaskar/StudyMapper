@@ -68,10 +68,10 @@
 
 .sc-tag {
   max-width: 68%;
-  padding: 0.28rem 0.7rem;
+  padding: 0.28rem 0.75rem;
   border-radius: var(--radius-full);
-  background: var(--accent-brand-soft);
-  color: var(--accent-brand);
+  background: var(--modality-practice-surface);
+  color: var(--brand-off-black);
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -81,9 +81,17 @@
   text-overflow: ellipsis;
 }
 
+[data-theme='dark'] .sc-tag {
+  color: var(--modality-practice-ink);
+}
+
 .sc-face-back .sc-tag {
-  background: var(--success-soft);
-  color: var(--success);
+  background: var(--modality-tutor-surface);
+  color: var(--brand-off-black);
+}
+
+[data-theme='dark'] .sc-face-back .sc-tag {
+  color: var(--modality-tutor-ink);
 }
 
 .sc-side {
