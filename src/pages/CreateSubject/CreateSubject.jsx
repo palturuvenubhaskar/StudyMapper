@@ -241,7 +241,7 @@ export default function CreateSubject() {
     try {
       await saveSyllabus(subject, dbUnits, dbTopics);
       toast('Subject saved!', 'success');
-      navigate('/');
+      navigate('/dashboard');
     } catch (err) {
       console.error(err);
       toast('Failed to save subject.', 'error');

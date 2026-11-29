@@ -24,7 +24,7 @@ export default function SubjectView() {
     setLoading(true);
     const sub = await getSubjectById(subjectId);
     if (!sub) {
-      navigate('/');
+      navigate('/dashboard');
       return;
     }
     setSubject(sub);
@@ -71,7 +71,7 @@ export default function SubjectView() {
     try {
       await deleteSubject(subjectId);
       toast('Subject deleted successfully', 'success');
-      navigate('/');
+      navigate('/dashboard');
     } catch {
       toast('Failed to delete subject', 'error');
     }

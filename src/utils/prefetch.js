@@ -12,7 +12,8 @@ const NAV_ROUTES = [
 ];
 
 const PATH_TO_ROUTE = {
-  '/': null, // Dashboard is part of the initial bundle.
+  '/': null, // Landing page is part of the initial bundle.
+  '/dashboard': null, // Dashboard is part of the initial bundle.
   '/create': 'createSubject',
   '/roadmap': 'skillRoadmap',
   '/placement': 'placement',
