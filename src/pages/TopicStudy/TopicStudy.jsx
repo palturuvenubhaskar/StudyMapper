@@ -292,7 +292,7 @@ export default function TopicStudy() {
     try {
       const topicData = await db.topics.get(id);
       if (isStale()) return;
-      if (!topicData) { navigate('/'); return; }
+      if (!topicData) { navigate('/dashboard'); return; }
       setTopic(topicData);
 
       const unit = await db.units.get(topicData.unit_id);

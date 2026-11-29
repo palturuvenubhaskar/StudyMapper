@@ -17,7 +17,7 @@ export function NotFound() {
         </p>
 
         <div className="error-actions">
-          <Link to="/" className="btn btn-primary">
+          <Link to="/dashboard" className="btn btn-primary">
             <Home size={18} />
             Go Home
           </Link>

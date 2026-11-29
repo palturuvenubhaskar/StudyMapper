@@ -60,7 +60,7 @@ const MockExamSetup = () => {
       <div className="mock-exam-error">
         <AlertCircle size={48} />
         <h2>Question Bank Not Found</h2>
-        <button className="btn btn-primary" onClick={() => navigate('/')}>Return Home</button>
+        <button className="btn btn-primary" onClick={() => navigate('/dashboard')}>Return Home</button>
       </div>
     );
   }

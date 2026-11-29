@@ -24,7 +24,7 @@ export function InternalError({ error, errorInfo, onReset }) {
               Reload Page
             </button>
           )}
-          <Link to="/" className="btn btn-secondary">
+          <Link to="/dashboard" className="btn btn-secondary">
             <Home size={18} />
             Go Home
           </Link>

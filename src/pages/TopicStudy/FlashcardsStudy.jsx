@@ -42,7 +42,7 @@ export default function FlashcardsStudy() {
     setLoading(true);
     const t = await db.topics.get(topicId);
     if (!t) {
-      navigate('/');
+      navigate('/dashboard');
       return;
     }
     setTopic(t);

@@ -8,7 +8,7 @@ export default function MobileNav() {
   const location = useLocation();
 
   const navItems = [
-    { name: 'Home', path: '/', icon: LayoutDashboard },
+    { name: 'Home', path: '/dashboard', icon: LayoutDashboard },
     { name: 'Roadmap', path: '/roadmap', icon: MapPin },
     { name: 'Placement', path: '/placement', icon: TrendingUp },
     { name: 'Coding', path: '/coding', icon: Code2 },
