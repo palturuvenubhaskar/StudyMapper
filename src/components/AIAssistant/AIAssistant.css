@@ -527,3 +527,201 @@ body:has(.cookie-banner) .ai-fab {
   overflow-y: auto;
   overflow-x: hidden;
 }
+
+/* --- Spark.E Tutor Mode & Plugins Strip --- */
+.ai-mode-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--raised);
+}
+
+.ai-mode-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border);
+  background: var(--card);
+}
+
+.ai-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.ai-mode-pill.is-active {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.ai-mode-pill.is-socratic.is-active {
+  background: var(--modality-tutor-surface);
+  color: var(--brand-off-black);
+}
+
+[data-theme='dark'] .ai-mode-pill.is-socratic.is-active {
+  color: var(--modality-tutor-ink);
+}
+
+.ai-plugin-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ai-plugin-select {
+  height: 30px;
+  max-width: 170px;
+  padding: 0 8px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.ai-plugin-manage-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.ai-plugin-manage-btn.is-active,
+.ai-plugin-manage-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--foreground);
+}
+
+/* Custom Plugin Drawer */
+.ai-plugin-drawer {
+  padding: 12px 20px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ai-plugin-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  color: var(--foreground);
+}
+
+.ai-plugin-active-desc {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.ai-custom-plugins-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ai-custom-plugin-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px 2px 8px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border);
+  background: var(--raised);
+}
+
+.ai-custom-plugin-pick {
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ai-custom-plugin-pick.is-active {
+  color: var(--foreground);
+}
+
+.ai-plugin-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ai-plugin-input,
+.ai-plugin-textarea {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--raised);
+  color: var(--foreground);
+  font-family: inherit;
+  font-size: 0.8rem;
+}
+
+/* Quick Action Chips inside Chat Messages */
+.ai-msg-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.ai-msg-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border);
+  background: var(--raised);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.ai-msg-chip:hover:not(:disabled) {
+  background: var(--card);
+  color: var(--foreground);
+  border-color: var(--border-strong);
+}
+
+.ai-msg-chip:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}

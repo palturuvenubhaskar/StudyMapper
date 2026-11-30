@@ -409,6 +409,17 @@ export default function TopicStudy() {
 
   useEffect(() => { loadTopicData(topicId); }, [topicId]);
 
+  // Refresh personal notes when AI Coach saves a message directly to this topic
+  useEffect(() => {
+    const onNoteAdded = async (e) => {
+      if (e.detail?.topicId === topicId) {
+        setNotes(await getNotesForTopic(topicId));
+      }
+    };
+    window.addEventListener('studymapper:note-added', onNoteAdded);
+    return () => window.removeEventListener('studymapper:note-added', onNoteAdded);
+  }, [topicId]);
+
   const handleRateDifficulty = async (rating) => {
     if (!topic) return;
     try {
