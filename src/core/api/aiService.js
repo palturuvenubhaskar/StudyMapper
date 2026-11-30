@@ -979,10 +979,39 @@ export const generateCodeReviewPrompt = (problem, code, language) => [
   { role: 'user', content: `Problem: ${problem.title}\n\nUser Code:\n\`\`\`${language}\n${code}\n\`\`\`\n\nPlease review this code.` }
 ];
 
-export const generatePodcastScriptPrompt = (topicTitle, contentString) => [
-  { role: 'system', content: `You are an AI podcast generator. Create an engaging 2-minute conversation between 'Host' and 'Expert' that explains the core concepts.` },
-  { role: 'user', content: `Topic: ${topicTitle}\n\nContent:\n${contentString}\n\nGenerate a transcript. Use format:\n**Host**: ...\n**Expert**: ...` }
-];
+export const generatePodcastScriptPrompt = (topicTitle, contentString, format = 'podcast') => {
+  const formatInstructions =
+    format === 'summary'
+      ? 'Create a concise, high-yield 90-second executive recap narrated primarily by "Host" covering definition, key points, and exam summary.'
+      : format === 'lecture'
+        ? 'Create a clear, structured mini-lecture delivered by "Professor" and clarified with quick check-in questions by "Host".'
+        : 'Create an engaging 2-minute two-host conversation between "Host" and "Expert" explaining concepts, analogies, and common exam traps.';
+
+  return [
+    {
+      role: 'system',
+      content: `You are StudyFetch's Audio Recap scriptwriter. ${formatInstructions}
+Return ONLY valid JSON (or a JSON array of segments) matching:
+{
+  "title": "Short episode title",
+  "chapters": [
+    { "sectionKey": "intro", "title": "Core Intuition" },
+    { "sectionKey": "deep_dive", "title": "How It Works" },
+    { "sectionKey": "exam_tips", "title": "Exam Takeaways" }
+  ],
+  "segments": [
+    { "id": "seg-1", "sectionKey": "intro", "speaker": "Host", "text": "..." },
+    { "id": "seg-2", "sectionKey": "intro", "speaker": "Expert", "text": "..." }
+  ]
+}
+Keep each segment between 1 and 3 spoken sentences so transcript highlighting and playback seeking stay crisp.`
+    },
+    {
+      role: 'user',
+      content: `Topic: ${topicTitle}\nFormat: ${format}\n\nStudy Notes:\n${contentString}\n\nGenerate the structured JSON script.`
+    }
+  ];
+};
 
 export const generateQuickQuizPrompt = (topicTitle, contentString, options = {}) => {
   const {

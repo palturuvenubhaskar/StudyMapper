@@ -31,7 +31,7 @@ Every time you start a new task below, follow this exact sequence:
 
 ### Phase 3 — Assessment, Multimodal & Gamified Study Suite
 - [x] **Task 9:** Unified Multi-Type Quiz Engine ("QuizFetch") & Exam-Format Presets
-- [ ] **Task 10:** Chaptered Two-Host Audio Recap Player & Persistent Mini-Player
+- [x] **Task 10:** Chaptered Two-Host Audio Recap Player & Persistent Mini-Player
 - [ ] **Task 11:** Live Lecture Recorder & Real-Time Transcript-to-Notes Pipeline
 - [ ] **Task 12:** Study Arcade (`/arcade`) — Match, Speed Blitz & Survival Games
 - [ ] **Task 13:** Rubric-Based Essay & Long-Answer Grader
@@ -190,17 +190,17 @@ Every time you start a new task below, follow this exact sequence:
 ---
 
 ### Task 10: Chaptered Two-Host Audio Recap Player & Persistent Mini-Player
-- **Status:** `[ ]` Not Started
+- **Status:** `[x]` Completed
 - **Reverse-Engineer URLs:**
   - `https://www.studyfetch.com`
   - `https://www.studyfetch.com/features/audio-recap`
-- **Target Files:** `src/pages/TopicStudy/TopicStudy.jsx`, `src/core/api/aiService.js`, `src/data/db.js`, new `src/components/AudioRecapPlayer/`
+- **Target Files:** `src/pages/TopicStudy/TopicStudy.jsx`, `src/core/api/aiService.js`, `src/core/audio/audioRecapEngine.js`, `src/data/db.js`, `src/data/repository.js`, `src/App.jsx`, `src/components/AudioRecapPlayer/`
 - **Checklist:**
-  - [ ] Inspect `https://www.studyfetch.com/features/audio-recap` for player controls, transcript sync, chapter jumps, and recap formats (summary, podcast dialogue, lecture).
-  - [ ] Upgrade `generatePodcastScriptPrompt` in `aiService.js` to return structured JSON segments: `[{ id, sectionKey, speaker, text }]` and persist generated recaps in IndexedDB.
-  - [ ] Build a **Chaptered Audio Recap Player** using Web Speech Synthesis (`speechSynthesis`) with distinct host voice/pitch mapping, active segment highlighting, click-to-seek transcript, and `0.75x / 1x / 1.25x / 1.5x / 2x` speed controls.
-  - [ ] Add a collapsible **Persistent Mini-Player** so students can keep listening while switching to flashcards or other notes.
-  - [ ] Verify playback pause/resume/cleanup across route changes and `npm run build`.
+  - [x] Inspect `https://www.studyfetch.com/features/audio-recap` for player controls, transcript sync, chapter jumps, and recap formats (summary, podcast dialogue, lecture).
+  - [x] Upgrade `generatePodcastScriptPrompt` in `aiService.js` to return structured JSON segments: `[{ id, sectionKey, speaker, text }]` and persist generated recaps in IndexedDB.
+  - [x] Build a **Chaptered Audio Recap Player** using Web Speech Synthesis (`speechSynthesis`) with distinct host voice/pitch mapping, active segment highlighting, click-to-seek transcript, and `0.75x / 1x / 1.25x / 1.5x / 2x` speed controls.
+  - [x] Add a collapsible **Persistent Mini-Player** so students can keep listening while switching to flashcards or other notes.
+  - [x] Verify playback pause/resume/cleanup across route changes and `npm run build`.
 
 ---
 

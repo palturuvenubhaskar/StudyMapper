@@ -18,6 +18,8 @@ import {
   createFlashcardDeck,
   saveFlashcards,
   getSourcesForSubject,
+  saveAudioRecap,
+  getAudioRecapsForTopic,
 } from '../../data/repository';
 import {
   callOpenRouter,
@@ -40,6 +42,11 @@ import { ArrowLeft, RefreshCw, Bookmark, BookmarkCheck, StickyNote, Plus, Trash2
 import MarkdownRenderer from '../../components/MarkdownRenderer/MarkdownRenderer';
 import MermaidRenderer from '../../components/MarkdownRenderer/MermaidRenderer';
 import YouTubeLinker from '../../components/YouTubeLinker/YouTubeLinker';
+import AudioRecapPlayer from '../../components/AudioRecapPlayer/AudioRecapPlayer';
+import {
+  parseAudioRecapPayload,
+  buildOfflineAudioRecap,
+} from '../../core/audio/audioRecapEngine';
 import {
   QuizConfigurator,
   QuizQuestionInput,
@@ -217,6 +224,9 @@ export default function TopicStudy() {
   const [isTTSPaused, setIsTTSPaused] = useState(false);
   
   const [podcastScript, setPodcastScript] = useState('');
+  const [podcastFormat, setPodcastFormat] = useState('podcast');
+  const [podcastData, setPodcastData] = useState(null);
+  const [savedRecaps, setSavedRecaps] = useState([]);
   const [isGeneratingPodcast, setIsGeneratingPodcast] = useState(false);
   const [showPodcast, setShowPodcast] = useState(false);
   const [podcastError, setPodcastError] = useState(null);
@@ -385,6 +395,8 @@ export default function TopicStudy() {
     setQuizGraded(null);
     setConvertedCardsResult(null);
     setPodcastScript('');
+    setPodcastData(null);
+    setSavedRecaps([]);
     setPodcastError(null);
     setShowPodcast(false);
     setConceptWeb('');
@@ -448,13 +460,20 @@ export default function TopicStudy() {
       }
 
       await recordTopicOpened(id);
-      const [bookmark, noteList] = await Promise.all([
+      const [bookmark, noteList, storedRecaps] = await Promise.all([
         isTopicBookmarked(id),
         getNotesForTopic(id),
+        getAudioRecapsForTopic(id),
       ]);
       if (isStale()) return;
       setBookmarked(bookmark);
       setNotes(noteList);
+      if (storedRecaps.length > 0) {
+        setSavedRecaps(storedRecaps);
+        const matching = storedRecaps.find((r) => r.format === podcastFormat) || storedRecaps[0];
+        setPodcastData(matching);
+        setPodcastFormat(matching.format || 'podcast');
+      }
 
       const existing = await getLatestTopicContent(id);
       if (isStale()) return;
@@ -859,7 +878,19 @@ export default function TopicStudy() {
     }
   };
 
-  const handleGeneratePodcast = async (overrideTitle, overrideContent) => {
+  const handleAudioFormatChange = (nextFormat) => {
+    setPodcastFormat(nextFormat);
+    const existing = savedRecaps.find((r) => r.format === nextFormat);
+    if (existing) {
+      setPodcastData(existing);
+    } else if (parsedContent || streamParsed) {
+      const offline = buildOfflineAudioRecap(topic?.title, parsedContent || streamParsed, nextFormat);
+      setPodcastData({ topic_id: topicId, format: nextFormat, ...offline });
+    }
+  };
+
+  const handleGeneratePodcast = async (overrideTitle, overrideContent, overrideFormat) => {
+    const chosenFormat = typeof overrideFormat === 'string' ? overrideFormat : podcastFormat;
     const useOverride = typeof overrideTitle === 'string' && typeof overrideContent === 'string';
     const payload = useOverride
       ? { scopeTitle: overrideTitle, scopeContent: overrideContent }
@@ -874,10 +905,9 @@ export default function TopicStudy() {
     requestAnimationFrame(() => {
       podcastPanelRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
     });
+
     try {
-      const prompt = generatePodcastScriptPrompt(payload.scopeTitle, payload.scopeContent);
-      // Throttle the stream updates: re-rendering this whole page on every
-      // token made the UI stutter while the script was being written.
+      const prompt = generatePodcastScriptPrompt(payload.scopeTitle, payload.scopeContent, chosenFormat);
       let lastUpdate = 0;
       const fullText = await callOpenRouterStream(prompt, (textSoFar) => {
         const now = Date.now();
@@ -885,10 +915,49 @@ export default function TopicStudy() {
         lastUpdate = now;
         setPodcastScript(textSoFar);
       });
-      if (fullText) setPodcastScript(fullText);
+
+      let parsed = parseAudioRecapPayload(fullText, payload.scopeTitle);
+      if (!parsed.segments.length && (parsedContent || streamParsed)) {
+        parsed = buildOfflineAudioRecap(payload.scopeTitle, parsedContent || streamParsed, chosenFormat);
+      }
+
+      if (parsed.segments.length > 0) {
+        const persisted = await saveAudioRecap(
+          topicId,
+          chosenFormat,
+          parsed.title,
+          parsed.chapters,
+          parsed.segments
+        );
+        const finalRecap = persisted || { topic_id: topicId, format: chosenFormat, ...parsed };
+        setPodcastData(finalRecap);
+        setSavedRecaps((prev) => [
+          finalRecap,
+          ...prev.filter((r) => r.format !== chosenFormat),
+        ]);
+      } else if (fullText) {
+        setPodcastScript(fullText);
+      }
     } catch (err) {
       console.error(err);
-      setPodcastError('The AI service did not respond. Your notes are safe — try the script again.');
+      if (parsedContent || streamParsed) {
+        const offline = buildOfflineAudioRecap(payload.scopeTitle, parsedContent || streamParsed, chosenFormat);
+        const persisted = await saveAudioRecap(
+          topicId,
+          chosenFormat,
+          offline.title,
+          offline.chapters,
+          offline.segments
+        );
+        const finalRecap = persisted || { topic_id: topicId, format: chosenFormat, ...offline };
+        setPodcastData(finalRecap);
+        setSavedRecaps((prev) => [
+          finalRecap,
+          ...prev.filter((r) => r.format !== chosenFormat),
+        ]);
+      } else {
+        setPodcastError('The AI service did not respond. Your notes are safe — try the script again.');
+      }
     }
     setIsGeneratingPodcast(false);
   };
@@ -1772,30 +1841,43 @@ export default function TopicStudy() {
           />
         )}
 
-        {/* Podcast Panel */}
+        {/* Chaptered Audio Recap Panel */}
         {showPodcast && (
           <div className="ts-panel podcast-panel" ref={podcastPanelRef}>
             <div className="ts-panel-head">
-              <h2>Podcast script</h2>
-              <button type="button" className="ts-icon-btn is-small" onClick={() => setShowPodcast(false)} aria-label="Close podcast script">
+              <h2>Audio recap</h2>
+              <button type="button" className="ts-icon-btn is-small" onClick={() => setShowPodcast(false)} aria-label="Close audio recap">
                 <X size={16} />
               </button>
             </div>
-            {isGeneratingPodcast && !podcastScript && (
-              <GeneratingState label="Writing the podcast script" hint="Turning this topic into a two-host conversation." />
+            {isGeneratingPodcast && !podcastData && (
+              <GeneratingState label="Composing your audio recap" hint="Structuring chapters and two-host dialogue." />
             )}
-            {podcastError && !isGeneratingPodcast && (
+            {podcastError && !isGeneratingPodcast && !podcastData && (
               <GenerationError
                 compact
-                title="Couldn't write the podcast script"
+                title="Couldn't build the audio recap"
                 message={podcastError}
-                onRetry={handleGeneratePodcast}
+                onRetry={() => handleGeneratePodcast()}
                 retrying={isGeneratingPodcast}
               />
             )}
-            <div className="markdown-body">
-              <MarkdownRenderer>{podcastScript}</MarkdownRenderer>
-            </div>
+            {(podcastData || !isGeneratingPodcast) && (
+              <AudioRecapPlayer
+                topicId={topicId}
+                topicTitle={topic?.title || 'Audio Recap'}
+                format={podcastFormat}
+                onFormatChange={handleAudioFormatChange}
+                localRecap={podcastData}
+                isGenerating={isGeneratingPodcast}
+                onRegenerate={(fmt) => handleGeneratePodcast(undefined, undefined, fmt)}
+              />
+            )}
+            {isGeneratingPodcast && podcastScript && !podcastData && (
+              <div className="markdown-body">
+                <MarkdownRenderer>{podcastScript}</MarkdownRenderer>
+              </div>
+            )}
           </div>
         )}
 
