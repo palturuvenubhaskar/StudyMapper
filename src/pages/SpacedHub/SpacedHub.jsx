@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowUpRight,
   Check,
@@ -27,6 +27,8 @@ const SUBJECT_ACCENTS = [
 
 export default function SpacedHub() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const initialSubject = searchParams.get('subject') || 'all';
   const [hubData, setHubData] = useState({
     decks: [],
     subjects: [],
@@ -41,7 +43,7 @@ export default function SpacedHub() {
     },
   });
   const [loading, setLoading] = useState(true);
-  const [subjectFilter, setSubjectFilter] = useState('all');
+  const [subjectFilter, setSubjectFilter] = useState(initialSubject);
   const [dueOnly, setDueOnly] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDeckIds, setSelectedDeckIds] = useState([]);

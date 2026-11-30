@@ -124,6 +124,170 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* ---------- Modality-Coded Course Tool Hub ---------- */
+
+.sv-tool-hub {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 10px;
+}
+
+.sv-tool-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast), background var(--transition-fast);
+}
+
+.sv-tool-pill:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-md);
+}
+
+.sv-tool-pill.is-upcoming {
+  opacity: 0.72;
+  border-style: dashed;
+}
+
+.sv-tool-pill.is-upcoming:hover {
+  transform: none;
+  box-shadow: var(--shadow-sm);
+}
+
+.sv-tool-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
+  color: var(--brand-off-black);
+}
+
+.sv-tool-pill[data-modality='notes'] .sv-tool-icon {
+  background: var(--modality-notes-surface);
+}
+.sv-tool-pill[data-modality='warm'] .sv-tool-icon {
+  background: var(--modality-warm-surface);
+}
+.sv-tool-pill[data-modality='assess'] .sv-tool-icon {
+  background: var(--modality-assess-surface);
+}
+.sv-tool-pill[data-modality='tutor'] .sv-tool-icon {
+  background: var(--modality-tutor-surface);
+}
+.sv-tool-pill[data-modality='practice'] .sv-tool-icon {
+  background: var(--modality-practice-surface);
+}
+
+[data-theme='dark'] .sv-tool-pill[data-modality='notes'] .sv-tool-icon { color: var(--modality-notes-ink); }
+[data-theme='dark'] .sv-tool-pill[data-modality='warm'] .sv-tool-icon { color: var(--modality-warm-ink); }
+[data-theme='dark'] .sv-tool-pill[data-modality='assess'] .sv-tool-icon { color: var(--modality-assess-ink); }
+[data-theme='dark'] .sv-tool-pill[data-modality='tutor'] .sv-tool-icon { color: var(--modality-tutor-ink); }
+[data-theme='dark'] .sv-tool-pill[data-modality='practice'] .sv-tool-icon { color: var(--modality-practice-ink); }
+
+.sv-tool-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+
+.sv-tool-text strong {
+  font-size: 0.84rem;
+  font-weight: 650;
+  color: var(--foreground);
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sv-tool-text small {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- Subject-Level Readiness Strip ---------- */
+
+.sv-readiness {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.sv-readiness-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border);
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
+}
+
+.sv-readiness-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+.sv-readiness-head strong {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.sv-readiness-value {
+  font-family: var(--font-mono);
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--foreground);
+  line-height: 1.15;
+}
+
+.sv-readiness-sub {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.sv-readiness-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--secondary);
+  overflow: hidden;
+  margin-top: 2px;
+}
+
+.sv-readiness-fill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  transition: width 260ms ease;
+}
+
+.sv-readiness-fill.is-notes {
+  background: var(--brand-sf-lime-700, #6aba00);
+}
+
 /* ---------- Cards ---------- */
 
 .sv-card {
@@ -604,8 +768,23 @@
     padding: 14px;
   }
 
+  .sv-tool-hub {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .sv-readiness {
+    grid-template-columns: 1fr;
+  }
+
   .sv-modal {
     padding: 22px 20px;
+  }
+}
+
+@media (max-width: 330px) {
+  .sv-tool-hub {
+    grid-template-columns: 1fr;
   }
 }
 
