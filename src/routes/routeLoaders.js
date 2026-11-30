@@ -26,6 +26,7 @@ export const routeLoaders = {
   learningWorkspace: () => import('../pages/CodingPractice/LearningWorkspace'),
   studyPlanner: () => import('../pages/StudyPlanner/StudyPlanner'),
   liveLecture: () => import('../pages/LiveLecture/LiveLecture'),
+  arcade: () => import('../pages/Arcade/Arcade'),
   aiAssistant: () => import('../components/AIAssistant/AIAssistant'),
   login: () => import('../pages/Login/Login'),
   privacyPolicy: () => import('../pages/Legal/PrivacyPolicy'),

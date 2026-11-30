@@ -33,7 +33,7 @@ Every time you start a new task below, follow this exact sequence:
 - [x] **Task 9:** Unified Multi-Type Quiz Engine ("QuizFetch") & Exam-Format Presets
 - [x] **Task 10:** Chaptered Two-Host Audio Recap Player & Persistent Mini-Player
 - [x] **Task 11:** Live Lecture Recorder & Real-Time Transcript-to-Notes Pipeline
-- [ ] **Task 12:** Study Arcade (`/arcade`) — Match, Speed Blitz & Survival Games
+- [x] **Task 12:** Study Arcade (`/arcade`) — Match, Speed Blitz & Survival Games
 - [ ] **Task 13:** Rubric-Based Essay & Long-Answer Grader
 - [ ] **Task 14:** Interactive Roleplay & Oral Viva Simulator (with Characters/Personas)
 - [ ] **Task 15:** Narrated Visual Explainer Slides ("Explainer Video" Web Alternative)
@@ -220,20 +220,20 @@ Every time you start a new task below, follow this exact sequence:
 ---
 
 ### Task 12: Study Arcade (`/arcade`) — Match, Speed Blitz & Survival Games
-- **Status:** `[ ]` Not Started
+- **Status:** `[x]` Completed
 - **Reverse-Engineer URLs:**
   - `https://www.studyfetch.com`
   - `https://www.studyfetch.com/features/arcade`
-- **Target Files:** New `src/pages/Arcade/`, `src/App.jsx`, `src/routes/routeLoaders.js`, `src/components/Sidebar/Sidebar.jsx`, `src/core/gamification/xpEngine.js`, `src/data/db.js`
+- **Target Files:** `src/pages/Arcade/Arcade.jsx`, `src/pages/Arcade/Arcade.css`, `src/core/arcade/arcadeEngine.js`, `src/App.jsx`, `src/routes/routeLoaders.js`, `src/components/Sidebar/Sidebar.jsx`, `src/core/gamification/xpEngine.js`, `src/data/db.js`
 - **Checklist:**
-  - [ ] Inspect `https://www.studyfetch.com/features/arcade` for game selection cards, timers, combo multipliers, high scores, and mode selectors (*Speed Round, Deep Dive*, etc.).
-  - [ ] Create `/arcade` powered by any selected Subject, Unit, or Flashcard Deck (`db.flashcards` + `db.questions`).
-  - [ ] Implement 3 fast, tactile study games:
+  - [x] Inspect `https://www.studyfetch.com/features/arcade` for game selection cards, timers, combo multipliers, high scores, and mode selectors (*Speed Round, Deep Dive*, etc.).
+  - [x] Create `/arcade` powered by any selected Subject, Unit, or Flashcard Deck (`db.flashcards` + `db.questions`).
+  - [x] Implement 3 fast, tactile study games:
     1. **Term ↔ Definition Match** (timed pair-clearing board)
     2. **Speed Blitz** (60-second rapid-fire True/False & MCQ with streak multiplier)
     3. **Survival / Boss Rush** (3 lives, escalating difficulty)
-  - [ ] Persist personal best scores in IndexedDB and award XP / streak / daily quest progress via `xpEngine.js`, `dailyQuests.js`, and `streakTracker.js`.
-  - [ ] Verify keyboard accessibility, mobile responsiveness, and `npm run build`.
+  - [x] Persist personal best scores in IndexedDB and award XP / streak / daily quest progress via `xpEngine.js`, `dailyQuests.js`, and `streakTracker.js`.
+  - [x] Verify keyboard accessibility, mobile responsiveness, and `npm run build`.
 
 ---
 
