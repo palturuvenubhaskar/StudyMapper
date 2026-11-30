@@ -1,7 +1,13 @@
+const SLOT_START_HOUR_UTC = {
+  morning: 9,
+  afternoon: 14,
+  evening: 18,
+};
+
 /**
  * Generates an iCalendar (.ics) format string from a schedule.
- * @param {Object} schedule - Parsed plan_json object { dayIndex: [{ title, durationMinutes }] }
- * @param {Date} startDate - The starting date of the plan (usually today)
+ * @param {Object} schedule - Parsed plan_json object { dayIndex: [{ title, durationMinutes, timeSlot, completed, type }] }
+ * @param {Date} startDate - The starting date of the plan (usually plan start_date or today)
  */
 export const generateIcsString = (schedule, startDate = new Date()) => {
   let ics = [
@@ -19,33 +25,47 @@ export const generateIcsString = (schedule, startDate = new Date()) => {
 
   for (const [dayStr, tasks] of Object.entries(schedule)) {
     const dayIndex = parseInt(dayStr, 10);
-    
-    // Set start time at 9:00 AM UTC for the target day
-    const targetDate = new Date(startDate);
-    targetDate.setUTCDate(targetDate.getUTCDate() + dayIndex);
-    targetDate.setUTCHours(9, 0, 0, 0);
+    if (Number.isNaN(dayIndex) || !Array.isArray(tasks)) continue;
 
-    let currentStart = new Date(targetDate);
+    // Maintain a sequential cursor per time slot so multiple tasks in the same slot don't overlap
+    const slotCursors = {};
 
-    for (const task of tasks) {
+    for (let idx = 0; idx < tasks.length; idx++) {
+      const task = tasks[idx];
+      const slot = task.timeSlot || 'morning';
+
+      if (!slotCursors[slot]) {
+        const slotDate = new Date(startDate);
+        slotDate.setUTCDate(slotDate.getUTCDate() + dayIndex);
+        slotDate.setUTCHours(SLOT_START_HOUR_UTC[slot] ?? 9, 0, 0, 0);
+        slotCursors[slot] = slotDate;
+      }
+
+      const currentStart = slotCursors[slot];
       const dtstart = formatDate(currentStart);
-      
+
       const currentEnd = new Date(currentStart);
       currentEnd.setUTCMinutes(currentEnd.getUTCMinutes() + (task.durationMinutes || 25));
       const dtend = formatDate(currentEnd);
+
+      const safeTitle = (task.title || 'Study session').replace(/\r?\n/g, ' ');
+      const prefix = task.type === 'exam' ? 'Exam' : task.type === 'cram' ? 'Cram' : 'Study';
+      const status = task.completed ? 'COMPLETED' : 'CONFIRMED';
 
       ics.push('BEGIN:VEVENT');
       ics.push(`DTSTAMP:${dtstamp}`);
       ics.push(`DTSTART:${dtstart}`);
       ics.push(`DTEND:${dtend}`);
-      ics.push(`SUMMARY:Study: ${task.title}`);
-      ics.push(`DESCRIPTION:StudyMapper Pomodoro Block`);
-      ics.push(`UID:${dtstamp}-${dayIndex}-${task.title.replace(/\s/g, '')}@studymapper`);
+      ics.push(`STATUS:${status}`);
+      ics.push(`SUMMARY:${prefix}: ${safeTitle}`);
+      ics.push(`DESCRIPTION:StudyMapper ${task.type === 'custom' ? 'Custom Event' : 'Pomodoro Block'}${task.completed ? ' (Completed)' : ''}`);
+      ics.push(`UID:${dtstamp}-${dayIndex}-${idx}-${safeTitle.replace(/[^a-zA-Z0-9]/g, '')}@studymapper`);
       ics.push('END:VEVENT');
 
-      // Add a 5 minute break buffer for the next task
-      currentStart = new Date(currentEnd);
-      currentStart.setMinutes(currentStart.getMinutes() + 5);
+      // Add a 5 minute break buffer for the next task in the same slot
+      const nextStart = new Date(currentEnd);
+      nextStart.setUTCMinutes(nextStart.getUTCMinutes() + 5);
+      slotCursors[slot] = nextStart;
     }
   }
 

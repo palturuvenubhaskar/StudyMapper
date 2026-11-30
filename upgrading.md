@@ -26,7 +26,7 @@ Every time you start a new task below, follow this exact sequence:
 - [x] **Task 5:** Persistent Source Storage & Split-Screen Source ↔ Notes Workspace
 - [x] **Task 6:** Grounded Document Q&A (Client-Side RAG with Source Citations)
 - [x] **Task 7:** PPTX Parsing, YouTube Transcript Ingestion & Web Article Import
-- [ ] **Task 8:** Interactive Calendar Grid (Day / Week / Month) & Natural-Language Scheduling
+- [x] **Task 8:** Interactive Calendar Grid (Day / Week / Month) & Natural-Language Scheduling
 
 ### Phase 3 — Assessment, Multimodal & Gamified Study Suite
 - [ ] **Task 9:** Unified Multi-Type Quiz Engine & Exam-Format Presets
@@ -130,14 +130,14 @@ Every time you start a new task below, follow this exact sequence:
 ---
 
 ### Task 8: Interactive Calendar Grid (Day / Week / Month) & Natural-Language Scheduling
-- **Status:** `[ ]` Not Started
-- **Target Files:** `src/pages/StudyPlanner/StudyPlanner.jsx`, `src/pages/StudyPlanner/StudyPlanner.css`, `src/core/planner/adaptivePlanner.js`, `src/core/api/aiService.js`
+- **Status:** `[x]` Completed
+- **Target Files:** `src/pages/StudyPlanner/StudyPlanner.jsx`, `src/pages/StudyPlanner/CalendarViews.jsx`, `src/pages/StudyPlanner/calendarUtils.js`, `src/pages/StudyPlanner/StudyPlanner.css`, `src/core/planner/adaptivePlanner.js`, `src/core/planner/icalExport.js`, `src/core/api/aiService.js`
 - **Checklist:**
-  - [ ] Review & design Day/Week/Month views, Events Sidebar, color-coded tags, and AI calendar commands.
-  - [ ] Add **Day / Week / Month** view switchers and an **Events Sidebar** (subject filters, exam milestones, manual task creation) to `StudyPlanner.jsx`.
-  - [ ] Make every scheduled study block interactive: click to view micro-plan & deep-link to `/topic/:topicId` or `/topic/:topicId/flashcards`, or mark complete.
-  - [ ] Add a **Natural-Language Planner Bar** (e.g., *"Move Friday's OS revision to Thursday evening"* or *"Add 3 cram blocks before Monday's exam"*) that updates `study_plans` via `adaptivePlanner.js`.
-  - [ ] Verify `.ics` export (`icalExport.js`) stays in sync and run `npm run test` + `npm run build`.
+  - [x] Review & design Day/Week/Month views, Events Sidebar, color-coded tags, and AI calendar commands.
+  - [x] Add **Day / Week / Month** view switchers and an **Events Sidebar** (subject filters, exam milestones, manual task creation) to `StudyPlanner.jsx`.
+  - [x] Make every scheduled study block interactive: click to view micro-plan & deep-link to `/topic/:topicId` or `/topic/:topicId/flashcards`, or mark complete.
+  - [x] Add a **Natural-Language Planner Bar** (e.g., *"Move Friday's OS revision to Thursday evening"* or *"Add 3 cram blocks before Monday's exam"*) that updates `study_plans` via `adaptivePlanner.js`.
+  - [x] Verify `.ics` export (`icalExport.js`) stays in sync and run `npm run test` + `npm run build`.
 
 ---
 

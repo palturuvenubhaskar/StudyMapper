@@ -1246,3 +1246,30 @@ export const generateFlashcardMnemonic = async (front, back) => {
   ];
   return callOpenRouter(prompt);
 };
+
+export const parseNaturalLanguageScheduleWithAI = async (command, context = {}) => {
+  const prompt = [
+    {
+      role: 'system',
+      content: `You parse natural-language study calendar commands into JSON.
+Return ONLY valid JSON matching:
+{
+  "action": "move" | "add" | "cram" | "complete" | "delete",
+  "query": "subject or topic keywords, or empty string",
+  "fromDate": "YYYY-MM-DD or null",
+  "toDate": "YYYY-MM-DD or null",
+  "beforeDate": "YYYY-MM-DD or null",
+  "timeSlot": "morning" | "afternoon" | "evening" | null,
+  "count": number,
+  "durationMinutes": number,
+  "title": "short task title if adding"
+}`
+    },
+    {
+      role: 'user',
+      content: `Today: ${context.today || ''}\nExam date: ${context.examDate || ''}\nSubjects: ${(context.subjectNames || []).join(', ')}\nCommand: "${command}"`
+    }
+  ];
+  const response = await callOpenRouter(prompt);
+  return extractJson(response);
+};
