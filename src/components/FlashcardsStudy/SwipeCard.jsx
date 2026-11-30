@@ -64,8 +64,10 @@ const CardFace = ({ text, tag, side, variant, hint, overlay }) => {
   );
 };
 
-const SwipeCard = ({ flashcard, onSwipe, frontOnly = false }) => {
-  const [isFlipped, setIsFlipped] = useState(false);
+const SwipeCard = ({ flashcard, onSwipe, frontOnly = false, flipped, onFlip }) => {
+  const isControlled = flipped !== undefined;
+  const [internalFlipped, setInternalFlipped] = useState(!frontOnly);
+  const isFlipped = isControlled ? flipped : internalFlipped;
 
   // State for dragging
   const [startX, setStartX] = useState(0);
@@ -75,18 +77,21 @@ const SwipeCard = ({ flashcard, onSwipe, frontOnly = false }) => {
 
   // Reset state when flashcard changes
   useEffect(() => {
-    setIsFlipped(false);
+    if (!isControlled) {
+      setInternalFlipped(false);
+    }
     setCurrentX(0);
     setIsDragging(false);
     draggedRef.current = false;
-  }, [flashcard]);
+  }, [flashcard, isControlled]);
 
   useEffect(() => {
-    // Keyboard controls for desktop
+    if (isControlled) return undefined;
+    // Keyboard controls for desktop (uncontrolled usage)
     const handleKeyDown = (e) => {
       if (frontOnly) return;
       if (e.key === ' ' || e.key === 'Enter') {
-        setIsFlipped(true);
+        setInternalFlipped(true);
         e.preventDefault();
       } else if (isFlipped) {
         if (e.key === 'ArrowLeft') {
@@ -104,30 +109,30 @@ const SwipeCard = ({ flashcard, onSwipe, frontOnly = false }) => {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isFlipped, onSwipe, frontOnly]);
+  }, [isControlled, isFlipped, onSwipe, frontOnly]);
 
   const handleTouchStart = (e) => {
-    if (frontOnly) return;
+    if (!isControlled && frontOnly) return;
     draggedRef.current = false;
     setStartX(e.touches[0].clientX);
     setIsDragging(true);
   };
 
   const handleTouchMove = (e) => {
-    if (!isDragging || frontOnly) return;
+    if (!isDragging || (!isControlled && frontOnly)) return;
     const x = e.touches[0].clientX - startX;
     if (Math.abs(x) > 8) draggedRef.current = true;
     setCurrentX(x);
   };
 
   const handleTouchEnd = () => {
-    if (frontOnly) return;
+    if (!isControlled && frontOnly) return;
     setIsDragging(false);
 
     // Threshold for swipe
-    if (currentX > 100) {
+    if (currentX > 100 && onSwipe) {
       onSwipe('right'); // Easy / Know it
-    } else if (currentX < -100) {
+    } else if (currentX < -100 && onSwipe) {
       onSwipe('left'); // Hard / Don't know
     } else {
       // Snap back if not swiped far enough
@@ -136,13 +141,17 @@ const SwipeCard = ({ flashcard, onSwipe, frontOnly = false }) => {
   };
 
   const handleClick = () => {
-    if (frontOnly) return;
     // A click that ends a drag should not flip the card.
     if (draggedRef.current) {
       draggedRef.current = false;
       return;
     }
-    setIsFlipped(true);
+    if (isControlled) {
+      onFlip?.();
+      return;
+    }
+    if (frontOnly) return;
+    setInternalFlipped(true);
   };
 
   // Card transform based on drag
@@ -159,8 +168,8 @@ const SwipeCard = ({ flashcard, onSwipe, frontOnly = false }) => {
 
   const swipeBadge = isDragging && (
     <>
-      {currentX > 20 && <div className="sc-swipe sc-swipe-right">KNOW IT</div>}
-      {currentX < -20 && <div className="sc-swipe sc-swipe-left">DON'T KNOW</div>}
+      {currentX > 20 && <div className="sc-swipe sc-swipe-right">GOOD</div>}
+      {currentX < -20 && <div className="sc-swipe sc-swipe-left">AGAIN</div>}
     </>
   );
 
@@ -177,10 +186,10 @@ const SwipeCard = ({ flashcard, onSwipe, frontOnly = false }) => {
         <div className="swipe-card-inner">
           <CardFace
             variant="front"
-            side={frontOnly ? 'Card' : 'Prompt'}
+            side="Prompt"
             tag={flashcard.tag}
             text={flashcard.front}
-            hint={!frontOnly ? 'Tap or press Space to reveal' : null}
+            hint={!isFlipped ? 'Tap or press Space to reveal' : null}
             overlay={swipeBadge}
           />
 
@@ -189,6 +198,7 @@ const SwipeCard = ({ flashcard, onSwipe, frontOnly = false }) => {
             side="Answer"
             tag={flashcard.tag}
             text={flashcard.back}
+            hint={isControlled ? 'Tap card to view prompt again' : null}
           />
         </div>
       </div>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
+  Layers,
   MapPin,
   TrendingUp,
   Code2,
@@ -24,6 +25,7 @@ import './Sidebar.css';
 
 const NAV_ITEMS = [
   { name: 'Home', path: '/dashboard', icon: LayoutDashboard, tone: 'lemon' },
+  { name: 'Flashcards', path: '/flashcards', icon: Layers, tone: 'peach' },
   { name: 'Study Plan', path: '/planner', icon: Calendar, tone: 'pink', isPlan: true },
   { name: 'Skill Roadmap', path: '/roadmap', icon: MapPin, tone: 'teal' },
   { name: 'Placement Prep', path: '/placement', icon: TrendingUp, tone: 'teal' },

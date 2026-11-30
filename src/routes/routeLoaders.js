@@ -7,6 +7,7 @@ export const routeLoaders = {
   subjectView: () => import('../pages/SubjectView/SubjectView'),
   topicStudy: () => import('../pages/TopicStudy/TopicStudy'),
   flashcardsStudy: () => import('../pages/TopicStudy/FlashcardsStudy'),
+  spacedHub: () => import('../pages/SpacedHub/SpacedHub'),
   searchPage: () => import('../pages/SearchPage/SearchPage'),
   bookmarksPage: () => import('../pages/BookmarksPage/BookmarksPage'),
   createQuestionBank: () => import('../pages/CreateQuestionBank/CreateQuestionBank'),
