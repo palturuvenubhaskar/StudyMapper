@@ -282,6 +282,11 @@ export const getSourcesForSubject = async (subjectId) => {
 
 export const getSourceById = (sourceId) => db.subject_sources.get(sourceId);
 
+export const getAllSubjectSources = async () => {
+  const list = await db.subject_sources.toArray();
+  return list.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+};
+
 export const deleteSubjectSource = (sourceId) => db.subject_sources.delete(sourceId);
 
 // ========== PROGRESS ==========

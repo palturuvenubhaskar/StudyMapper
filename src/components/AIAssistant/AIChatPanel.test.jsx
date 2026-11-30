@@ -189,4 +189,44 @@ describe('AIChatPanel Tutor Me, Teaching Plugins & Message Chips', () => {
       expect(screen.getByText(/Why do range queries prefer B\+ trees/i)).toBeInTheDocument();
     });
   });
+
+  it('switches RAG scope and handles inline clickable [Source: Page N] citations', async () => {
+    const jumpListener = vi.fn();
+    window.addEventListener('studymapper:jump-source', jumpListener);
+
+    render(
+      <ToastProvider>
+        <MemoryRouter initialEntries={['/topic/t-vm']}>
+          <Routes>
+            <Route
+              path="/topic/:topicId"
+              element={
+                <Harness
+                  initialMessages={[
+                    {
+                      id: 'm-cite',
+                      role: 'assistant',
+                      content: 'The TLB speeds up address translation [Source: Page 4].',
+                    },
+                  ]}
+                />
+              }
+            />
+          </Routes>
+        </MemoryRouter>
+      </ToastProvider>,
+    );
+
+    const scopeSelect = screen.getByRole('combobox', { name: /Grounding scope/i });
+    fireEvent.change(scopeSelect, { target: { value: 'all' } });
+    expect(localStorage.getItem('studymapper_rag_scope')).toBe('all');
+
+    const citeBtn = screen.getByRole('button', { name: /Source: Page 4/i });
+    fireEvent.click(citeBtn);
+
+    expect(jumpListener).toHaveBeenCalledTimes(1);
+    expect(jumpListener.mock.calls[0][0].detail).toEqual({ page: 4, sourceName: '' });
+
+    window.removeEventListener('studymapper:jump-source', jumpListener);
+  });
 });

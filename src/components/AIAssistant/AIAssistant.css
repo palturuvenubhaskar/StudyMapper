@@ -725,3 +725,47 @@ body:has(.cookie-banner) .ai-fab {
   opacity: 0.55;
   cursor: progress;
 }
+
+/* Inline Clickable Source Citations & Grounded Indicator */
+.ai-citation-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  vertical-align: baseline;
+  margin: 0 2px;
+  padding: 1px 7px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--brand-sf-blue-600);
+  background: var(--modality-assess-bg);
+  color: var(--modality-assess-ink);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.5;
+  cursor: pointer;
+  transition: transform var(--transition-fast), background var(--transition-fast);
+}
+
+.ai-citation-chip:hover {
+  background: var(--modality-assess-surface);
+  color: var(--brand-off-black);
+  transform: translateY(-1px);
+}
+
+[data-theme='dark'] .ai-citation-chip:hover {
+  color: var(--modality-assess-ink);
+}
+
+.ai-grounded-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  background: var(--raised);
+  border: 1px solid var(--border);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}

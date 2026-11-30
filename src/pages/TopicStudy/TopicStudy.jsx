@@ -466,6 +466,27 @@ export default function TopicStudy() {
     return () => window.removeEventListener('studymapper:note-added', onNoteAdded);
   }, [topicId]);
 
+  // Jump directly to a cited source page when clicking inline [Source: Page N] links in AI Coach
+  useEffect(() => {
+    const onJumpSource = (e) => {
+      const targetPage = parseInt(e.detail?.page, 10);
+      const sourceName = (e.detail?.sourceName || '').toLowerCase();
+      if (sourceName && sources.length > 0) {
+        const matched = sources.find((s) =>
+          (s.file_name || '').toLowerCase().includes(sourceName),
+        );
+        if (matched) setSelectedSourceId(matched.id);
+      }
+      if (Number.isFinite(targetPage) && targetPage > 0) {
+        setSourcePage(targetPage);
+      }
+      setShowSource(true);
+      setMobileSplitTab('source');
+    };
+    window.addEventListener('studymapper:jump-source', onJumpSource);
+    return () => window.removeEventListener('studymapper:jump-source', onJumpSource);
+  }, [sources]);
+
   const handleRateDifficulty = async (rating) => {
     if (!topic) return;
     try {

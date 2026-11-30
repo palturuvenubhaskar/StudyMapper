@@ -28,6 +28,10 @@ import {
   getAIPlugins,
   saveAIPlugin,
   deleteAIPlugin,
+  getAllSubjectSources,
+  getSourcesForSubject,
+  getUnitsForSubject,
+  getTopicsForUnits,
 } from '../../data/repository';
 import {
   BUILT_IN_AI_PLUGINS,
@@ -36,21 +40,74 @@ import {
   extractJson,
   generateFlashcardsPrompt,
 } from '../../core/api/aiService';
-import { buildAIContext } from '../../core/api/aiContextHelper';
-import { matchPath, useLocation } from 'react-router-dom';
+import { buildGroundedAIContext } from '../../core/api/aiContextHelper';
+import { matchPath, useLocation, useNavigate } from 'react-router-dom';
 import { useToast } from '../ToastProvider/ToastProvider';
 import GeneratingState from '../GeneratingState/GeneratingState';
 import GenerationError from '../GenerationError/GenerationError';
 
 const REMARK_PLUGINS = [remarkGfm];
 
+const SCOPE_OPTIONS = [
+  { id: 'topic', label: 'Current Topic' },
+  { id: 'subject', label: 'Current Subject Sources' },
+  { id: 'all', label: 'All Courses' },
+];
+
+const formatCitationMarkdown = (text = '') =>
+  String(text).replace(
+    /\[(?:Source:\s*([^,\]]+?)\s*,\s*)?(?:Source:\s*)?(?:Page|p\.?)\s*(\d+)\]/gi,
+    (_full, sourceName, pageNum) => {
+      const cleanName = sourceName?.trim();
+      const label = cleanName ? `${cleanName} · Page ${pageNum}` : `Source: Page ${pageNum}`;
+      const params = new URLSearchParams({ page: String(pageNum) });
+      if (cleanName) params.set('source', cleanName);
+      return `[${label}](#citation?${params.toString()})`;
+    },
+  );
+
 const ChatMessage = memo(function ChatMessage({
   message,
   onSaveAsNote,
   onMakeFlashcard,
   onQuizMeNext,
+  onCitationClick,
   isBusy,
 }) {
+  const formattedAssistant = useMemo(
+    () => (message.role === 'assistant' ? formatCitationMarkdown(message.content) : message.content),
+    [message.role, message.content],
+  );
+
+  const mdComponents = useMemo(
+    () => ({
+      a: ({ href, children, ...props }) => {
+        if (typeof href === 'string' && href.startsWith('#citation?')) {
+          const params = new URLSearchParams(href.slice('#citation?'.length));
+          const page = parseInt(params.get('page') || '1', 10);
+          const sourceName = params.get('source') || '';
+          return (
+            <button
+              type="button"
+              className="ai-citation-chip"
+              onClick={() => onCitationClick?.({ page, sourceName })}
+              title={`Jump to Page ${page}${sourceName ? ` in ${sourceName}` : ''}`}
+            >
+              <FileText size={11} aria-hidden="true" />
+              <span>{children}</span>
+            </button>
+          );
+        }
+        return (
+          <a href={href} {...props}>
+            {children}
+          </a>
+        );
+      },
+    }),
+    [onCitationClick],
+  );
+
   return (
     <div className={`ai-message ${message.role}`}>
       {message.role === 'assistant' && (
@@ -66,8 +123,8 @@ const ChatMessage = memo(function ChatMessage({
         ) : (
           <>
             <div className="markdown-body">
-              <MarkdownRenderer remarkPlugins={REMARK_PLUGINS}>
-                {message.content}
+              <MarkdownRenderer remarkPlugins={REMARK_PLUGINS} components={mdComponents}>
+                {formattedAssistant}
               </MarkdownRenderer>
             </div>
             <div className="ai-msg-chips" role="group" aria-label="Message quick actions">
@@ -126,6 +183,10 @@ export default function AIChatPanel({
   const [tutorMode, setTutorMode] = useState(
     () => localStorage.getItem('studymapper_tutor_mode') || 'direct',
   );
+  const [ragScope, setRagScope] = useState(
+    () => localStorage.getItem('studymapper_rag_scope') || 'subject',
+  );
+  const [groundedCount, setGroundedCount] = useState(0);
   const [activePluginId, setActivePluginId] = useState(
     () => localStorage.getItem('studymapper_ai_plugin') || 'default',
   );
@@ -140,7 +201,13 @@ export default function AIChatPanel({
   const lastRequestRef = useRef(null);
   const handleSendRef = useRef(null);
   const location = useLocation();
+  const navigate = useNavigate();
   const toast = useToast();
+
+  const handleScopeChange = (nextScope) => {
+    setRagScope(nextScope);
+    localStorage.setItem('studymapper_rag_scope', nextScope);
+  };
 
   useEffect(() => {
     let active = true;
@@ -273,7 +340,12 @@ export default function AIChatPanel({
 
     let currentContext = null;
     try {
-      currentContext = await buildAIContext(location);
+      const grounded = await buildGroundedAIContext(location, {
+        query: textToSend.trim(),
+        scope: ragScope,
+      });
+      currentContext = grounded.contextText;
+      setGroundedCount(grounded.retrievedPassages.length);
     } catch (err) {
       console.error('Failed to build AI context:', err);
     }
@@ -423,6 +495,46 @@ export default function AIChatPanel({
     handleSend('Quiz me with 1 focused question to check my understanding of what you just explained.');
   };
 
+  const handleCitationClick = async ({ page, sourceName }) => {
+    const onTopicRoute = matchPath('/topic/:topicId', location.pathname);
+    if (onTopicRoute) {
+      window.dispatchEvent(
+        new CustomEvent('studymapper:jump-source', {
+          detail: { page, sourceName },
+        }),
+      );
+      return;
+    }
+
+    // Outside TopicStudy, locate the matching subject source and navigate into a topic with ?sourceId=&page=
+    try {
+      const subMatch = matchPath('/subject/:subjectId', location.pathname);
+      const candidates = subMatch?.params?.subjectId
+        ? await getSourcesForSubject(subMatch.params.subjectId)
+        : await getAllSubjectSources();
+
+      const matchedSource =
+        (sourceName &&
+          candidates.find((s) =>
+            (s.file_name || '').toLowerCase().includes(sourceName.toLowerCase()),
+          )) ||
+        candidates[0];
+
+      if (matchedSource?.subject_id) {
+        const units = await getUnitsForSubject(matchedSource.subject_id);
+        const topics = units.length > 0 ? await getTopicsForUnits(units.map((u) => u.id)) : [];
+        if (topics.length > 0) {
+          navigate(`/topic/${topics[0].id}?sourceId=${matchedSource.id}&page=${page}`);
+          return;
+        }
+      }
+      toast(`Open a topic in this subject to view Source Page ${page}.`, 'info');
+    } catch (err) {
+      console.error(err);
+      toast(`Could not open Source Page ${page}.`, 'error');
+    }
+  };
+
   const handleRetrySend = () => {
     if (lastRequestRef.current) runAssistant(lastRequestRef.current);
   };
@@ -475,6 +587,20 @@ export default function AIChatPanel({
         </div>
 
         <div className="ai-plugin-controls">
+          <select
+            className="ai-plugin-select"
+            aria-label="Grounding scope"
+            value={ragScope}
+            onChange={(e) => handleScopeChange(e.target.value)}
+            title="Select which course materials ground AI responses"
+          >
+            {SCOPE_OPTIONS.map((opt) => (
+              <option key={opt.id} value={opt.id}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+
           <select
             className="ai-plugin-select"
             aria-label="Teaching plugin"
@@ -600,9 +726,16 @@ export default function AIChatPanel({
               onSaveAsNote={handleSaveAsNote}
               onMakeFlashcard={handleMakeFlashcard}
               onQuizMeNext={handleQuizMeNext}
+              onCitationClick={handleCitationClick}
               isBusy={isGenerating || isActionBusy}
             />
           ))}
+          {groundedCount > 0 && messages.length > 0 && !isGenerating && (
+            <div className="ai-grounded-badge">
+              <FileText size={11} aria-hidden="true" />
+              <span>Grounded in {groundedCount} course passage{groundedCount !== 1 ? 's' : ''}</span>
+            </div>
+          )}
           
           {isGenerating && (
             <div className="ai-message assistant">
