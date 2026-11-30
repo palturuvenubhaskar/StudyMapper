@@ -25,7 +25,7 @@ Every time you start a new task below, follow this exact sequence:
 
 ### Phase 2 — Source Workspace & Multi-Source Ingestion
 - [x] **Task 5:** Persistent Source Storage & Split-Screen Source ↔ Notes Workspace
-- [ ] **Task 6:** Grounded Document Q&A (Client-Side RAG with Source Citations)
+- [x] **Task 6:** Grounded Document Q&A (Client-Side RAG with Source Citations)
 - [ ] **Task 7:** PPTX Parsing, YouTube Transcript Ingestion & Web Article Import
 - [ ] **Task 8:** Interactive Calendar Grid (Day / Week / Month) & Natural-Language Scheduling
 
@@ -125,17 +125,17 @@ Every time you start a new task below, follow this exact sequence:
 ---
 
 ### Task 6: Grounded Document Q&A (Client-Side RAG with Source Citations)
-- **Status:** `[ ]` Not Started
+- **Status:** `[x]` Complete
 - **Reverse-Engineer URLs:**
   - `https://www.studyfetch.com`
   - `https://www.studyfetch.com/features/sparky`
 - **Target Files:** `src/core/api/aiContextHelper.js`, `src/components/AIAssistant/AIChatPanel.jsx`, `src/data/repository.js`
 - **Checklist:**
-  - [ ] Inspect `https://www.studyfetch.com/features/sparky` to see how Spark.E grounds responses in uploaded coursework and cites source passages.
-  - [ ] Implement a lightweight, offline-capable chunking + BM25/TF-IDF retrieval utility in `src/core/api/aiContextHelper.js` over `subject_sources` and `topic_contents`.
-  - [ ] Add a **Scope Selector** in `AIChatPanel.jsx` (*Current Topic*, *Current Subject Sources*, *All Courses*).
-  - [ ] Instruct the model to emit inline clickable citations (e.g., `[Source: Page 4]`) that jump directly to that page/section in the split-screen Source Viewer.
-  - [ ] Add unit tests for chunking and retrieval ranking, and verify `npm run build`.
+  - [x] Inspect `https://www.studyfetch.com/features/sparky` to see how Spark.E grounds responses in uploaded coursework and cites source passages.
+  - [x] Implement a lightweight, offline-capable chunking + BM25/TF-IDF retrieval utility in `src/core/api/aiContextHelper.js` over `subject_sources` and `topic_contents`.
+  - [x] Add a **Scope Selector** in `AIChatPanel.jsx` (*Current Topic*, *Current Subject Sources*, *All Courses*).
+  - [x] Instruct the model to emit inline clickable citations (e.g., `[Source: Page 4]`) that jump directly to that page/section in the split-screen Source Viewer.
+  - [x] Add unit tests for chunking and retrieval ranking, and verify `npm run build`.
 
 ---
 
