@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   getSubjectById,
@@ -9,7 +9,11 @@ import {
   deleteSubject,
   deleteQuestionBank,
   getSubjectReadinessStats,
+  getSourcesForSubject,
+  saveSubjectSource,
+  deleteSubjectSource,
 } from '../../data/repository';
+import { extractSourceFromFile } from '../../core/ocr/fileParserService';
 import {
   BookOpen,
   Calendar,
@@ -41,6 +45,9 @@ export default function SubjectView() {
   const [titleInput, setTitleInput] = useState('');
   const [expandedUnits, setExpandedUnits] = useState(new Set());
   const [questionBanks, setQuestionBanks] = useState([]);
+  const [sources, setSources] = useState([]);
+  const [isUploadingSource, setIsUploadingSource] = useState(false);
+  const materialInputRef = useRef(null);
   const [readiness, setReadiness] = useState({
     deckCount: 0,
     totalCards: 0,
@@ -49,7 +56,7 @@ export default function SubjectView() {
     examCount: 0,
     mockAvg: null,
   });
-  const [confirmDelete, setConfirmDelete] = useState(null); // 'subject' | bankId | null
+  const [confirmDelete, setConfirmDelete] = useState(null); // 'subject' | bankId | { type: 'source', id } | null
 
   const toast = useToast();
 
@@ -75,14 +82,25 @@ export default function SubjectView() {
     // Expand all by default
     setExpandedUnits(new Set(units.map(u => u.id)));
 
-    const banks = await getQuestionBanksForSubject(subjectId);
-    setQuestionBanks(banks);
+    const [banks, subjectSources, readinessStats] = await Promise.all([
+      getQuestionBanksForSubject(subjectId),
+      getSourcesForSubject(subjectId),
+      getSubjectReadinessStats(
+        topics.map((t) => t.id),
+        [],
+      ),
+    ]);
+    const finalReadiness =
+      banks.length > 0
+        ? await getSubjectReadinessStats(
+            topics.map((t) => t.id),
+            banks.map((b) => b.id),
+          )
+        : readinessStats;
 
-    const readinessStats = await getSubjectReadinessStats(
-      topics.map((t) => t.id),
-      banks.map((b) => b.id),
-    );
-    setReadiness(readinessStats);
+    setQuestionBanks(banks);
+    setSources(subjectSources);
+    setReadiness(finalReadiness);
 
     setLoading(false);
   }, [subjectId, navigate]);
@@ -124,6 +142,35 @@ export default function SubjectView() {
       toast('Question bank deleted', 'success');
     } catch {
       toast('Failed to delete question bank', 'error');
+    }
+    setConfirmDelete(null);
+  };
+
+  const handleAddMaterial = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setIsUploadingSource(true);
+    try {
+      const { pages } = await extractSourceFromFile(file);
+      const saved = await saveSubjectSource(subjectId, { file, pages });
+      setSources((prev) => [saved, ...prev]);
+      toast(`Saved "${file.name}" (${saved.page_count} page${saved.page_count !== 1 ? 's' : ''})`, 'success');
+    } catch (err) {
+      console.error(err);
+      toast(err?.message || 'Could not process material file.', 'error');
+    } finally {
+      setIsUploadingSource(false);
+    }
+  };
+
+  const handleDeleteSource = async (sourceId) => {
+    try {
+      await deleteSubjectSource(sourceId);
+      setSources((prev) => prev.filter((s) => s.id !== sourceId));
+      toast('Source removed', 'success');
+    } catch {
+      toast('Failed to remove source', 'error');
     }
     setConfirmDelete(null);
   };
@@ -188,15 +235,30 @@ export default function SubjectView() {
         <div className="sv-modal-overlay" onClick={() => setConfirmDelete(null)}>
           <div className="sv-modal" onClick={e => e.stopPropagation()}>
             <Trash2 size={28} className="sv-modal-icon" />
-            <h3>{confirmDelete === 'subject' ? 'Delete Subject?' : 'Delete Question Bank?'}</h3>
+            <h3>
+              {confirmDelete === 'subject'
+                ? 'Delete Subject?'
+                : confirmDelete?.type === 'source'
+                  ? 'Remove Source Material?'
+                  : 'Delete Question Bank?'}
+            </h3>
             <p>
               {confirmDelete === 'subject'
                 ? 'This will permanently delete this subject, all its units, topics, notes, and generated content. This action cannot be undone.'
-                : 'This will permanently delete this question bank and all its questions. This action cannot be undone.'}
+                : confirmDelete?.type === 'source'
+                  ? 'This will remove the uploaded source file and its extracted pages from this subject.'
+                  : 'This will permanently delete this question bank and all its questions. This action cannot be undone.'}
             </p>
             <div className="sv-modal-actions">
               <button className="btn btn-secondary" onClick={() => setConfirmDelete(null)}>Cancel</button>
-              <button className="btn btn-danger" onClick={() => confirmDelete === 'subject' ? handleDeleteSubject() : handleDeleteQB(confirmDelete)}>
+              <button
+                className="btn btn-danger"
+                onClick={() => {
+                  if (confirmDelete === 'subject') handleDeleteSubject();
+                  else if (confirmDelete?.type === 'source') handleDeleteSource(confirmDelete.id);
+                  else handleDeleteQB(confirmDelete);
+                }}
+              >
                 Delete
               </button>
             </div>
@@ -479,6 +541,73 @@ export default function SubjectView() {
             </div>
           ))}
         </div>
+      </section>
+
+      <section className="sv-card">
+        <div className="sv-card-head">
+          <span className="sv-icon is-amber"><FileText size={15} /></span>
+          <div className="sv-card-copy">
+            <h2>Course Materials</h2>
+            <p>Uploaded PDFs, slides, and images are stored locally for side-by-side viewing inside topic notes.</p>
+          </div>
+          <input
+            ref={materialInputRef}
+            type="file"
+            accept=".pdf,.docx,.doc,.txt,.md,image/*"
+            hidden
+            onChange={handleAddMaterial}
+          />
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => materialInputRef.current?.click()}
+            disabled={isUploadingSource}
+          >
+            {isUploadingSource ? <Loader size={13} className="spin-icon" /> : <Plus size={13} />}
+            <span>{isUploadingSource ? 'Saving…' : 'Add Material'}</span>
+          </button>
+        </div>
+
+        {sources.length === 0 ? (
+          <div className="sv-empty">
+            <FileText size={28} />
+            <p><strong>No course materials attached yet.</strong> Add a PDF, DOCX, or image to inspect it side-by-side while studying topics.</p>
+          </div>
+        ) : (
+          <div className="sv-qb-grid">
+            {sources.map((src) => (
+              <div
+                key={src.id}
+                className="sv-qb-card"
+                onClick={() => {
+                  if (nextStudyTopic) {
+                    navigate(`/topic/${nextStudyTopic.id}?sourceId=${src.id}`);
+                  } else {
+                    toast('Add a topic unit first to open the split-screen reader.', 'info');
+                  }
+                }}
+              >
+                <span className="sv-qb-icon sv-src-icon"><FileText size={16} /></span>
+                <h4>{src.file_name}</h4>
+                <p className="tabular-nums">
+                  {src.page_count} page{src.page_count !== 1 ? 's' : ''} · Added {new Date(src.created_at).toLocaleDateString()}
+                </p>
+                <button
+                  type="button"
+                  className="sv-qb-delete"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setConfirmDelete({ type: 'source', id: src.id });
+                  }}
+                  title="Remove Source"
+                  aria-label={`Remove source ${src.file_name}`}
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       <section className="sv-card">

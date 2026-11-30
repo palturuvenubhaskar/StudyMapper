@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { extractSyllabusFromText, extractSyllabusFromImage } from '../../core/api/aiService';
-import { extractTextFromFile } from '../../core/ocr/fileParserService';
-import { saveSyllabus } from '../../data/repository';
+import { extractSourceFromFile } from '../../core/ocr/fileParserService';
+import { saveSyllabus, saveSubjectSource } from '../../data/repository';
 import { useToast } from '../../components/ToastProvider/ToastProvider';
 import GeneratingState from '../../components/GeneratingState/GeneratingState';
 import GenerationError from '../../components/GenerationError/GenerationError';
@@ -26,6 +26,7 @@ export default function CreateSubject() {
   // Upload failure + last file, so "Try Again" can re-run the same extraction
   const [uploadError, setUploadError] = useState(null);
   const [lastFile, setLastFile] = useState(null);
+  const [pendingSource, setPendingSource] = useState(null);
 
   // Manual input state
   const [manualSubject, setManualSubject] = useState('');
@@ -65,6 +66,13 @@ export default function CreateSubject() {
         }
 
         setSubjectTitle(result.subject || 'New Subject');
+        const imageText = [
+          result.subject,
+          ...(result.units || []).map((u) => `${u.title}: ${(u.topics || []).map((t) => (typeof t === 'string' ? t : t.title)).join(', ')}`),
+        ]
+          .filter(Boolean)
+          .join('\n');
+        setPendingSource({ file, pages: [{ page: 1, text: imageText }] });
         setUnits(result.units.map((u, i) => ({
           id: uuidv4(),
           title: u.title || `Unit ${i + 1}`,
@@ -73,14 +81,15 @@ export default function CreateSubject() {
         
         setStep('review');
       } else {
-        const text = await extractTextFromFile(file);
-        
+        const { fullText, pages } = await extractSourceFromFile(file);
+        setPendingSource({ file, pages });
+
         setSubjectTitle('New Subject...');
         setUnits([]);
         setStep('review'); // Switch to review for streaming
         
         let currentUnits = [];
-        result = await extractSyllabusFromText(text, (partial) => {
+        result = await extractSyllabusFromText(fullText, (partial) => {
           if (partial.subject && partial.subject !== 'Parsing Subject...') {
             setSubjectTitle(partial.subject);
           }
@@ -240,6 +249,9 @@ export default function CreateSubject() {
 
     try {
       await saveSyllabus(subject, dbUnits, dbTopics);
+      if (pendingSource?.file) {
+        await saveSubjectSource(subjectId, pendingSource);
+      }
       toast('Subject saved!', 'success');
       navigate('/dashboard');
     } catch (err) {
@@ -271,7 +283,7 @@ export default function CreateSubject() {
             <Upload size={40} />
             <h3>Upload Syllabus File</h3>
             <p>PDF, DOCX, or Image of a syllabus/index</p>
-            <input type="file" id="file-upload" accept=".pdf,.docx,.doc,image/*" hidden onChange={handleFileUpload} />
+            <input type="file" id="file-upload" accept=".pdf,.docx,.doc,.txt,.md,image/*" hidden onChange={handleFileUpload} />
           </label>
           <div className="glass-card create-option" onClick={startManualInput}>
             <Type size={40} />

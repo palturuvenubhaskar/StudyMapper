@@ -539,6 +539,14 @@
   background: var(--modality-assess-surface);
 }
 
+.sv-src-icon {
+  background: var(--modality-warm-surface);
+}
+
+[data-theme='dark'] .sv-src-icon {
+  color: var(--modality-warm-ink);
+}
+
 [data-theme='dark'] .sv-qb-icon {
   color: var(--modality-assess-ink);
 }

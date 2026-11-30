@@ -23,11 +23,12 @@ export const deleteSubject = async (id) => {
   const unitIds = await db.units.where('subject_id').equals(id).primaryKeys();
   const topicIds = await db.topics.where('unit_id').anyOf(unitIds).primaryKeys();
 
-  await db.transaction('rw', [db.subjects, db.units, db.topics, db.topic_contents, db.bookmarks, db.notes, db.study_stats], async () => {
+  await db.transaction('rw', [db.subjects, db.units, db.topics, db.topic_contents, db.subject_sources, db.bookmarks, db.notes, db.study_stats], async () => {
     await db.study_stats.where('topic_id').anyOf(topicIds).delete();
     await db.notes.where('topic_id').anyOf(topicIds).delete();
     await db.bookmarks.where('topic_id').anyOf(topicIds).delete();
     await db.topic_contents.where('topic_id').anyOf(topicIds).delete();
+    await db.subject_sources.where('subject_id').equals(id).delete();
     await db.topics.where('unit_id').anyOf(unitIds).delete();
     await db.units.where('subject_id').equals(id).delete();
     await db.subjects.delete(id);
@@ -250,6 +251,38 @@ export const saveSyllabus = async (subject, units, topics) => {
     await db.topics.bulkAdd(topics);
   });
 };
+
+// ========== SUBJECT SOURCES (PDFs, slides, images, transcripts) ==========
+export const saveSubjectSource = async (subjectId, { file, fileName, mimeType, pages = [] }) => {
+  const resolvedName = fileName || file?.name || 'Untitled Source';
+  const resolvedType = mimeType || file?.type || 'application/octet-stream';
+  const cleanPages = Array.isArray(pages)
+    ? pages.map((p, idx) => ({ page: p.page || idx + 1, text: String(p.text || '') }))
+    : [];
+
+  const source = {
+    id: uuidv4(),
+    subject_id: subjectId,
+    file_name: resolvedName,
+    mime_type: resolvedType,
+    size_bytes: file?.size ?? 0,
+    blob: file || null,
+    pages_json: JSON.stringify(cleanPages),
+    page_count: cleanPages.length || 1,
+    created_at: new Date().toISOString(),
+  };
+  await db.subject_sources.add(source);
+  return source;
+};
+
+export const getSourcesForSubject = async (subjectId) => {
+  const list = await db.subject_sources.where('subject_id').equals(subjectId).toArray();
+  return list.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+};
+
+export const getSourceById = (sourceId) => db.subject_sources.get(sourceId);
+
+export const deleteSubjectSource = (sourceId) => db.subject_sources.delete(sourceId);
 
 // ========== PROGRESS ==========
 export const getSubjectsProgress = async (subjectIds) => {

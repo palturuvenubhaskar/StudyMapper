@@ -24,7 +24,7 @@ Every time you start a new task below, follow this exact sequence:
 - [x] **Task 4:** AI Coach "Spark.E" Core Modes — Socratic *Tutor Me* & Teaching Plugins
 
 ### Phase 2 — Source Workspace & Multi-Source Ingestion
-- [ ] **Task 5:** Persistent Source Storage & Split-Screen Source ↔ Notes Workspace
+- [x] **Task 5:** Persistent Source Storage & Split-Screen Source ↔ Notes Workspace
 - [ ] **Task 6:** Grounded Document Q&A (Client-Side RAG with Source Citations)
 - [ ] **Task 7:** PPTX Parsing, YouTube Transcript Ingestion & Web Article Import
 - [ ] **Task 8:** Interactive Calendar Grid (Day / Week / Month) & Natural-Language Scheduling
@@ -109,18 +109,18 @@ Every time you start a new task below, follow this exact sequence:
 ## Phase 2 — Source Workspace & Multi-Source Ingestion
 
 ### Task 5: Persistent Source Storage & Split-Screen Source ↔ Notes Workspace
-- **Status:** `[ ]` Not Started
+- **Status:** `[x]` Complete
 - **Reverse-Engineer URLs:**
   - `https://www.studyfetch.com`
   - `https://www.studyfetch.com/features/notes`
 - **Target Files:** `src/data/db.js`, `src/data/repository.js`, `src/pages/CreateSubject/CreateSubject.jsx`, `src/pages/TopicStudy/TopicStudy.jsx`, `src/pages/SubjectView/SubjectView.jsx`
 - **Checklist:**
-  - [ ] Inspect `https://www.studyfetch.com` split-screen workspace (original PDF/slides on the left, AI notes/chat/tools on the right).
-  - [ ] Add a `subject_sources` Dexie table in `src/data/db.js` storing source metadata, original binary/Blob (PDF/image/audio), and page-indexed extracted text chunks (`[{ page, text }]`).
-  - [ ] Update `CreateSubject.jsx` and `SubjectView.jsx` ("Add Material") so uploaded files are saved rather than discarded after syllabus extraction.
-  - [ ] Build a resizable split-screen layout in `TopicStudy.jsx` using `react-resizable-panels` (`package.json`) with a **Show/Hide Source** toggle, PDF page viewer (`pdfjs-dist`), and synchronized page jumping.
-  - [ ] Fallback gracefully on mobile (`<= 768px`) to a **Notes | Source** segmented tab switch.
-  - [ ] Verify Dexie migration, PDF rendering performance, and `npm run build`.
+  - [x] Inspect `https://www.studyfetch.com` split-screen workspace (original PDF/slides on the left, AI notes/chat/tools on the right).
+  - [x] Add a `subject_sources` Dexie table in `src/data/db.js` storing source metadata, original binary/Blob (PDF/image/audio), and page-indexed extracted text chunks (`[{ page, text }]`).
+  - [x] Update `CreateSubject.jsx` and `SubjectView.jsx` ("Add Material") so uploaded files are saved rather than discarded after syllabus extraction.
+  - [x] Build a resizable split-screen layout in `TopicStudy.jsx` using `react-resizable-panels` (`package.json`) with a **Show/Hide Source** toggle, PDF page viewer (`pdfjs-dist`), and synchronized page jumping.
+  - [x] Fallback gracefully on mobile (`<= 768px`) to a **Notes | Source** segmented tab switch.
+  - [x] Verify Dexie migration, PDF rendering performance, and `npm run build`.
 
 ---
 
