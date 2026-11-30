@@ -1397,6 +1397,58 @@ Return ONLY valid JSON:
   ];
 };
 
+export const buildRoleplayTurnPrompt = ({
+  personaName,
+  personaRole,
+  personaStyle,
+  topicTitle,
+  notesContext = '',
+  history = [],
+  userMessage,
+}) => [
+  {
+    role: 'system',
+    content: `You are ${personaName} (${personaRole}). Style: ${personaStyle}
+You are running an interactive oral rehearsal grounded in the student's topic "${topicTitle}".
+Reference context:
+${notesContext.slice(0, 2800)}
+
+Rules:
+- Stay strictly in character.
+- Respond in 2-4 concise spoken-friendly sentences.
+- Briefly react to what the student just explained (spot any misconception or praise precision), then ask ONE focused follow-up question.`,
+  },
+  ...history.slice(-8).map((msg) => ({
+    role: msg.role === 'user' ? 'user' : 'assistant',
+    content: msg.text,
+  })),
+  { role: 'user', content: userMessage },
+];
+
+export const buildRoleplayDebriefPrompt = ({
+  personaName,
+  topicTitle,
+  notesContext = '',
+  transcriptText,
+}) => [
+  {
+    role: 'system',
+    content: `You are evaluating a student's completed oral viva / roleplay rehearsal with "${personaName}" on "${topicTitle}".
+Return ONLY valid JSON matching:
+{
+  "scorePct": number (0-100),
+  "summary": "2-sentence performance overview",
+  "explainedWell": ["Concept explained clearly 1", "Concept 2"],
+  "gapsToReview": ["Missing nuance or misconception 1", "Gap 2"],
+  "nextReviewPrompt": "Suggested focus for next session"
+}`,
+  },
+  {
+    role: 'user',
+    content: `Reference Topic Context:\n${notesContext.slice(0, 2200)}\n\nConversation Transcript:\n${transcriptText}`,
+  },
+];
+
 export const parseNaturalLanguageScheduleWithAI = async (command, context = {}) => {
   const prompt = [
     {

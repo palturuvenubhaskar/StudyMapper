@@ -28,6 +28,7 @@ export const routeLoaders = {
   liveLecture: () => import('../pages/LiveLecture/LiveLecture'),
   arcade: () => import('../pages/Arcade/Arcade'),
   essayGrader: () => import('../pages/EssayGrader/EssayGrader'),
+  roleplay: () => import('../pages/Roleplay/Roleplay'),
   aiAssistant: () => import('../components/AIAssistant/AIAssistant'),
   login: () => import('../pages/Login/Login'),
   privacyPolicy: () => import('../pages/Legal/PrivacyPolicy'),

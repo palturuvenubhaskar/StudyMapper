@@ -5,7 +5,7 @@ export const db = new Dexie('StudyMapperDB');
 // Only the current schema needs to be declared. The previous 13 version
 // declarations were removed because none had upgrade hooks; Dexie diffs the
 // installed schema against this one and upgrades older databases in place.
-db.version(26).stores({
+db.version(27).stores({
   // Study library
   subjects: 'id, title, created_at',
   units: 'id, subject_id, title, order_index',
@@ -65,6 +65,7 @@ db.version(26).stores({
   weekly_challenges: 'id, [user_id+week_key], user_id, week_key, completed_count',
   arcade_scores: 'id, mode, scope_id, score, created_at',
   essay_drafts: 'id, prompt_id, title, total_score, created_at',
+  roleplay_sessions: 'id, persona_id, topic_id, score_pct, created_at',
 
   // Analytics
   user_analytics: 'id, user_id, topic_id, action_type, duration_seconds, accuracy_score, created_at',
