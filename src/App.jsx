@@ -4,6 +4,8 @@ import { ToastProvider } from './components/ToastProvider/ToastProvider';
 import { ThemeProvider } from './context/ThemeProvider';
 import { PlacementStateProvider } from './context/PlacementStateContext';
 import { AuthProvider } from './context/AuthContext';
+import { AudioRecapProvider } from './components/AudioRecapPlayer/AudioRecapContext';
+import PersistentMiniPlayer from './components/AudioRecapPlayer/PersistentMiniPlayer';
 import Dashboard from './pages/Dashboard/Dashboard';
 import Landing from './pages/Landing/Landing';
 import { InlineLoading } from './components/Loading/InlineLoading';
@@ -269,6 +271,7 @@ function AppContent() {
             <AIAssistant currentActivity={currentActivity} currentTopic={currentTopic} />
           </Suspense>
         )}
+        <PersistentMiniPlayer />
 
         <CommandPalette isOpen={isSearchOpen} onClose={setIsSearchOpen} />
 
@@ -298,7 +301,9 @@ export default function App() {
         <ToastProvider>
           <BrowserRouter>
             <PlacementStateProvider>
-              <AppContent />
+              <AudioRecapProvider>
+                <AppContent />
+              </AudioRecapProvider>
             </PlacementStateProvider>
           </BrowserRouter>
         </ToastProvider>

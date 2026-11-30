@@ -958,3 +958,39 @@ export const offlineQueue = {
 // NOTE: no `ai_roadmaps` table exists in the Dexie schema, so these helpers
 // could never work (they threw on every call) and nothing imports them.
 
+// ========== AUDIO RECAPS ==========
+export const saveAudioRecap = async (topicId, format = 'podcast', title, chapters = [], segments = []) => {
+  if (!topicId) return null;
+  const existing = await db.audio_recaps
+    .where({ topic_id: topicId })
+    .filter((item) => item.format === format)
+    .first();
+
+  const record = {
+    id: existing?.id || uuidv4(),
+    topic_id: topicId,
+    format,
+    title: title || 'Audio Recap',
+    chapters_json: JSON.stringify(chapters),
+    segments_json: JSON.stringify(segments),
+    created_at: new Date().toISOString(),
+  };
+
+  await db.audio_recaps.put(record);
+  return {
+    ...record,
+    chapters,
+    segments,
+  };
+};
+
+export const getAudioRecapsForTopic = async (topicId) => {
+  if (!topicId) return [];
+  const rows = await db.audio_recaps.where({ topic_id: topicId }).toArray();
+  return rows.map((row) => ({
+    ...row,
+    chapters: (() => { try { return JSON.parse(row.chapters_json || '[]'); } catch { return []; } })(),
+    segments: (() => { try { return JSON.parse(row.segments_json || '[]'); } catch { return []; } })(),
+  }));
+};
+
