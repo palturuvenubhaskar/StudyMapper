@@ -17,6 +17,7 @@ export const XP_RULES = {
   generateNotes: 50,
   codingProblem: 100,
   dailyQuest: 100,
+  arcadeWin: 35,
   // Combo: multiple sessions in one day (diminishing).
   comboSessionBonus: [0, 0, 15, 10, 8, 5], // index = session # today (0-indexed, first two are 0)
   // Daily quest completion bonus.
