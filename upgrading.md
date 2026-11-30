@@ -19,7 +19,7 @@ Every time you start a new task below, follow this exact sequence:
 
 ### Phase 1 — Quick Wins & Core UX Upgrades
 - [x] **Task 1:** Full 4-Button SM-2 Grading & Unified Spaced Learning Hub (`/flashcards`)
-- [ ] **Task 2:** Course-Level Tool Hub & Sub-Navigation in `SubjectView`
+- [x] **Task 2:** Course-Level Tool Hub & Sub-Navigation in `SubjectView`
 - [ ] **Task 3:** Notes Depth, Audience Level Controls & Contextual Selection Popover ("Turn Into…")
 - [ ] **Task 4:** AI Coach "Spark.E" Core Modes — Socratic *Tutor Me* & Teaching Plugins
 
@@ -59,18 +59,18 @@ Every time you start a new task below, follow this exact sequence:
 ---
 
 ### Task 2: Course-Level Tool Hub & Sub-Navigation in `SubjectView`
-- **Status:** `[ ]` Not Started
+- **Status:** `[x]` Complete
 - **Reverse-Engineer URLs:**
   - `https://www.studyfetch.com`
   - `https://www.studyfetch.com/features/notes`
   - `https://www.studyfetch.com/features/study-plan`
 - **Target Files:** `src/pages/SubjectView/SubjectView.jsx`, `src/pages/SubjectView/SubjectView.css`, `src/pages/SubjectView/SubjectViewNew.css`
 - **Checklist:**
-  - [ ] Inspect `https://www.studyfetch.com` course workspace sub-navigation (*Notes, Chat, Tutor Me, Record Lecture, Flashcards, Quiz, Practice Test, Arcade, Audio/Video, Study Plan*).
-  - [ ] Add a modality-coded **Course Tool Hub** bar at the top of `SubjectView.jsx` so every subject has 1-click entry points to Subject Notes, Subject Flashcards, Subject Mock Exam / Question Bank, Live Lecture Capture, Audio Recap, Arcade, and AI Coach scoped to that subject.
-  - [ ] Surface subject-level readiness stats (topics studied, due flashcards across units, mock exam average) cleanly above the unit accordion.
-  - [ ] Ensure responsive wrapping on `375px` mobile and full Light/Dark parity.
-  - [ ] Verify navigation flows and `npm run build`.
+  - [x] Inspect `https://www.studyfetch.com` course workspace sub-navigation (*Notes, Chat, Tutor Me, Record Lecture, Flashcards, Quiz, Practice Test, Arcade, Audio/Video, Study Plan*).
+  - [x] Add a modality-coded **Course Tool Hub** bar at the top of `SubjectView.jsx` so every subject has 1-click entry points to Subject Notes, Subject Flashcards, Subject Mock Exam / Question Bank, Live Lecture Capture, Audio Recap, Arcade, and AI Coach scoped to that subject.
+  - [x] Surface subject-level readiness stats (topics studied, due flashcards across units, mock exam average) cleanly above the unit accordion.
+  - [x] Ensure responsive wrapping on `375px` mobile and full Light/Dark parity.
+  - [x] Verify navigation flows and `npm run build`.
 
 ---
 

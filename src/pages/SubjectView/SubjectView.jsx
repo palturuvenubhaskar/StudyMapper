@@ -1,7 +1,32 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { getSubjectById, getUnitsForSubject, getTopicsForUnits, updateSubject, getQuestionBanksForSubject, deleteSubject, deleteQuestionBank } from '../../data/repository';
-import { BookOpen, ChevronRight, Check, FileText, Plus, Trash2, Loader } from 'lucide-react';
+import {
+  getSubjectById,
+  getUnitsForSubject,
+  getTopicsForUnits,
+  updateSubject,
+  getQuestionBanksForSubject,
+  deleteSubject,
+  deleteQuestionBank,
+  getSubjectReadinessStats,
+} from '../../data/repository';
+import {
+  BookOpen,
+  Calendar,
+  Check,
+  ChevronRight,
+  FileText,
+  Gamepad2,
+  Headphones,
+  Layers,
+  Loader,
+  Mic,
+  Plus,
+  Sparkles,
+  Timer,
+  Trash2,
+} from 'lucide-react';
+import { openAICoach } from '../../components/AIAssistant/coachBridge';
 import { useToast } from '../../components/ToastProvider/ToastProvider';
 import './SubjectView.css';
 import './SubjectViewNew.css';
@@ -16,6 +41,14 @@ export default function SubjectView() {
   const [titleInput, setTitleInput] = useState('');
   const [expandedUnits, setExpandedUnits] = useState(new Set());
   const [questionBanks, setQuestionBanks] = useState([]);
+  const [readiness, setReadiness] = useState({
+    deckCount: 0,
+    totalCards: 0,
+    dueCards: 0,
+    masteredCards: 0,
+    examCount: 0,
+    mockAvg: null,
+  });
   const [confirmDelete, setConfirmDelete] = useState(null); // 'subject' | bankId | null
 
   const toast = useToast();
@@ -44,6 +77,12 @@ export default function SubjectView() {
 
     const banks = await getQuestionBanksForSubject(subjectId);
     setQuestionBanks(banks);
+
+    const readinessStats = await getSubjectReadinessStats(
+      topics.map((t) => t.id),
+      banks.map((b) => b.id),
+    );
+    setReadiness(readinessStats);
 
     setLoading(false);
   }, [subjectId, navigate]);
@@ -98,8 +137,48 @@ export default function SubjectView() {
     );
   }
 
-  const totalTopics = unitsWithTopics.reduce((s, u) => s + u.topics.length, 0);
-  const studiedTopics = unitsWithTopics.reduce((s, u) => s + u.topics.filter(t => t.has_content === 1).length, 0);
+  const allTopics = unitsWithTopics.flatMap((u) => u.topics);
+  const totalTopics = allTopics.length;
+  const studiedTopics = allTopics.filter((t) => t.has_content === 1).length;
+  const coveragePct = totalTopics > 0 ? Math.round((studiedTopics / totalTopics) * 100) : 0;
+  const nextStudyTopic = allTopics.find((t) => t.has_content !== 1) || allTopics[0] || null;
+  const cardMasteryPct =
+    readiness.totalCards > 0
+      ? Math.round((readiness.masteredCards / readiness.totalCards) * 100)
+      : 0;
+
+  const handleOpenSubjectNotes = () => {
+    if (nextStudyTopic) {
+      navigate(`/topic/${nextStudyTopic.id}`);
+      return;
+    }
+    document.getElementById('sv-units-section')?.scrollIntoView({ behavior: 'smooth' });
+    toast('Add topics to generate subject notes.', 'info');
+  };
+
+  const handleOpenMockExam = () => {
+    if (questionBanks.length > 0) {
+      navigate(`/mock-exam/setup/${questionBanks[0].id}`);
+    } else {
+      navigate(`/subject/${subjectId}/qb/create`);
+    }
+  };
+
+  const handleOpenQuestionBank = () => {
+    if (questionBanks.length > 0) {
+      navigate(`/qb/${questionBanks[0].id}`);
+    } else {
+      navigate(`/subject/${subjectId}/qb/create`);
+    }
+  };
+
+  const handleOpenSubjectCoach = () => {
+    openAICoach(`Help me study "${subject.title}". Quiz me or summarize the most important concepts.`);
+  };
+
+  const handleUpcomingTool = (toolName) => {
+    toast(`${toolName} is scheduled in Phase 3 of upgrading.md.`, 'info');
+  };
 
   return (
     <div className="sv-page">
@@ -140,7 +219,7 @@ export default function SubjectView() {
             </div>
           ) : (
             <>
-              <span className="sv-eyebrow">Subject</span>
+              <span className="sv-eyebrow">Subject Workspace</span>
               <h1 className="sv-title" onClick={() => setEditingTitle(true)}>
                 {subject.title}
                 <span className="sv-title-accent"> </span>
@@ -174,7 +253,190 @@ export default function SubjectView() {
         </div>
       </header>
 
-      <section className="sv-card">
+      {/* Modality-Coded Course Tool Hub */}
+      <nav className="sv-tool-hub" aria-label="Course study tools">
+        <button
+          type="button"
+          className="sv-tool-pill"
+          data-modality="notes"
+          onClick={handleOpenSubjectNotes}
+        >
+          <span className="sv-tool-icon" aria-hidden="true"><BookOpen size={15} /></span>
+          <span className="sv-tool-text">
+            <strong>{nextStudyTopic?.has_content === 1 ? 'Notes' : 'Continue Notes'}</strong>
+            <small>{nextStudyTopic ? nextStudyTopic.title : 'Browse syllabus'}</small>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className="sv-tool-pill"
+          data-modality="warm"
+          onClick={() => navigate(`/flashcards?subject=${subjectId}`)}
+        >
+          <span className="sv-tool-icon" aria-hidden="true"><Layers size={15} /></span>
+          <span className="sv-tool-text">
+            <strong>Flashcards</strong>
+            <small className="tabular-nums">
+              {readiness.dueCards > 0
+                ? `${readiness.dueCards} due today`
+                : readiness.deckCount > 0
+                  ? `${readiness.totalCards} cards`
+                  : 'Open spaced hub'}
+            </small>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className="sv-tool-pill"
+          data-modality="assess"
+          onClick={handleOpenQuestionBank}
+        >
+          <span className="sv-tool-icon" aria-hidden="true"><FileText size={15} /></span>
+          <span className="sv-tool-text">
+            <strong>Question Bank</strong>
+            <small className="tabular-nums">
+              {questionBanks.length > 0
+                ? `${questionBanks.length} bank${questionBanks.length !== 1 ? 's' : ''}`
+                : 'Upload paper'}
+            </small>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className="sv-tool-pill"
+          data-modality="assess"
+          onClick={handleOpenMockExam}
+        >
+          <span className="sv-tool-icon" aria-hidden="true"><Timer size={15} /></span>
+          <span className="sv-tool-text">
+            <strong>Mock Exam</strong>
+            <small>
+              {questionBanks.length > 0 ? 'Timed test setup' : 'Create bank first'}
+            </small>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className="sv-tool-pill"
+          data-modality="tutor"
+          onClick={() => navigate('/planner')}
+        >
+          <span className="sv-tool-icon" aria-hidden="true"><Calendar size={15} /></span>
+          <span className="sv-tool-text">
+            <strong>Study Plan</strong>
+            <small>Schedule sessions</small>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className="sv-tool-pill"
+          data-modality="tutor"
+          onClick={handleOpenSubjectCoach}
+        >
+          <span className="sv-tool-icon" aria-hidden="true"><Sparkles size={15} /></span>
+          <span className="sv-tool-text">
+            <strong>AI Coach</strong>
+            <small>Scoped to subject</small>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className="sv-tool-pill is-upcoming"
+          data-modality="notes"
+          aria-disabled="true"
+          onClick={() => handleUpcomingTool('Live Lecture Capture')}
+        >
+          <span className="sv-tool-icon" aria-hidden="true"><Mic size={15} /></span>
+          <span className="sv-tool-text">
+            <strong>Live Capture</strong>
+            <small>Soon</small>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className="sv-tool-pill is-upcoming"
+          data-modality="tutor"
+          aria-disabled="true"
+          onClick={() => handleUpcomingTool('Audio Recap')}
+        >
+          <span className="sv-tool-icon" aria-hidden="true"><Headphones size={15} /></span>
+          <span className="sv-tool-text">
+            <strong>Audio Recap</strong>
+            <small>Soon</small>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className="sv-tool-pill is-upcoming"
+          data-modality="practice"
+          aria-disabled="true"
+          onClick={() => handleUpcomingTool('Study Arcade')}
+        >
+          <span className="sv-tool-icon" aria-hidden="true"><Gamepad2 size={15} /></span>
+          <span className="sv-tool-text">
+            <strong>Arcade</strong>
+            <small>Soon</small>
+          </span>
+        </button>
+      </nav>
+
+      {/* Subject-Level Readiness Stats Strip */}
+      <section className="sv-readiness" aria-label="Subject readiness">
+        <div className="sv-readiness-card">
+          <div className="sv-readiness-head">
+            <span>Topics Studied</span>
+            <strong className="tabular-nums">{coveragePct}%</strong>
+          </div>
+          <div className="sv-readiness-value tabular-nums">
+            {studiedTopics} / {totalTopics}
+          </div>
+          <div className="sv-readiness-bar" aria-hidden="true">
+            <div className="sv-readiness-fill is-notes" style={{ width: `${coveragePct}%` }} />
+          </div>
+        </div>
+
+        <div className="sv-readiness-card">
+          <div className="sv-readiness-head">
+            <span>Due Flashcards</span>
+            <strong className="tabular-nums">
+              {readiness.deckCount} deck{readiness.deckCount !== 1 ? 's' : ''}
+            </strong>
+          </div>
+          <div className="sv-readiness-value tabular-nums">{readiness.dueCards}</div>
+          <div className="sv-readiness-sub tabular-nums">
+            {readiness.totalCards > 0
+              ? `${cardMasteryPct}% mastered (${readiness.masteredCards}/${readiness.totalCards})`
+              : 'No cards generated yet'}
+          </div>
+        </div>
+
+        <div className="sv-readiness-card">
+          <div className="sv-readiness-head">
+            <span>Mock Exam Avg</span>
+            <strong className="tabular-nums">
+              {questionBanks.length} bank{questionBanks.length !== 1 ? 's' : ''}
+            </strong>
+          </div>
+          <div className="sv-readiness-value tabular-nums">
+            {readiness.mockAvg !== null ? `${readiness.mockAvg}%` : '--'}
+          </div>
+          <div className="sv-readiness-sub tabular-nums">
+            {readiness.examCount > 0
+              ? `${readiness.examCount} exam${readiness.examCount !== 1 ? 's' : ''} completed`
+              : 'No mock exams taken yet'}
+          </div>
+        </div>
+      </section>
+
+      <section id="sv-units-section" className="sv-card">
         <div className="sv-card-head">
           <span className="sv-icon"><BookOpen size={15} /></span>
           <div className="sv-card-copy">

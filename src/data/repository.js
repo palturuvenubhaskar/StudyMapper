@@ -784,6 +784,52 @@ export const getSpacedLearningHubData = async () => {
   };
 };
 
+/**
+ * Compute subject-level readiness stats across all topics (flashcards due/mastered)
+ * and question banks (mock exam average & attempts).
+ */
+export const getSubjectReadinessStats = async (topicIds = [], bankIds = []) => {
+  const today = new Date().toISOString().split('T')[0];
+
+  const decks =
+    topicIds.length > 0
+      ? await db.flashcard_decks.where('topic_id').anyOf(topicIds).toArray()
+      : [];
+
+  const deckIds = decks.map((d) => d.id);
+  const cards =
+    deckIds.length > 0
+      ? await db.flashcards.where('deck_id').anyOf(deckIds).toArray()
+      : [];
+
+  let dueCards = 0;
+  let masteredCards = 0;
+  for (const c of cards) {
+    if (!c.next_review_date || c.next_review_date <= today) dueCards += 1;
+    if ((c.interval || 0) >= 21) masteredCards += 1;
+  }
+
+  const exams =
+    bankIds.length > 0
+      ? await db.mock_exams.where('bank_id').anyOf(bankIds).toArray()
+      : [];
+
+  const scoredExams = exams.filter((e) => typeof e.score === 'number');
+  const mockAvg =
+    scoredExams.length > 0
+      ? Math.round(scoredExams.reduce((sum, e) => sum + e.score, 0) / scoredExams.length)
+      : null;
+
+  return {
+    deckCount: decks.length,
+    totalCards: cards.length,
+    dueCards,
+    masteredCards,
+    examCount: exams.length,
+    mockAvg,
+  };
+};
+
 // ========== OFFLINE QUEUE ==========
 export const offlineQueue = {
   queue: [],
