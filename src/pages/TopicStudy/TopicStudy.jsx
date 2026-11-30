@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { Group, Panel, Separator } from 'react-resizable-panels';
 import { db } from '../../data/db';
 import {
   getLatestTopicContent,
@@ -16,6 +17,7 @@ import {
   getFlashcardDeckForTopic,
   createFlashcardDeck,
   saveFlashcards,
+  getSourcesForSubject,
 } from '../../data/repository';
 import {
   callOpenRouter,
@@ -27,11 +29,14 @@ import {
   generateQuickQuizPrompt,
   generateConceptWebPrompt,
 } from '../../core/api/aiService';
+import { findBestMatchingPage } from '../../core/ocr/fileParserService';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+import SourceViewer from '../../components/SourceViewer/SourceViewer';
 import { openAICoach } from '../../components/AIAssistant/coachBridge';
 import { useToast } from '../../components/ToastProvider/ToastProvider';
 import GeneratingState from '../../components/GeneratingState/GeneratingState';
 import GenerationError from '../../components/GenerationError/GenerationError';
-import { ArrowLeft, RefreshCw, Bookmark, BookmarkCheck, StickyNote, Plus, Trash2, Save, ChevronDown, ChevronRight, Loader, Layers, Copy, Star, Volume2, Mic, CheckSquare, GitBranch, Pause, Square, Play, X, Clock, BookOpen, Sparkles, Wand2, Lightbulb, MessageSquare } from 'lucide-react';
+import { ArrowLeft, RefreshCw, Bookmark, BookmarkCheck, StickyNote, Plus, Trash2, Save, ChevronDown, ChevronRight, Loader, Layers, Copy, Star, Volume2, Mic, CheckSquare, GitBranch, Pause, Square, Play, X, Clock, BookOpen, Sparkles, Wand2, Lightbulb, MessageSquare, FileText, PanelLeft } from 'lucide-react';
 import MarkdownRenderer from '../../components/MarkdownRenderer/MarkdownRenderer';
 import MermaidRenderer from '../../components/MarkdownRenderer/MermaidRenderer';
 import YouTubeLinker from '../../components/YouTubeLinker/YouTubeLinker';
@@ -163,8 +168,10 @@ const tryParsePartialJson = (raw) => {
 
 export default function TopicStudy() {
   const { topicId } = useParams();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const toast = useToast();
+  const isDesktop = useMediaQuery('(min-width: 769px)');
 
   const [topic, setTopic] = useState(null);
   const [subject, setSubject] = useState(null);
@@ -226,6 +233,13 @@ export default function TopicStudy() {
   const [turnIntoScope, setTurnIntoScope] = useState('full');
   const [isGeneratingFlashcards, setIsGeneratingFlashcards] = useState(false);
   const [selectionPopover, setSelectionPopover] = useState(null);
+
+  // Split-Screen Persistent Source Viewer state
+  const [sources, setSources] = useState([]);
+  const [selectedSourceId, setSelectedSourceId] = useState(null);
+  const [sourcePage, setSourcePage] = useState(1);
+  const [showSource, setShowSource] = useState(false);
+  const [mobileSplitTab, setMobileSplitTab] = useState('notes'); // 'notes' | 'source'
 
   const turnIntoRef = useRef(null);
   const popoverRef = useRef(null);
@@ -358,6 +372,10 @@ export default function TopicStudy() {
     setShowTurnInto(false);
     setTurnIntoScope('full');
     setSelectionPopover(null);
+    setSources([]);
+    setSelectedSourceId(null);
+    setSourcePage(1);
+    setMobileSplitTab('notes');
     previousContentRef.current = { content: null, parsed: null };
 
     try {
@@ -372,6 +390,34 @@ export default function TopicStudy() {
         const sub = await db.subjects.get(unit.subject_id);
         if (isStale()) return;
         setSubject(sub);
+        if (sub?.id) {
+          const subjectSources = await getSourcesForSubject(sub.id);
+          if (isStale()) return;
+          setSources(subjectSources);
+
+          const requestedSourceId = searchParams.get('sourceId');
+          const requestedPage = parseInt(searchParams.get('page') || '', 10);
+          const chosenSource =
+            subjectSources.find((s) => s.id === requestedSourceId) || subjectSources[0] || null;
+
+          if (chosenSource) {
+            setSelectedSourceId(chosenSource.id);
+            let initialPage = Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+            if (!Number.isFinite(requestedPage) && chosenSource.pages_json) {
+              try {
+                const parsedPages = JSON.parse(chosenSource.pages_json);
+                initialPage = findBestMatchingPage(parsedPages, topicData.title);
+              } catch {
+                initialPage = 1;
+              }
+            }
+            setSourcePage(initialPage);
+          }
+          if (requestedSourceId || Number.isFinite(requestedPage)) {
+            setShowSource(true);
+            setMobileSplitTab('source');
+          }
+        }
       }
 
       if (topicData.prerequisite_topic_ids && topicData.prerequisite_topic_ids.length > 0) {
@@ -1077,17 +1123,64 @@ export default function TopicStudy() {
           <div className="ts-empty-actions">
             <button className="btn btn-primary btn-lg" onClick={() => handleGenerate(false)}>Generate notes</button>
             <button className="btn btn-secondary btn-lg" onClick={() => navigate(`/topic/${topicId}/flashcards`)}><Layers size={18} /> Flashcards</button>
+            {subject?.id && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-lg"
+                onClick={() => {
+                  setShowSource((v) => !v);
+                  setMobileSplitTab('source');
+                }}
+              >
+                <FileText size={18} /> {showSource ? 'Hide Source' : `Source (${sources.length})`}
+              </button>
+            )}
           </div>
         </div>
+
+        {showSource && subject?.id && (
+          <div className="ts-empty-source-wrap">
+            <SourceViewer
+              subjectId={subject.id}
+              sources={sources}
+              selectedSourceId={selectedSourceId}
+              onSelectSource={setSelectedSourceId}
+              activePage={sourcePage}
+              onPageChange={setSourcePage}
+              topicTitle={topic?.title || ''}
+              onSourceUploaded={(saved) => setSources((prev) => [saved, ...prev])}
+              onClose={() => setShowSource(false)}
+            />
+          </div>
+        )}
       </div>
     );
   }
 
-  return (
-    <div className="topic-study ts-page">
-      <div className="reading-progress-bar" style={{ width: `${readingProgress}%` }} aria-hidden="true"></div>
+  const handleToggleSource = () => {
+    setShowSource((prev) => {
+      const next = !prev;
+      if (next && !isDesktop) setMobileSplitTab('source');
+      return next;
+    });
+  };
 
-      <div className="ts-main">
+  const sourceViewerElement = subject?.id ? (
+    <SourceViewer
+      subjectId={subject.id}
+      sources={sources}
+      selectedSourceId={selectedSourceId}
+      onSelectSource={setSelectedSourceId}
+      activePage={sourcePage}
+      onPageChange={setSourcePage}
+      topicTitle={topic?.title || ''}
+      onSourceUploaded={(saved) => setSources((prev) => [saved, ...prev])}
+      onClose={() => setShowSource(false)}
+    />
+  ) : null;
+
+  const notesMainContent = (
+    <div className="ts-main">
         <header className="ts-hero">
           <div className="ts-hero-top">
             <div className="ts-crumbs">
@@ -1232,6 +1325,17 @@ export default function TopicStudy() {
                     aria-label="Copy notes"
                   >
                     <Copy size={15} aria-hidden="true" />
+                  </button>
+
+                  <button
+                    type="button"
+                    className={`ts-tool ${showSource ? 'is-on' : ''}`}
+                    onClick={handleToggleSource}
+                    aria-pressed={showSource}
+                  >
+                    <PanelLeft size={14} aria-hidden="true" />
+                    <span>{showSource ? 'Hide Source' : 'Show Source'}</span>
+                    {sources.length > 0 && <span className="ts-tool-count">{sources.length}</span>}
                   </button>
 
                   {displayData && (
@@ -1675,48 +1779,93 @@ export default function TopicStudy() {
         {displayData?.video_queries && displayData.video_queries.length > 0 && (
           <YouTubeLinker queries={displayData.video_queries} />
         )}
-      </div>
+    </div>
+  );
 
-      <aside className="ts-rail" aria-label="Reading outline">
-        <div className="ts-rail-card">
-          <div className="ts-rail-head">
-            <span>Reading progress</span>
-            <strong className="ts-rail-value">{progressPercent}%</strong>
+  return (
+    <div className={`topic-study ts-page ${showSource && isDesktop ? 'is-split-desktop' : ''}`}>
+      <div className="reading-progress-bar" style={{ width: `${readingProgress}%` }} aria-hidden="true"></div>
+
+      {showSource && isDesktop && sourceViewerElement ? (
+        <Group orientation="horizontal" className="ts-split-group">
+          <Panel id="ts-source-panel" defaultSize="42%" minSize="26%" maxSize="65%" className="ts-split-panel">
+            {sourceViewerElement}
+          </Panel>
+          <Separator className="ts-split-separator" aria-label="Resize source and notes panes" />
+          <Panel id="ts-notes-panel" minSize="35%" className="ts-split-panel ts-split-notes-panel">
+            {notesMainContent}
+          </Panel>
+        </Group>
+      ) : showSource && !isDesktop && sourceViewerElement ? (
+        <div className="ts-mobile-split-wrap">
+          <div className="ts-mobile-split-tabs" role="tablist" aria-label="Notes or Source view">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mobileSplitTab === 'notes'}
+              className={`ts-mobile-tab ${mobileSplitTab === 'notes' ? 'is-active' : ''}`}
+              onClick={() => setMobileSplitTab('notes')}
+            >
+              Notes
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mobileSplitTab === 'source'}
+              className={`ts-mobile-tab ${mobileSplitTab === 'source' ? 'is-active' : ''}`}
+              onClick={() => setMobileSplitTab('source')}
+            >
+              Source ({sources.length})
+            </button>
           </div>
-          <div
-            className="ts-progress-track"
-            role="progressbar"
-            aria-label="Reading progress"
-            aria-valuenow={progressPercent}
-            aria-valuemin={0}
-            aria-valuemax={100}
-          >
-            <span className="ts-progress-fill" style={{ width: `${progressPercent}%` }} />
-          </div>
-          <p className="ts-rail-note">{readMinutes} min · {visibleSections.length} sections</p>
+          {mobileSplitTab === 'source' ? sourceViewerElement : notesMainContent}
         </div>
+      ) : (
+        <>
+          {notesMainContent}
 
-        {visibleSections.length > 0 && (
-          <nav className="ts-toc">
-            <p className="ts-toc-title">On this page</p>
-            <ul>
-              {visibleSections.map(([key, title], index) => (
-                <li key={key}>
-                  <button
-                    type="button"
-                    className={`ts-toc-link ${activeSection === key ? 'is-active' : ''}`}
-                    onClick={() => jumpToSection(key)}
-                    aria-current={activeSection === key ? 'true' : undefined}
-                  >
-                    <span className="ts-toc-num">{String(index + 1).padStart(2, '0')}</span>
-                    <span className="ts-toc-text">{title}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        )}
-      </aside>
+          <aside className="ts-rail" aria-label="Reading outline">
+            <div className="ts-rail-card">
+              <div className="ts-rail-head">
+                <span>Reading progress</span>
+                <strong className="ts-rail-value">{progressPercent}%</strong>
+              </div>
+              <div
+                className="ts-progress-track"
+                role="progressbar"
+                aria-label="Reading progress"
+                aria-valuenow={progressPercent}
+                aria-valuemin={0}
+                aria-valuemax={100}
+              >
+                <span className="ts-progress-fill" style={{ width: `${progressPercent}%` }} />
+              </div>
+              <p className="ts-rail-note">{readMinutes} min · {visibleSections.length} sections</p>
+            </div>
+
+            {visibleSections.length > 0 && (
+              <nav className="ts-toc">
+                <p className="ts-toc-title">On this page</p>
+                <ul>
+                  {visibleSections.map(([key, title], index) => (
+                    <li key={key}>
+                      <button
+                        type="button"
+                        className={`ts-toc-link ${activeSection === key ? 'is-active' : ''}`}
+                        onClick={() => jumpToSection(key)}
+                        aria-current={activeSection === key ? 'true' : undefined}
+                      >
+                        <span className="ts-toc-num">{String(index + 1).padStart(2, '0')}</span>
+                        <span className="ts-toc-text">{title}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            )}
+          </aside>
+        </>
+      )}
     </div>
   );
 }

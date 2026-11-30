@@ -1,12 +1,20 @@
-export const extractTextFromFile = async (file) => {
-  const type = file.type;
+/**
+ * Extract page-indexed text chunks ({ fullText, pages: [{ page, text }] })
+ * from PDFs, images, or DOCX files so uploaded materials can be stored and
+ * cited by page number.
+ */
+export const extractSourceFromFile = async (file) => {
+  const type = file.type || '';
+  const name = (file.name || '').toLowerCase();
 
   if (type.startsWith('image/')) {
-    // 1. Image OCR (loaded on demand)
     const { extractTextFromImage } = await import('./ocrService');
-    return await extractTextFromImage(file);
-  } else if (type === 'application/pdf') {
-    // 2. PDF Parsing (loaded on demand)
+    const text = await extractTextFromImage(file);
+    return {
+      fullText: text,
+      pages: [{ page: 1, text: text || '' }],
+    };
+  } else if (type === 'application/pdf' || name.endsWith('.pdf')) {
     const [pdfjsLib, { default: pdfWorker }] = await Promise.all([
       import('pdfjs-dist'),
       import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
@@ -14,53 +22,50 @@ export const extractTextFromFile = async (file) => {
     pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
     const arrayBuffer = await file.arrayBuffer();
     const pdf = await pdfjsLib.getDocument(arrayBuffer).promise;
+    const pages = [];
     let fullText = '';
-    
+
     for (let i = 1; i <= pdf.numPages; i++) {
       const page = await pdf.getPage(i);
       const textContent = await page.getTextContent();
-      
-      if (textContent.items.length === 0) continue;
-      
-      // Step 1: Collect text items with their actual positions and dimensions
+
+      if (textContent.items.length === 0) {
+        pages.push({ page: i, text: '' });
+        fullText += '\n\n';
+        continue;
+      }
+
       const items = textContent.items
-        .filter(item => item.str && item.str.length > 0)
-        .map(item => ({
+        .filter((item) => item.str && item.str.length > 0)
+        .map((item) => ({
           str: item.str,
           x: item.transform[4],
           y: item.transform[5],
           width: item.width || 0,
-          // item.height is the real text height in user-space units;
-          // transform[3] (scaleY) * font-size is a secondary fallback;
-          // hard fallback to 12 if everything is zero/missing
           height: item.height || Math.abs(item.transform[3]) || 12,
           hasEOL: item.hasEOL,
         }));
-      
+
       if (items.length === 0) {
+        pages.push({ page: i, text: '' });
         fullText += '\n\n';
         continue;
       }
-      
-      // Step 2: Sort all items into reading order
-      // PDF Y-axis points UP, so higher Y = higher on the page → sort Y descending
-      // Within the same visual line, sort X ascending (left to right)
-      const lineThreshold = items.reduce((s, it) => s + it.height, 0) / items.length * 0.4;
-      
+
+      const lineThreshold =
+        (items.reduce((s, it) => s + it.height, 0) / items.length) * 0.4;
+
       items.sort((a, b) => {
-        const yDiff = b.y - a.y; // descending (top of page first)
+        const yDiff = b.y - a.y;
         if (Math.abs(yDiff) > lineThreshold) return yDiff;
-        return a.x - b.x; // ascending (left first)
+        return a.x - b.x;
       });
-      
-      // Step 3: Group items into visual lines by Y proximity
+
       const lines = [];
       let currentLine = [items[0]];
-      
       for (let j = 1; j < items.length; j++) {
         const refY = currentLine[0].y;
         const curY = items[j].y;
-        
         if (Math.abs(curY - refY) <= lineThreshold) {
           currentLine.push(items[j]);
         } else {
@@ -69,58 +74,100 @@ export const extractTextFromFile = async (file) => {
         }
       }
       lines.push(currentLine);
-      
-      // Step 4: Build clean text — sort each line by X, detect gaps for spacing
+
       const avgLineHeight = items.reduce((s, it) => s + it.height, 0) / items.length;
       let pageText = '';
       let prevLineY = null;
-      
+
       for (const line of lines) {
         line.sort((a, b) => a.x - b.x);
-        
         const lineY = line[0].y;
-        
-        // Detect line breaks vs paragraph breaks using actual line heights
+
         if (prevLineY !== null) {
-          const gap = prevLineY - lineY; // positive because Y decreases going down
-          if (gap > avgLineHeight * 1.8) {
-            pageText += '\n\n'; // paragraph / section break
-          } else {
-            pageText += '\n';   // normal line break
-          }
+          const gap = prevLineY - lineY;
+          pageText += gap > avgLineHeight * 1.8 ? '\n\n' : '\n';
         }
-        
-        // Join items within the line, inserting spaces for horizontal gaps
+
         let lineText = '';
         for (let k = 0; k < line.length; k++) {
           if (k > 0 && line[k - 1].width > 0) {
             const prevEnd = line[k - 1].x + line[k - 1].width;
             const gap = line[k].x - prevEnd;
-            // If gap is larger than ~1/3 of a character width, insert a space
             if (gap > avgLineHeight * 0.2 && !lineText.endsWith(' ')) {
               lineText += ' ';
             }
           }
           lineText += line[k].str;
         }
-        
+
         pageText += lineText;
         prevLineY = lineY;
       }
-      
+
+      pages.push({ page: i, text: pageText });
       fullText += pageText + '\n\n';
     }
-    return fullText;
+
+    return { fullText, pages };
   } else if (
     type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
-    file.name.endsWith('.docx')
+    name.endsWith('.docx')
   ) {
-    // 3. DOCX Parsing (loaded on demand)
     const { default: mammoth } = await import('mammoth');
     const arrayBuffer = await file.arrayBuffer();
     const result = await mammoth.extractRawText({ arrayBuffer });
-    return result.value;
+    const raw = result.value || '';
+    return {
+      fullText: raw,
+      pages: [{ page: 1, text: raw }],
+    };
+  } else if (type.startsWith('text/') || name.endsWith('.txt') || name.endsWith('.md')) {
+    const raw = await file.text();
+    return {
+      fullText: raw,
+      pages: [{ page: 1, text: raw }],
+    };
   } else {
-    throw new Error('Unsupported file type. Please upload an Image, PDF, or DOCX file.');
+    throw new Error('Unsupported file type. Please upload an Image, PDF, DOCX, or text file.');
   }
+};
+
+export const extractTextFromFile = async (file) => {
+  const { fullText } = await extractSourceFromFile(file);
+  return fullText;
+};
+
+/**
+ * Find the page number (1-indexed) inside extracted page chunks whose text
+ * best matches a topic title or section heading.
+ */
+export const findBestMatchingPage = (pages = [], query = '') => {
+  if (!Array.isArray(pages) || pages.length === 0) return 1;
+  const normalizedQuery = String(query || '').toLowerCase().trim();
+  if (!normalizedQuery) return 1;
+
+  const stopWords = new Set(['the', 'and', 'for', 'with', 'from', 'into', 'how', 'what', 'why']);
+  const tokens = normalizedQuery
+    .split(/[^a-z0-9]+/)
+    .filter((t) => t.length >= 3 && !stopWords.has(t));
+
+  if (tokens.length === 0) return 1;
+
+  let bestPage = pages[0]?.page || 1;
+  let bestScore = -1;
+
+  for (const p of pages) {
+    const text = String(p.text || '').toLowerCase();
+    if (!text) continue;
+    let score = text.includes(normalizedQuery) ? 10 : 0;
+    for (const tok of tokens) {
+      if (text.includes(tok)) score += 1;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      bestPage = p.page || 1;
+    }
+  }
+
+  return bestPage;
 };
