@@ -35,7 +35,7 @@ Every time you start a new task below, follow this exact sequence:
 - [x] **Task 12:** Study Arcade (`/arcade`) — Match, Speed Blitz & Survival Games
 - [x] **Task 13:** Rubric-Based Essay & Long-Answer Grader
 - [x] **Task 14:** Interactive Roleplay & Oral Viva Simulator (with Characters/Personas)
-- [ ] **Task 15:** Narrated Visual Explainer Slides ("Explainer Video" Web Alternative)
+- [x] **Task 15:** Narrated Visual Explainer Slides ("Explainer Video" Web Alternative)
 
 ---
 
@@ -219,11 +219,11 @@ Every time you start a new task below, follow this exact sequence:
 ---
 
 ### Task 15: Narrated Visual Explainer Slides ("Explainer Video" Web Alternative)
-- **Status:** `[ ]` Not Started
-- **Target Files:** `src/pages/TopicStudy/TopicStudy.jsx`, `src/components/MarkdownRenderer/MermaidRenderer.jsx`, `src/core/api/aiService.js`, new `src/components/ExplainerPlayer/`
+- **Status:** `[x]` Completed
+- **Target Files:** `src/pages/TopicStudy/TopicStudy.jsx`, `src/components/AIAssistant/AIChatPanel.jsx`, `src/components/MarkdownRenderer/MermaidRenderer.jsx`, `src/core/api/aiService.js`, `src/core/audio/explainerEngine.js`, `src/components/ExplainerPlayer/`
 - **Checklist:**
-  - [ ] Review & design Visual lesson pacing, diagram callouts, and narration flow.
-  - [ ] Add an AI storyboard prompt in `aiService.js` generating 5–8 visual slides (`{ title, keyPoints, mermaidOrSvgVisual, narration, durationHint }`) from any topic or selection.
-  - [ ] Build an **Interactive Explainer Slide Player** synced to Web Speech TTS narration with auto-advance, timeline scrubbing, slide captions, and Mermaid/KaTeX rendering.
-  - [ ] Add an **"Explain Visually"** button in `TopicStudy.jsx` and `AIChatPanel.jsx` to generate on-demand visual diagrams + step-by-step breakdowns.
-  - [ ] Verify layout on desktop and mobile (`375px`) and run `npm run lint`, `npm run test`, and `npm run build`.
+  - [x] Review & design Visual lesson pacing, diagram callouts, and narration flow.
+  - [x] Add an AI storyboard prompt in `aiService.js` generating 5–8 visual slides (`{ title, keyPoints, mermaidOrSvgVisual, narration, durationHint }`) from any topic or selection.
+  - [x] Build an **Interactive Explainer Slide Player** synced to Web Speech TTS narration with auto-advance, timeline scrubbing, slide captions, and Mermaid/KaTeX rendering.
+  - [x] Add an **"Explain Visually"** button in `TopicStudy.jsx` and `AIChatPanel.jsx` to generate on-demand visual diagrams + step-by-step breakdowns.
+  - [x] Verify layout on desktop and mobile (`375px`) and run `npm run lint`, `npm run test`, and `npm run build`.

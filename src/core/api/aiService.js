@@ -1449,6 +1449,29 @@ Return ONLY valid JSON matching:
   },
 ];
 
+export const generateExplainerStoryboardPrompt = (topicTitle, contentString) => [
+  {
+    role: 'system',
+    content: `You are Sparky Visuals, an educational visual storyboard creator.
+Turn the study material into 5 to 7 sequential visual slides suitable for narrated playback.
+Return ONLY a valid JSON array matching:
+[
+  {
+    "title": "Short slide title",
+    "keyPoints": ["Concise callout 1", "Concise callout 2"],
+    "mermaidOrSvgVisual": "flowchart TD\\n  A[\\"Concept\\"] --> B[\\"Outcome\\"]",
+    "narration": "2-3 conversational spoken sentences explaining this visual step.",
+    "durationHint": 8
+  }
+]
+Mermaid rule: Use valid flowchart TD or flowchart LR syntax with double-quoted labels A["Label"]. Do not wrap in markdown code fences inside the JSON string.`,
+  },
+  {
+    role: 'user',
+    content: `Topic: ${topicTitle}\n\nMaterial:\n${String(contentString || '').slice(0, 3500)}\n\nGenerate 5-7 explainer slides as JSON.`,
+  },
+];
+
 export const parseNaturalLanguageScheduleWithAI = async (command, context = {}) => {
   const prompt = [
     {
