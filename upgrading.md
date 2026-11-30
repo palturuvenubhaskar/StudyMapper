@@ -34,7 +34,7 @@ Every time you start a new task below, follow this exact sequence:
 - [x] **Task 10:** Chaptered Two-Host Audio Recap Player & Persistent Mini-Player
 - [x] **Task 11:** Live Lecture Recorder & Real-Time Transcript-to-Notes Pipeline
 - [x] **Task 12:** Study Arcade (`/arcade`) — Match, Speed Blitz & Survival Games
-- [ ] **Task 13:** Rubric-Based Essay & Long-Answer Grader
+- [x] **Task 13:** Rubric-Based Essay & Long-Answer Grader
 - [ ] **Task 14:** Interactive Roleplay & Oral Viva Simulator (with Characters/Personas)
 - [ ] **Task 15:** Narrated Visual Explainer Slides ("Explainer Video" Web Alternative)
 
@@ -238,17 +238,17 @@ Every time you start a new task below, follow this exact sequence:
 ---
 
 ### Task 13: Rubric-Based Essay & Long-Answer Grader
-- **Status:** `[ ]` Not Started
+- **Status:** `[x]` Completed
 - **Reverse-Engineer URLs:**
   - `https://www.studyfetch.com`
   - `https://www.studyfetch.com/features/assignment-grader`
-- **Target Files:** New `src/pages/EssayGrader/` (or tab inside Question Bank / Placement), `src/core/api/aiService.js`, `src/data/db.js`, `src/App.jsx`
+- **Target Files:** `src/pages/EssayGrader/EssayGrader.jsx`, `src/pages/EssayGrader/EssayGrader.css`, `src/core/quiz/essayGraderEngine.js`, `src/core/api/aiService.js`, `src/data/db.js`, `src/App.jsx`, `src/routes/routeLoaders.js`, `src/components/Sidebar/Sidebar.jsx`
 - **Checklist:**
-  - [ ] Inspect `https://www.studyfetch.com/features/assignment-grader` for prompt/rubric input, inline feedback highlights, criterion breakdown, and non-rewriting coaching style.
-  - [ ] Build an **Essay & Exam Answer Grader** where students paste a prompt/question, optional rubric (or mark allocation like 5m / 10m / 15m), and their draft answer (or upload PDF/DOCX).
-  - [ ] Return structured criterion scores (Clarity, Structure, Technical Accuracy, Completeness), specific inline improvement suggestions, and actionable next-step edits without auto-writing the essay.
-  - [ ] Save graded drafts in IndexedDB for revision history and score comparison.
-  - [ ] Verify JSON parsing resilience and `npm run build`.
+  - [x] Inspect `https://www.studyfetch.com/features/assignment-grader` for prompt/rubric input, inline feedback highlights, criterion breakdown, and non-rewriting coaching style.
+  - [x] Build an **Essay & Exam Answer Grader** where students paste a prompt/question, optional rubric (or mark allocation like 5m / 10m / 15m), and their draft answer (or upload PDF/DOCX).
+  - [x] Return structured criterion scores (Clarity, Structure, Technical Accuracy, Completeness), specific inline improvement suggestions, and actionable next-step edits without auto-writing the essay.
+  - [x] Save graded drafts in IndexedDB for revision history and score comparison.
+  - [x] Verify JSON parsing resilience and `npm run build`.
 
 ---
 
