@@ -1,12 +1,37 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { db } from '../../data/db';
-import { getLatestTopicContent, saveTopicContent, recordTopicOpened, isTopicBookmarked, addBookmark, deleteBookmark, getBookmarksForTopic, getNotesForTopic, addNote, updateNote, deleteNote } from '../../data/repository';
-import { callOpenRouterStream, getTopicNotesPrompt, extractJson, generatePodcastScriptPrompt, generateQuickQuizPrompt, generateConceptWebPrompt } from '../../core/api/aiService';
+import {
+  getLatestTopicContent,
+  saveTopicContent,
+  recordTopicOpened,
+  isTopicBookmarked,
+  addBookmark,
+  deleteBookmark,
+  getBookmarksForTopic,
+  getNotesForTopic,
+  addNote,
+  updateNote,
+  deleteNote,
+  getFlashcardDeckForTopic,
+  createFlashcardDeck,
+  saveFlashcards,
+} from '../../data/repository';
+import {
+  callOpenRouter,
+  callOpenRouterStream,
+  getTopicNotesPrompt,
+  extractJson,
+  generateFlashcardsPrompt,
+  generatePodcastScriptPrompt,
+  generateQuickQuizPrompt,
+  generateConceptWebPrompt,
+} from '../../core/api/aiService';
+import { openAICoach } from '../../components/AIAssistant/coachBridge';
 import { useToast } from '../../components/ToastProvider/ToastProvider';
 import GeneratingState from '../../components/GeneratingState/GeneratingState';
 import GenerationError from '../../components/GenerationError/GenerationError';
-import { ArrowLeft, RefreshCw, Bookmark, BookmarkCheck, StickyNote, Plus, Trash2, Save, ChevronDown, ChevronRight, Loader, Layers, Copy, Star, Volume2, Mic, CheckSquare, GitBranch, Pause, Square, Play, X, Clock, BookOpen, Sparkles } from 'lucide-react';
+import { ArrowLeft, RefreshCw, Bookmark, BookmarkCheck, StickyNote, Plus, Trash2, Save, ChevronDown, ChevronRight, Loader, Layers, Copy, Star, Volume2, Mic, CheckSquare, GitBranch, Pause, Square, Play, X, Clock, BookOpen, Sparkles, Wand2, Lightbulb, MessageSquare } from 'lucide-react';
 import MarkdownRenderer from '../../components/MarkdownRenderer/MarkdownRenderer';
 import MermaidRenderer from '../../components/MarkdownRenderer/MermaidRenderer';
 import YouTubeLinker from '../../components/YouTubeLinker/YouTubeLinker';
@@ -45,6 +70,18 @@ const SECTION_TONES = {
   advantages: 'is-positive',
   disadvantages: 'is-caution',
 };
+
+const DEPTH_OPTIONS = [
+  { id: 'summarized', label: 'Summarized', hint: 'Concise takeaways' },
+  { id: 'in-depth', label: 'In-Depth', hint: 'Balanced walkthrough' },
+  { id: 'comprehensive', label: 'Comprehensive', hint: 'Deep-dive guide' },
+];
+
+const LEVEL_OPTIONS = [
+  { id: 'beginner', label: 'Beginner / HS' },
+  { id: 'undergrad', label: 'Undergrad' },
+  { id: 'pro', label: 'Exam / Pro' },
+];
 
 const hasSectionContent = (value) => {
   if (value === null || value === undefined) return false;
@@ -176,7 +213,38 @@ export default function TopicStudy() {
   const [showConceptWeb, setShowConceptWeb] = useState(false);
   const [conceptWebError, setConceptWebError] = useState(null);
 
+  // Depth & Audience Level preferences
+  const [noteDepth, setNoteDepth] = useState(
+    () => localStorage.getItem('studymapper_notes_depth') || 'in-depth',
+  );
+  const [noteLevel, setNoteLevel] = useState(
+    () => localStorage.getItem('studymapper_notes_level') || 'undergrad',
+  );
+
+  // Top-level "Turn Into..." menu & Contextual Selection Popover
+  const [showTurnInto, setShowTurnInto] = useState(false);
+  const [turnIntoScope, setTurnIntoScope] = useState('full');
+  const [isGeneratingFlashcards, setIsGeneratingFlashcards] = useState(false);
+  const [selectionPopover, setSelectionPopover] = useState(null);
+
+  const turnIntoRef = useRef(null);
+  const popoverRef = useRef(null);
+  const notesContainerRef = useRef(null);
+  const quizPanelRef = useRef(null);
+  const podcastPanelRef = useRef(null);
+  const conceptWebPanelRef = useRef(null);
+
   const studyStartTime = useRef(Date.now());
+
+  const updateNoteDepth = (depth) => {
+    setNoteDepth(depth);
+    localStorage.setItem('studymapper_notes_depth', depth);
+  };
+
+  const updateNoteLevel = (level) => {
+    setNoteLevel(level);
+    localStorage.setItem('studymapper_notes_level', level);
+  };
 
   // Use whichever data we have: final parsed or streaming partial
   const displayData = parsedContent || streamParsed;
@@ -287,6 +355,9 @@ export default function TopicStudy() {
     setConceptWeb('');
     setConceptWebError(null);
     setShowConceptWeb(false);
+    setShowTurnInto(false);
+    setTurnIntoScope('full');
+    setSelectionPopover(null);
     previousContentRef.current = { content: null, parsed: null };
 
     try {
@@ -360,10 +431,111 @@ export default function TopicStudy() {
     setStreamParsed(null);
   };
 
+  // Close "Turn Into..." menu on outside click or Escape
+  useEffect(() => {
+    if (!showTurnInto) return undefined;
+    const handlePointerDown = (e) => {
+      if (turnIntoRef.current && !turnIntoRef.current.contains(e.target)) {
+        setShowTurnInto(false);
+      }
+    };
+    const handleKey = (e) => {
+      if (e.key === 'Escape') setShowTurnInto(false);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [showTurnInto]);
+
+  const clearSelectionPopover = useCallback(() => {
+    setSelectionPopover(null);
+    const sel = window.getSelection?.();
+    if (sel && !sel.isCollapsed) {
+      try {
+        sel.removeAllRanges();
+      } catch {
+        // ignore selection range cleanup errors in synthetic environments
+      }
+    }
+  }, []);
+
+  // Contextual text selection popover inside .ts-page notes
+  useEffect(() => {
+    const inspectSelection = () => {
+      if (streaming || !notesContainerRef.current) {
+        setSelectionPopover(null);
+        return;
+      }
+      const sel = window.getSelection?.();
+      if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
+        setSelectionPopover(null);
+        return;
+      }
+      const text = sel.toString().trim();
+      if (text.length < 6) {
+        setSelectionPopover(null);
+        return;
+      }
+      const container = notesContainerRef.current;
+      if (
+        !container.contains(sel.anchorNode) ||
+        !container.contains(sel.focusNode)
+      ) {
+        return;
+      }
+
+      const range = sel.getRangeAt(0);
+      const rect = range.getBoundingClientRect();
+      const vw = typeof window !== 'undefined' ? window.innerWidth || 1024 : 1024;
+      const centerX = rect.width > 0 ? rect.left + rect.width / 2 : vw / 2;
+      const clampedX = Math.max(150, Math.min(vw - 150, centerX));
+      const placement = rect.top > 82 ? 'above' : 'below';
+      const y = placement === 'above' ? Math.max(12, rect.top - 10) : (rect.bottom || 120) + 10;
+
+      setSelectionPopover({
+        text: text.slice(0, 1500),
+        x: clampedX,
+        y,
+        placement,
+      });
+    };
+
+    const handleMouseDown = (e) => {
+      if (popoverRef.current && popoverRef.current.contains(e.target)) return;
+      if (notesContainerRef.current && !notesContainerRef.current.contains(e.target)) {
+        setSelectionPopover(null);
+      }
+    };
+
+    const handleScroll = () => setSelectionPopover(null);
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') clearSelectionPopover();
+    };
+
+    document.addEventListener('mouseup', inspectSelection);
+    document.addEventListener('keyup', inspectSelection);
+    document.addEventListener('mousedown', handleMouseDown);
+    document.addEventListener('scroll', handleScroll, { capture: true, passive: true });
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.removeEventListener('mouseup', inspectSelection);
+      document.removeEventListener('keyup', inspectSelection);
+      document.removeEventListener('mousedown', handleMouseDown);
+      document.removeEventListener('scroll', handleScroll, { capture: true });
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [streaming, clearSelectionPopover]);
+
   const handleGenerate = async (regenerate = false) => {
     if (!subject || !topic) return;
     previousContentRef.current = { content, parsed: parsedContent };
     setGenerateError(null);
+    setSelectionPopover(null);
+    setShowTurnInto(false);
     setStreaming(true);
     setStreamParsed(null);
     setParsedContent(null);
@@ -372,7 +544,10 @@ export default function TopicStudy() {
     let lastSuccessfulParse = null;
 
     try {
-      const messages = getTopicNotesPrompt(topic.title, subject.title);
+      const messages = getTopicNotesPrompt(topic.title, subject.title, {
+        depth: noteDepth,
+        level: noteLevel,
+      });
 
       let lastStreamUpdate = 0;
       const fullText = await callOpenRouterStream(messages, (textSoFar) => {
@@ -527,14 +702,81 @@ export default function TopicStudy() {
     setIsTTSPaused(false);
   };
 
-  const handleGeneratePodcast = async () => {
-    if (!content) return;
+  const getScopePayload = (scopeKey = turnIntoScope) => {
+    const fallbackContent = content?.generated_json || JSON.stringify(displayData || {});
+    if (!scopeKey || scopeKey === 'full' || !displayData?.[scopeKey]) {
+      return {
+        scopeTitle: topic?.title || 'Topic',
+        scopeContent: fallbackContent,
+      };
+    }
+    const sectionTitle = SECTION_MAP.find(([k]) => k === scopeKey)?.[1] || scopeKey;
+    const rawSection = displayData[scopeKey];
+    const serialized = typeof rawSection === 'string' ? rawSection : JSON.stringify(rawSection);
+    return {
+      scopeTitle: `${topic?.title || 'Topic'} — ${sectionTitle}`,
+      scopeContent: serialized,
+    };
+  };
+
+  const handleGenerateFlashcards = async (overrideTitle, overrideContent) => {
+    const useOverride = typeof overrideTitle === 'string' && typeof overrideContent === 'string';
+    const payload = useOverride
+      ? { scopeTitle: overrideTitle, scopeContent: overrideContent }
+      : getScopePayload();
+    if (!payload.scopeContent) return;
+
+    setShowTurnInto(false);
+    setIsGeneratingFlashcards(true);
+    try {
+      const messages = generateFlashcardsPrompt(payload.scopeTitle, payload.scopeContent);
+      const responseText = await callOpenRouter(messages);
+      const parsed = extractJson(responseText);
+      const cardsArray = Array.isArray(parsed) ? parsed : [];
+      if (cardsArray.length === 0) {
+        throw new Error('No flashcards returned');
+      }
+
+      let deck = await getFlashcardDeckForTopic(topicId);
+      if (!deck) {
+        deck = await createFlashcardDeck(topicId, `${topic?.title || 'Topic'} Flashcards`);
+      }
+
+      const today = new Date().toISOString().split('T')[0];
+      const cardsWithSRS = cardsArray.map((card) => ({
+        ...card,
+        interval: 0,
+        repetitions: 0,
+        easiness_factor: 2.5,
+        next_review_date: today,
+      }));
+      await saveFlashcards(deck.id, cardsWithSRS);
+      toast(`Added ${cardsArray.length} flashcards to deck!`, 'success');
+    } catch (err) {
+      console.error(err);
+      toast('Could not generate flashcards right now. Please try again.', 'error');
+    } finally {
+      setIsGeneratingFlashcards(false);
+    }
+  };
+
+  const handleGeneratePodcast = async (overrideTitle, overrideContent) => {
+    const useOverride = typeof overrideTitle === 'string' && typeof overrideContent === 'string';
+    const payload = useOverride
+      ? { scopeTitle: overrideTitle, scopeContent: overrideContent }
+      : getScopePayload();
+    if (!payload.scopeContent) return;
+
+    setShowTurnInto(false);
     setShowPodcast(true);
     setIsGeneratingPodcast(true);
     setPodcastError(null);
     setPodcastScript('');
+    requestAnimationFrame(() => {
+      podcastPanelRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+    });
     try {
-      const prompt = generatePodcastScriptPrompt(topic?.title, content);
+      const prompt = generatePodcastScriptPrompt(payload.scopeTitle, payload.scopeContent);
       // Throttle the stream updates: re-rendering this whole page on every
       // token made the UI stutter while the script was being written.
       let lastUpdate = 0;
@@ -552,20 +794,29 @@ export default function TopicStudy() {
     setIsGeneratingPodcast(false);
   };
 
-  const handleGenerateQuickQuiz = async () => {
-    if (!content) return;
+  const handleGenerateQuickQuiz = async (overrideTitle, overrideContent) => {
+    const useOverride = typeof overrideTitle === 'string' && typeof overrideContent === 'string';
+    const payload = useOverride
+      ? { scopeTitle: overrideTitle, scopeContent: overrideContent }
+      : getScopePayload();
+    if (!payload.scopeContent) return;
+
+    setShowTurnInto(false);
     setShowQuizResult(false);
     setQuizAnswers({});
     setQuickQuiz(null);
     setQuizError(null);
     setIsGeneratingQuiz(true);
     try {
-      const prompt = generateQuickQuizPrompt(topic?.title, content);
+      const prompt = generateQuickQuizPrompt(payload.scopeTitle, payload.scopeContent);
       let jsonString = '';
       await callOpenRouterStream(prompt, (t) => { jsonString = t; });
       const parsed = extractJson(jsonString);
       if (Array.isArray(parsed)) {
         setQuickQuiz(parsed);
+        requestAnimationFrame(() => {
+          quizPanelRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+        });
       } else {
         setQuizError('The AI response was incomplete. Try again to build the quiz.');
       }
@@ -584,14 +835,23 @@ export default function TopicStudy() {
     setShowQuizResult(true);
   };
 
-  const handleGenerateConceptWeb = async () => {
-    if (!content) return;
+  const handleGenerateConceptWeb = async (overrideTitle, overrideContent) => {
+    const useOverride = typeof overrideTitle === 'string' && typeof overrideContent === 'string';
+    const payload = useOverride
+      ? { scopeTitle: overrideTitle, scopeContent: overrideContent }
+      : getScopePayload();
+    if (!payload.scopeContent) return;
+
+    setShowTurnInto(false);
     setShowConceptWeb(true);
     setIsGeneratingConceptWeb(true);
     setConceptWebError(null);
     setConceptWeb('');
+    requestAnimationFrame(() => {
+      conceptWebPanelRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+    });
     try {
-      const prompt = generateConceptWebPrompt(topic?.title, content);
+      const prompt = generateConceptWebPrompt(payload.scopeTitle, payload.scopeContent);
       let mmText = '';
       await callOpenRouterStream(prompt, (t) => {
         mmText = t;
@@ -730,7 +990,7 @@ export default function TopicStudy() {
 
   if (loading) {
     return (
-      <div className="topic-study is-plain">
+      <div className="topic-study ts-page is-plain">
         <div className="ts-hero ts-skeleton-hero">
           <div className="skeleton skeleton-title"></div>
           <div className="skeleton skeleton-text"></div>
@@ -748,7 +1008,7 @@ export default function TopicStudy() {
   // No content, not streaming
   if (!content && !streaming) {
     return (
-      <div className="topic-study is-plain">
+      <div className="topic-study ts-page is-plain">
         <div className="ts-empty">
           <button type="button" className="ts-back ts-empty-back" onClick={() => navigate(-1)}>
             <ArrowLeft size={15} aria-hidden="true" />
@@ -757,7 +1017,43 @@ export default function TopicStudy() {
           <span className="ts-empty-icon" aria-hidden="true"><Sparkles size={20} /></span>
           {subject?.title && <span className="ts-eyebrow">{subject.title}</span>}
           <h1 className="ts-empty-title">{topic?.title}</h1>
-          <p>No notes yet. Generate a structured set of AI study notes for this topic, then come back to revise it anytime.</p>
+          <p>No notes yet. Choose your preferred depth and audience level, then generate structured AI study notes.</p>
+
+          <div className="ts-tuning-panel" aria-label="Note generation depth and level">
+            <div className="ts-tuning-group">
+              <span className="ts-tuning-label">Depth</span>
+              <div className="ts-tuning-pills" role="group" aria-label="Note depth">
+                {DEPTH_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={noteDepth === opt.id}
+                    className={`ts-tuning-pill ${noteDepth === opt.id ? 'is-active' : ''}`}
+                    onClick={() => updateNoteDepth(opt.id)}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="ts-tuning-group">
+              <span className="ts-tuning-label">Level</span>
+              <div className="ts-tuning-pills" role="group" aria-label="Audience level">
+                {LEVEL_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={noteLevel === opt.id}
+                    className={`ts-tuning-pill ${noteLevel === opt.id ? 'is-active' : ''}`}
+                    onClick={() => updateNoteLevel(opt.id)}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
           {generateError && (
             <GenerationError
               title="Couldn't generate notes"
@@ -777,7 +1073,7 @@ export default function TopicStudy() {
   }
 
   return (
-    <div className="topic-study">
+    <div className="topic-study ts-page">
       <div className="reading-progress-bar" style={{ width: `${readingProgress}%` }} aria-hidden="true"></div>
 
       <div className="ts-main">
@@ -926,6 +1222,106 @@ export default function TopicStudy() {
                   >
                     <Copy size={15} aria-hidden="true" />
                   </button>
+
+                  {displayData && (
+                    <div className="ts-turninto-wrap" ref={turnIntoRef}>
+                      <button
+                        type="button"
+                        className={`ts-tool ts-turninto-trigger ${showTurnInto ? 'is-on' : ''}`}
+                        aria-haspopup="menu"
+                        aria-expanded={showTurnInto}
+                        onClick={() => setShowTurnInto((v) => !v)}
+                        disabled={isGeneratingFlashcards}
+                      >
+                        {isGeneratingFlashcards ? (
+                          <Loader size={14} className="spin-icon" aria-hidden="true" />
+                        ) : (
+                          <Wand2 size={14} aria-hidden="true" />
+                        )}
+                        <span>Turn Into…</span>
+                        <ChevronDown size={13} aria-hidden="true" />
+                      </button>
+
+                      {showTurnInto && (
+                        <div className="ts-turninto-menu" role="menu" aria-label="Turn notes into study material">
+                          <div className="ts-turninto-scope">
+                            <label htmlFor="ts-turninto-scope-select">Source scope</label>
+                            <select
+                              id="ts-turninto-scope-select"
+                              className="ts-turninto-select"
+                              value={turnIntoScope}
+                              onChange={(e) => setTurnIntoScope(e.target.value)}
+                            >
+                              <option value="full">Full Topic ({topic?.title})</option>
+                              {visibleSections.map(([key, title]) => (
+                                <option key={key} value={key}>
+                                  Section: {title}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          <div className="ts-turninto-items">
+                            <button
+                              type="button"
+                              role="menuitem"
+                              className="ts-turninto-item"
+                              onClick={() => handleGenerateFlashcards()}
+                              disabled={isGeneratingFlashcards}
+                            >
+                              <Layers size={15} aria-hidden="true" />
+                              <span>
+                                <strong>Flashcards</strong>
+                                <small>Generate SRS cards into deck</small>
+                              </span>
+                            </button>
+
+                            <button
+                              type="button"
+                              role="menuitem"
+                              className="ts-turninto-item"
+                              onClick={() => handleGenerateQuickQuiz()}
+                              disabled={isGeneratingQuiz}
+                            >
+                              <CheckSquare size={15} aria-hidden="true" />
+                              <span>
+                                <strong>Quick Quiz</strong>
+                                <small>MCQ check with explanations</small>
+                              </span>
+                            </button>
+
+                            <button
+                              type="button"
+                              role="menuitem"
+                              className="ts-turninto-item"
+                              onClick={() => handleGeneratePodcast()}
+                              disabled={isGeneratingPodcast}
+                            >
+                              <Mic size={15} aria-hidden="true" />
+                              <span>
+                                <strong>Audio Recap</strong>
+                                <small>Two-host conversational script</small>
+                              </span>
+                            </button>
+
+                            <button
+                              type="button"
+                              role="menuitem"
+                              className="ts-turninto-item"
+                              onClick={() => handleGenerateConceptWeb()}
+                              disabled={isGeneratingConceptWeb}
+                            >
+                              <GitBranch size={15} aria-hidden="true" />
+                              <span>
+                                <strong>Concept Web</strong>
+                                <small>Visual mindmap diagram</small>
+                              </span>
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </>
               )}
             </div>
@@ -939,6 +1335,43 @@ export default function TopicStudy() {
               {streaming ? <Loader size={14} className="spin-icon" /> : <RefreshCw size={14} aria-hidden="true" />}
               <span>{streaming ? 'Generating…' : 'Regenerate'}</span>
             </button>
+          </div>
+
+          {/* Depth & Audience Level Pills */}
+          <div className="ts-tuning-bar" aria-label="Notes depth and audience level">
+            <div className="ts-tuning-group is-inline">
+              <span className="ts-tuning-label">Depth</span>
+              <div className="ts-tuning-pills" role="group" aria-label="Note depth">
+                {DEPTH_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={noteDepth === opt.id}
+                    className={`ts-tuning-pill ${noteDepth === opt.id ? 'is-active' : ''}`}
+                    onClick={() => updateNoteDepth(opt.id)}
+                    title={opt.hint}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="ts-tuning-group is-inline">
+              <span className="ts-tuning-label">Level</span>
+              <div className="ts-tuning-pills" role="group" aria-label="Audience level">
+                {LEVEL_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={noteLevel === opt.id}
+                    className={`ts-tuning-pill ${noteLevel === opt.id ? 'is-active' : ''}`}
+                    onClick={() => updateNoteLevel(opt.id)}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         </header>
 
@@ -993,11 +1426,76 @@ export default function TopicStudy() {
         )}
 
         {/* Content sections — same layout for streaming and final */}
-        <div className="content-sections" id="topic-content-export">
+        <div className="content-sections" id="topic-content-export" ref={notesContainerRef}>
           {displayData && visibleSections.map(([key, title], index) =>
             renderSection(key, title, displayData[key], index)
           )}
         </div>
+
+        {/* Contextual Selection Popover */}
+        {selectionPopover && (
+          <div
+            ref={popoverRef}
+            className={`ts-selection-popover is-${selectionPopover.placement}`}
+            role="toolbar"
+            aria-label="Actions for selected text"
+            style={{ left: `${selectionPopover.x}px`, top: `${selectionPopover.y}px` }}
+          >
+            <button
+              type="button"
+              className="ts-sel-btn"
+              onClick={() => {
+                const snippet = selectionPopover.text;
+                clearSelectionPopover();
+                openAICoach(`Regarding "${topic?.title}":\n\n"${snippet}"\n\nPlease explain this in detail.`);
+              }}
+            >
+              <MessageSquare size={13} aria-hidden="true" />
+              <span>Ask AI Coach</span>
+            </button>
+
+            <button
+              type="button"
+              className="ts-sel-btn"
+              onClick={() => {
+                const snippet = selectionPopover.text;
+                clearSelectionPopover();
+                openAICoach(`Explain this excerpt from "${topic?.title}" simply (ELI5) with an easy analogy:\n\n"${snippet}"`);
+              }}
+            >
+              <Lightbulb size={13} aria-hidden="true" />
+              <span>Explain Simpler (ELI5)</span>
+            </button>
+
+            <button
+              type="button"
+              className="ts-sel-btn"
+              onClick={() => {
+                const snippet = selectionPopover.text;
+                clearSelectionPopover();
+                handleGenerateFlashcards(`${topic?.title || 'Topic'} (Selection)`, snippet);
+              }}
+              disabled={isGeneratingFlashcards}
+            >
+              <Layers size={13} aria-hidden="true" />
+              <span>Turn Into Flashcards</span>
+            </button>
+
+            <button
+              type="button"
+              className="ts-sel-btn"
+              onClick={() => {
+                const snippet = selectionPopover.text;
+                clearSelectionPopover();
+                handleGenerateQuickQuiz(`${topic?.title || 'Topic'} (Selection)`, snippet);
+              }}
+              disabled={isGeneratingQuiz}
+            >
+              <CheckSquare size={13} aria-hidden="true" />
+              <span>Quiz Me on Selection</span>
+            </button>
+          </div>
+        )}
 
         {!streaming && displayData && (
           <section className="ts-next">
@@ -1006,7 +1504,7 @@ export default function TopicStudy() {
               <h2 className="ts-next-title">Turn these notes into practice</h2>
             </div>
             <div className="ts-next-grid">
-              <button type="button" className="ts-next-card is-primary" onClick={handleGenerateQuickQuiz} disabled={isGeneratingQuiz}>
+              <button type="button" className="ts-next-card is-primary" onClick={() => handleGenerateQuickQuiz(topic?.title, content?.generated_json || JSON.stringify(displayData || {}))} disabled={isGeneratingQuiz}>
                 <span className="ts-next-icon" aria-hidden="true">
                   {isGeneratingQuiz ? <Loader size={18} className="spin-icon" /> : <CheckSquare size={18} />}
                 </span>
@@ -1017,7 +1515,7 @@ export default function TopicStudy() {
                 <ChevronRight size={16} className="ts-next-arrow" aria-hidden="true" />
               </button>
 
-              <button type="button" className="ts-next-card" onClick={handleGenerateConceptWeb} disabled={isGeneratingConceptWeb}>
+              <button type="button" className="ts-next-card" onClick={() => handleGenerateConceptWeb(topic?.title, content?.generated_json || JSON.stringify(displayData || {}))} disabled={isGeneratingConceptWeb}>
                 <span className="ts-next-icon" aria-hidden="true">
                   {isGeneratingConceptWeb ? <Loader size={18} className="spin-icon" /> : <GitBranch size={18} />}
                 </span>
@@ -1028,7 +1526,7 @@ export default function TopicStudy() {
                 <ChevronRight size={16} className="ts-next-arrow" aria-hidden="true" />
               </button>
 
-              <button type="button" className="ts-next-card" onClick={handleGeneratePodcast} disabled={isGeneratingPodcast}>
+              <button type="button" className="ts-next-card" onClick={() => handleGeneratePodcast(topic?.title, content?.generated_json || JSON.stringify(displayData || {}))} disabled={isGeneratingPodcast}>
                 <span className="ts-next-icon" aria-hidden="true">
                   {isGeneratingPodcast ? <Loader size={18} className="spin-icon" /> : <Mic size={18} />}
                 </span>
@@ -1054,7 +1552,7 @@ export default function TopicStudy() {
 
         {/* Podcast Panel */}
         {showPodcast && (
-          <div className="ts-panel podcast-panel">
+          <div className="ts-panel podcast-panel" ref={podcastPanelRef}>
             <div className="ts-panel-head">
               <h2>Podcast script</h2>
               <button type="button" className="ts-icon-btn is-small" onClick={() => setShowPodcast(false)} aria-label="Close podcast script">
@@ -1081,7 +1579,7 @@ export default function TopicStudy() {
 
         {/* Concept Web Panel */}
         {showConceptWeb && (
-          <div className="ts-panel concept-web-panel">
+          <div className="ts-panel concept-web-panel" ref={conceptWebPanelRef}>
             <div className="ts-panel-head">
               <h2>Concept web</h2>
               <button type="button" className="ts-icon-btn is-small" onClick={() => setShowConceptWeb(false)} aria-label="Close concept web">
@@ -1110,7 +1608,7 @@ export default function TopicStudy() {
 
         {/* Quick Quiz Panel */}
         {quickQuiz && (
-          <div className="ts-panel quiz-panel">
+          <div className="ts-panel quiz-panel" ref={quizPanelRef}>
             <div className="ts-panel-head">
               <h2>Quick quiz</h2>
               <button type="button" className="ts-icon-btn is-small" onClick={() => setQuickQuiz(null)} aria-label="Close quiz">

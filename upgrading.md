@@ -20,7 +20,7 @@ Every time you start a new task below, follow this exact sequence:
 ### Phase 1 — Quick Wins & Core UX Upgrades
 - [x] **Task 1:** Full 4-Button SM-2 Grading & Unified Spaced Learning Hub (`/flashcards`)
 - [x] **Task 2:** Course-Level Tool Hub & Sub-Navigation in `SubjectView`
-- [ ] **Task 3:** Notes Depth, Audience Level Controls & Contextual Selection Popover ("Turn Into…")
+- [x] **Task 3:** Notes Depth, Audience Level Controls & Contextual Selection Popover ("Turn Into…")
 - [ ] **Task 4:** AI Coach "Spark.E" Core Modes — Socratic *Tutor Me* & Teaching Plugins
 
 ### Phase 2 — Source Workspace & Multi-Source Ingestion
@@ -75,17 +75,17 @@ Every time you start a new task below, follow this exact sequence:
 ---
 
 ### Task 3: Notes Depth, Audience Level Controls & Contextual Selection Popover ("Turn Into…")
-- **Status:** `[ ]` Not Started
+- **Status:** `[x]` Complete
 - **Reverse-Engineer URLs:**
   - `https://www.studyfetch.com`
   - `https://www.studyfetch.com/features/notes`
 - **Target Files:** `src/pages/TopicStudy/TopicStudy.jsx`, `src/pages/TopicStudy/TopicStudy.css`, `src/core/api/aiService.js`, `src/components/AIAssistant/coachBridge.js`
 - **Checklist:**
-  - [ ] Inspect `https://www.studyfetch.com/features/notes` and `https://www.studyfetch.com` for depth toggles (*Summarized / In-Depth / Comprehensive*), skill/audience level controls, and the "Turn Into" menu.
-  - [ ] Add **Depth** (*Summarized*, *In-Depth*, *Comprehensive*) and **Level** (*Beginner / High School*, *Undergrad*, *Exam / Pro*) pills to `TopicStudy.jsx` and wire them into `getTopicNotesPrompt()` in `aiService.js`.
-  - [ ] Implement a **Contextual Selection Popover** on text selection inside `.ts-page` with quick actions: **Ask AI Coach**, **Explain Simpler (ELI5)**, **Turn Into Flashcards**, and **Quiz Me on Selection**.
-  - [ ] Add a top-level **"Turn Into…"** dropdown in `TopicStudy.jsx` to generate Flashcards, Quick Quiz, Audio Recap, or Concept Web from any section or full topic.
-  - [ ] Verify streaming generation, selection cleanup, and `npm run build`.
+  - [x] Inspect `https://www.studyfetch.com/features/notes` and `https://www.studyfetch.com` for depth toggles (*Summarized / In-Depth / Comprehensive*), skill/audience level controls, and the "Turn Into" menu.
+  - [x] Add **Depth** (*Summarized*, *In-Depth*, *Comprehensive*) and **Level** (*Beginner / High School*, *Undergrad*, *Exam / Pro*) pills to `TopicStudy.jsx` and wire them into `getTopicNotesPrompt()` in `aiService.js`.
+  - [x] Implement a **Contextual Selection Popover** on text selection inside `.ts-page` with quick actions: **Ask AI Coach**, **Explain Simpler (ELI5)**, **Turn Into Flashcards**, and **Quiz Me on Selection**.
+  - [x] Add a top-level **"Turn Into…"** dropdown in `TopicStudy.jsx` to generate Flashcards, Quick Quiz, Audio Recap, or Concept Web from any section or full topic.
+  - [x] Verify streaming generation, selection cleanup, and `npm run build`.
 
 ---
 

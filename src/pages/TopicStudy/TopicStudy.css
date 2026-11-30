@@ -348,6 +348,260 @@
   cursor: progress;
 }
 
+/* ---------- Depth & Audience Level Pills ---------- */
+
+.ts-tuning-panel {
+  width: 100%;
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  margin: 6px 0 4px;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border);
+  background: var(--card);
+}
+
+.ts-tuning-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border-subtle);
+}
+
+.ts-tuning-group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ts-tuning-group.is-inline {
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.ts-tuning-label {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.ts-tuning-pills {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--radius-full);
+  background: var(--raised);
+  border: 1px solid var(--border);
+}
+
+.ts-tuning-pill {
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.ts-tuning-pill:hover {
+  color: var(--text-primary);
+}
+
+.ts-tuning-pill.is-active {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+/* ---------- Top-Level "Turn Into..." Dropdown ---------- */
+
+.ts-turninto-wrap {
+  position: relative;
+}
+
+.ts-turninto-trigger {
+  background: var(--modality-tutor-bg);
+  color: var(--modality-tutor-ink);
+  border-color: color-mix(in srgb, var(--brand-sf-pink-700) 40%, transparent);
+}
+
+.ts-turninto-trigger:hover:not(:disabled) {
+  background: var(--modality-tutor-surface);
+  color: var(--brand-off-black);
+}
+
+[data-theme='dark'] .ts-turninto-trigger:hover:not(:disabled) {
+  color: var(--modality-tutor-ink);
+}
+
+.ts-turninto-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 60;
+  width: min(300px, calc(100vw - 32px));
+  padding: 10px;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border-strong);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--shadow-xl);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ts-turninto-scope {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.ts-turninto-scope label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.ts-turninto-select {
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  font-family: inherit;
+  font-size: 0.78rem;
+}
+
+.ts-turninto-items {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ts-turninto-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--foreground);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+
+.ts-turninto-item:hover:not(:disabled) {
+  background: var(--transparent-hover);
+}
+
+.ts-turninto-item:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.ts-turninto-item svg {
+  flex-shrink: 0;
+  color: var(--accent-brand);
+}
+
+.ts-turninto-item span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ts-turninto-item strong {
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.ts-turninto-item small {
+  font-size: 0.71rem;
+  color: var(--text-muted);
+}
+
+/* ---------- Contextual Selection Popover ---------- */
+
+.ts-selection-popover {
+  position: fixed;
+  z-index: 1100;
+  transform: translate(-50%, -100%);
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: calc(100vw - 24px);
+  padding: 5px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-invert);
+  color: var(--surface-invert-foreground);
+  box-shadow: var(--shadow-xl);
+}
+
+.ts-selection-popover.is-below {
+  transform: translate(-50%, 0);
+}
+
+.ts-sel-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+
+.ts-sel-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+[data-theme='dark'] .ts-sel-btn:hover:not(:disabled) {
+  background: rgba(25, 25, 25, 0.14);
+}
+
+@media (max-width: 640px) {
+  .ts-selection-popover {
+    border-radius: var(--radius-xl);
+    justify-content: center;
+  }
+}
+
 /* ---------- Outline rail ---------- */
 
 .ts-rail {
