@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
-import { Clock, ChevronLeft, ChevronRight, CheckCircle, AlertTriangle } from 'lucide-react';
+import { Clock, ChevronLeft, ChevronRight } from 'lucide-react';
 import * as repository from '../../data/repository';
 import { generateQuestionVariant } from '../../core/api/aiService';
+import { normalizeQuizQuestion } from '../../core/quiz/quizEngine';
+import { QuizQuestionInput } from '../QuizEngine/QuizEngine';
 import GeneratingState from '../GeneratingState/GeneratingState';
 import './MockExam.css';
 
@@ -43,7 +45,9 @@ const MockExamSession = () => {
         // Shuffle questions
         allQuestions.sort(() => 0.5 - Math.random());
         
-        let selectedQuestions = allQuestions.slice(0, config.questionCount);
+        let selectedQuestions = allQuestions
+          .slice(0, config.questionCount)
+          .map((q, idx) => normalizeQuizQuestion(q, idx));
 
         if (config.includeVariants) {
           // Replace some questions with AI variants
@@ -52,9 +56,12 @@ const MockExamSession = () => {
               try {
                 const variant = await generateQuestionVariant(q.text, q.marks);
                 if (variant) {
-                  return { ...q, id: `v_${q.id}`, text: variant.text, original_id: q.id, isVariant: true };
+                  return normalizeQuizQuestion(
+                    { ...q, id: `v_${q.id}`, text: variant.text, question: variant.text, original_id: q.id, isVariant: true },
+                    index
+                  );
                 }
-              } catch (e) {
+              } catch {
                 console.error("Variant generation failed for", q.id);
               }
             }
@@ -142,6 +149,7 @@ const MockExamSession = () => {
       // results screen still works after a refresh or a later revisit.
       const examRecord = {
         bank_id: bankId,
+        preset_id: location.state?.presetId || 'semester',
         duration_minutes: location.state?.duration,
         total_questions: currentQuestions.length,
         questions_json: JSON.stringify(currentQuestions),
@@ -152,7 +160,12 @@ const MockExamSession = () => {
       const mockExamId = await repository.db.mock_exams.add(examRecord);
 
       navigate(`/mock-exam/results/${mockExamId}`, {
-        state: { questions: currentQuestions, answers: currentAnswers }
+        state: {
+          questions: currentQuestions,
+          answers: currentAnswers,
+          presetId: location.state?.presetId || 'semester',
+          bankId,
+        }
       });
     } catch (error) {
       console.error('Failed to submit exam:', error);
@@ -219,15 +232,14 @@ const MockExamSession = () => {
           
           <div className="question-text">
             {currentQuestion.isVariant && <span className="variant-badge">AI Variant</span>}
-            <p>{currentQuestion.text}</p>
           </div>
 
           <div className="answer-area">
-            <textarea
-              placeholder="Type your answer here..."
+            <QuizQuestionInput
+              question={currentQuestion}
+              index={currentIndex}
               value={answers[currentQuestion.id] || ''}
-              onChange={(e) => handleAnswerChange(e.target.value)}
-              className="textarea answer-textarea"
+              onChange={(val) => handleAnswerChange(val)}
             />
           </div>
 

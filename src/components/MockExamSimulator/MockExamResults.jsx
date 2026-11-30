@@ -1,6 +1,13 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { analyzeMockExamPerformance } from '../../core/api/aiService';
+import {
+  getExamPreset,
+  gradeQuizSession,
+  convertMissedQuestionsToFlashcards,
+} from '../../core/quiz/quizEngine';
+import { recordQuizPerformance } from '../../core/analytics/weaknessDetector';
+import { QuizResultSummary } from '../QuizEngine/QuizEngine';
 import MarkdownRenderer from '../MarkdownRenderer/MarkdownRenderer';
 import GeneratingState from '../GeneratingState/GeneratingState';
 import GenerationError from '../GenerationError/GenerationError';
@@ -12,10 +19,14 @@ const MockExamResults = () => {
   const { examId } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
-  
+
   const [analysis, setAnalysis] = useState('');
+  const [gradedSummary, setGradedSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [convertingCards, setConvertingCards] = useState(false);
+  const [convertedResult, setConvertedResult] = useState(null);
+  const [examContext, setExamContext] = useState({ bankId: location.state?.bankId || null, presetId: location.state?.presetId || 'semester' });
   const [paper, setPaper] = useState(() => {
     const state = location.state;
     return state && state.questions && state.answers
@@ -27,10 +38,10 @@ const MockExamResults = () => {
     setLoading(true);
     setError(null);
 
-    // Results are passed through router state for the normal flow, but a
-    // refresh (or reopening from history) has no state — rebuild from IndexedDB.
     let questions = location.state?.questions;
     let answers = location.state?.answers;
+    let presetId = location.state?.presetId || 'semester';
+    let bankId = location.state?.bankId || null;
     let savedAnalysis = '';
 
     if (!questions || !answers) {
@@ -52,6 +63,8 @@ const MockExamResults = () => {
         questions = [];
         answers = {};
       }
+      presetId = record.preset_id || 'semester';
+      bankId = record.bank_id || null;
       savedAnalysis = record.ai_analysis || '';
     }
 
@@ -61,7 +74,18 @@ const MockExamResults = () => {
       return;
     }
 
+    setExamContext({ bankId, presetId });
     setPaper({ questions, answers: answers || {} });
+
+    const graded = await gradeQuizSession(questions, answers || {}, {
+      presetId,
+      useAi: !savedAnalysis,
+    });
+    setGradedSummary(graded);
+
+    if (bankId) {
+      recordQuizPerformance('guest', `qb_${bankId}`, graded.accuracyPct).catch(() => {});
+    }
 
     if (savedAnalysis) {
       setAnalysis(savedAnalysis);
@@ -70,18 +94,21 @@ const MockExamResults = () => {
     }
 
     try {
-      const result = await analyzeMockExamPerformance(questions, answers || {});
+      const preset = getExamPreset(presetId);
+      const result = await analyzeMockExamPerformance(questions, answers || {}, preset.label);
       setAnalysis(result);
-      
-      // Save the AI analysis back to the mock exam record
+
       if (examId) {
-        await repository.db.mock_exams.update(Number(examId), {
-          ai_analysis: result
-        }).catch(() => {});
+        await repository.db.mock_exams
+          .update(Number(examId), {
+            ai_analysis: result,
+            score: graded.accuracyPct,
+          })
+          .catch(() => {});
       }
     } catch (err) {
-      console.error("Analysis failed", err);
-      setError('The AI service did not respond. This is usually temporary.');
+      console.error('Analysis failed', err);
+      setError('AI summary unavailable right now, but itemized grading below is complete.');
     } finally {
       setLoading(false);
     }
@@ -90,6 +117,21 @@ const MockExamResults = () => {
   useEffect(() => {
     analyzeResults();
   }, [analyzeResults]);
+
+  const handleConvertMissed = async () => {
+    if (!gradedSummary?.missedItems?.length) return;
+    setConvertingCards(true);
+    try {
+      const res = await convertMissedQuestionsToFlashcards({
+        topicId: examContext.bankId ? `qb_${examContext.bankId}` : 'mock_exam_review',
+        topicTitle: 'Mock Exam',
+        missedItems: gradedSummary.missedItems,
+      });
+      setConvertedResult(res);
+    } finally {
+      setConvertingCards(false);
+    }
+  };
 
   const questions = paper?.questions || [];
   const answers = paper?.answers || {};
@@ -103,8 +145,16 @@ const MockExamResults = () => {
         <h1>Mock Exam Results</h1>
       </div>
 
+      {gradedSummary && (
+        <QuizResultSummary
+          gradedSummary={gradedSummary}
+          onConvertMissedToFlashcards={handleConvertMissed}
+          convertingFlashcards={convertingCards}
+          convertedResult={convertedResult}
+        />
+      )}
+
       <div className="results-grid">
-        {/* Left Column: AI Analysis */}
         <div className="results-analysis">
           <h2><CheckCircle size={24} className="icon-success" /> Performance Analysis</h2>
           {loading ? (
@@ -116,7 +166,7 @@ const MockExamResults = () => {
             </div>
           ) : error ? (
             <GenerationError
-              title="Couldn't analyze this exam"
+              title="AI summary unavailable"
               message={error}
               onRetry={analyzeResults}
               retrying={loading}
@@ -128,21 +178,32 @@ const MockExamResults = () => {
           )}
         </div>
 
-        {/* Right Column: Submitted Answers Review */}
         <div className="results-review">
-          <h2>Submitted Answers</h2>
+          <h2>Submitted Answers &amp; Explanations</h2>
           <div className="review-list">
-            {questions.map((q, i) => (
-              <div key={q.id} className="review-item">
-                <div className="review-question">
-                  <strong>Q{i + 1}:</strong> {q.text} <span className="marks-badge">({q.marks} Marks)</span>
+            {questions.map((q, i) => {
+              const itemResult = gradedSummary?.results?.[i];
+              return (
+                <div key={q.id || i} className="review-item">
+                  <div className="review-question">
+                    <strong>Q{i + 1}:</strong> {q.text || q.question}{' '}
+                    <span className="marks-badge">
+                      ({itemResult ? `${itemResult.earnedMarks}/${q.marks || itemResult.marks}` : `${q.marks} Marks`})
+                    </span>
+                  </div>
+                  <div className="review-answer">
+                    <strong>Your Answer:</strong>
+                    <p>{answers[q.id] || answers[i] || <span className="no-answer">Not Answered</span>}</p>
+                  </div>
+                  {itemResult?.whyFeedback && (
+                    <div className={`qe-feedback is-${itemResult.status}`}>
+                      <strong>{itemResult.isCorrect ? 'Why right:' : 'Why wrong:'}</strong>{' '}
+                      <span>{itemResult.whyFeedback}</span>
+                    </div>
+                  )}
                 </div>
-                <div className="review-answer">
-                  <strong>Your Answer:</strong>
-                  <p>{answers[q.id] || <span className="no-answer">Not Answered</span>}</p>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>

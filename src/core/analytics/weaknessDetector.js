@@ -36,6 +36,16 @@ export const analyzeWeaknesses = async (userId = 'guest') => {
     if (e.action_type !== 'coding_problem_attempt' && e.accuracy_score !== null && e.accuracy_score < 60) {
       topicScores[e.topic_id].score += (100 - e.accuracy_score) * 0.5;
     }
+
+    // Extra signal when a student fails a quiz/mock exam (< 50%)
+    if (e.action_type === 'quiz_attempt' && e.accuracy_score !== null && e.accuracy_score < 50) {
+      topicScores[e.topic_id].score += 15;
+    }
+
+    // Reward strong quiz mastery
+    if (e.action_type === 'quiz_attempt' && e.accuracy_score !== null && e.accuracy_score >= 85) {
+      topicScores[e.topic_id].score -= 15;
+    }
     
     // Penalize pomodoros if they keep stacking up
     if (e.action_type === 'pomodoro_complete') {
@@ -88,4 +98,28 @@ export const analyzeWeaknesses = async (userId = 'guest') => {
       }
     }
   }
+};
+
+/**
+ * Logs a completed quiz or mock exam accuracy score for a topic and recalculates weaknesses.
+ */
+export const recordQuizPerformance = async (
+  userId = 'guest',
+  topicId,
+  accuracyScore,
+  durationSeconds = 0
+) => {
+  if (!topicId) return null;
+  const clamped = Math.max(0, Math.min(100, Math.round(Number(accuracyScore) || 0)));
+  await db.user_analytics.add({
+    id: uuidv4(),
+    user_id: userId,
+    topic_id: topicId,
+    action_type: 'quiz_attempt',
+    duration_seconds: durationSeconds,
+    accuracy_score: clamped,
+    created_at: new Date().toISOString(),
+  });
+  await analyzeWeaknesses(userId);
+  return clamped;
 };
