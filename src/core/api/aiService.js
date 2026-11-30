@@ -1368,6 +1368,35 @@ Return ONLY valid JSON:
   },
 ];
 
+export const gradeEssayDraftPrompt = ({ prompt, rubric = '', maxMarks = 20, draftText }) => {
+  const perCriterion = Math.round((maxMarks / 4) * 10) / 10;
+  return [
+    {
+      role: 'system',
+      content: `You are a supportive academic writing coach grading a student's draft out of ${maxMarks} marks.
+CRITICAL COACHING RULE: Do NOT rewrite or auto-generate the essay for the student. Diagnose weak spots, quote short exact excerpts from their draft, and give actionable next-step edits they can write themselves.
+Return ONLY valid JSON:
+{
+  "overallSummary": "2-3 sentence constructive summary",
+  "criteria": [
+    { "id": "clarity", "label": "Clarity", "score": number, "maxScore": ${perCriterion}, "feedback": "..." },
+    { "id": "structure", "label": "Structure", "score": number, "maxScore": ${perCriterion}, "feedback": "..." },
+    { "id": "accuracy", "label": "Technical Accuracy", "score": number, "maxScore": ${perCriterion}, "feedback": "..." },
+    { "id": "completeness", "label": "Completeness", "score": number, "maxScore": ${perCriterion}, "feedback": "..." }
+  ],
+  "inlineSuggestions": [
+    { "quote": "exact short excerpt from draft", "issue": "Evidence / Clarity / Depth / Logic", "suggestion": "Specific fix the student should make" }
+  ],
+  "nextSteps": ["Concrete step 1", "Concrete step 2", "Concrete step 3"]
+}`,
+    },
+    {
+      role: 'user',
+      content: `Prompt / Question:\n${prompt}\n\nRubric / Criteria Notes:\n${rubric || `Standard ${maxMarks}-mark academic rubric.`}\n\nStudent Draft:\n${draftText}`,
+    },
+  ];
+};
+
 export const parseNaturalLanguageScheduleWithAI = async (command, context = {}) => {
   const prompt = [
     {
