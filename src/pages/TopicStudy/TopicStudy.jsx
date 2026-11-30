@@ -40,6 +40,18 @@ import { ArrowLeft, RefreshCw, Bookmark, BookmarkCheck, StickyNote, Plus, Trash2
 import MarkdownRenderer from '../../components/MarkdownRenderer/MarkdownRenderer';
 import MermaidRenderer from '../../components/MarkdownRenderer/MermaidRenderer';
 import YouTubeLinker from '../../components/YouTubeLinker/YouTubeLinker';
+import {
+  QuizConfigurator,
+  QuizQuestionInput,
+  QuizResultSummary,
+} from '../../components/QuizEngine/QuizEngine';
+import {
+  getExamPreset,
+  normalizeQuizQuestion,
+  gradeQuizSession,
+  convertMissedQuestionsToFlashcards,
+} from '../../core/quiz/quizEngine';
+import { recordQuizPerformance } from '../../core/analytics/weaknessDetector';
 import { awardXP } from '../../core/gamification/xpEngine';
 import { updateQuestProgress } from '../../core/gamification/dailyQuests';
 import { updateWeeklyChallengeProgress } from '../../core/gamification/weeklyChallenges';
@@ -214,6 +226,13 @@ export default function TopicStudy() {
   const [quizAnswers, setQuizAnswers] = useState({});
   const [showQuizResult, setShowQuizResult] = useState(false);
   const [quizError, setQuizError] = useState(null);
+  const [quizPresetId, setQuizPresetId] = useState('semester');
+  const [quizTypes, setQuizTypes] = useState(['mcq', 'true_false', 'fill_blank', 'short_answer']);
+  const [quizCount, setQuizCount] = useState(5);
+  const [quizGraded, setQuizGraded] = useState(null);
+  const [isGradingQuiz, setIsGradingQuiz] = useState(false);
+  const [isConvertingCards, setIsConvertingCards] = useState(false);
+  const [convertedCardsResult, setConvertedCardsResult] = useState(null);
 
   const [conceptWeb, setConceptWeb] = useState('');
   const [isGeneratingConceptWeb, setIsGeneratingConceptWeb] = useState(false);
@@ -363,6 +382,8 @@ export default function TopicStudy() {
     setQuizAnswers({});
     setShowQuizResult(false);
     setQuizError(null);
+    setQuizGraded(null);
+    setConvertedCardsResult(null);
     setPodcastScript('');
     setPodcastError(null);
     setShowPodcast(false);
@@ -872,6 +893,22 @@ export default function TopicStudy() {
     setIsGeneratingPodcast(false);
   };
 
+  const handlePresetChange = (preset) => {
+    setQuizPresetId(preset.id);
+    if (Array.isArray(preset.defaultTypes) && preset.defaultTypes.length > 0) {
+      setQuizTypes(preset.defaultTypes);
+    }
+  };
+
+  const handleToggleQuizType = (typeId) => {
+    setQuizTypes((prev) => {
+      if (prev.includes(typeId)) {
+        return prev.length > 1 ? prev.filter((id) => id !== typeId) : prev;
+      }
+      return [...prev, typeId];
+    });
+  };
+
   const handleGenerateQuickQuiz = async (overrideTitle, overrideContent) => {
     const useOverride = typeof overrideTitle === 'string' && typeof overrideContent === 'string';
     const payload = useOverride
@@ -879,19 +916,28 @@ export default function TopicStudy() {
       : getScopePayload();
     if (!payload.scopeContent) return;
 
+    const preset = getExamPreset(quizPresetId);
     setShowTurnInto(false);
     setShowQuizResult(false);
+    setQuizGraded(null);
+    setConvertedCardsResult(null);
     setQuizAnswers({});
     setQuickQuiz(null);
     setQuizError(null);
     setIsGeneratingQuiz(true);
     try {
-      const prompt = generateQuickQuizPrompt(payload.scopeTitle, payload.scopeContent);
+      const prompt = generateQuickQuizPrompt(payload.scopeTitle, payload.scopeContent, {
+        count: quizCount,
+        types: quizTypes,
+        presetLabel: preset.label,
+        presetRubric: preset.rubricNote,
+        difficulty: preset.difficulty,
+      });
       let jsonString = '';
       await callOpenRouterStream(prompt, (t) => { jsonString = t; });
       const parsed = extractJson(jsonString);
-      if (Array.isArray(parsed)) {
-        setQuickQuiz(parsed);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        setQuickQuiz(parsed.map((q, idx) => normalizeQuizQuestion(q, idx)));
         requestAnimationFrame(() => {
           quizPanelRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
         });
@@ -909,8 +955,48 @@ export default function TopicStudy() {
     setQuizAnswers(prev => ({ ...prev, [qIndex]: option }));
   };
 
-  const handleQuizSubmit = () => {
-    setShowQuizResult(true);
+  const handleQuizSubmit = async () => {
+    if (!quickQuiz) return;
+    setIsGradingQuiz(true);
+    try {
+      const graded = await gradeQuizSession(quickQuiz, quizAnswers, {
+        presetId: quizPresetId,
+        useAi: true,
+      });
+      setQuizGraded(graded);
+      setShowQuizResult(true);
+      try {
+        await recordQuizPerformance('guest', topicId, graded.accuracyPct);
+      } catch {
+        // Non-blocking analytics persistence
+      }
+    } finally {
+      setIsGradingQuiz(false);
+    }
+  };
+
+  const handleConvertMissed = async () => {
+    if (!quizGraded?.missedItems?.length) return;
+    setIsConvertingCards(true);
+    try {
+      const res = await convertMissedQuestionsToFlashcards({
+        topicId,
+        topicTitle: topic?.title || 'Topic Quiz',
+        missedItems: quizGraded.missedItems,
+      });
+      setConvertedCardsResult(res);
+      toast(
+        res.createdCount > 0
+          ? `Added ${res.createdCount} missed question flashcards to your deck!`
+          : 'All missed questions are already in your flashcard deck.',
+        'success'
+      );
+    } catch (err) {
+      console.error(err);
+      toast('Failed to create flashcards from missed questions.', 'error');
+    } finally {
+      setIsConvertingCards(false);
+    }
   };
 
   const handleGenerateConceptWeb = async (overrideTitle, overrideContent) => {
@@ -1742,57 +1828,70 @@ export default function TopicStudy() {
           </div>
         )}
 
-        {/* Quick Quiz Panel */}
+        {/* Quick Quiz (QuizFetch) Panel */}
         {quickQuiz && (
           <div className="ts-panel quiz-panel" ref={quizPanelRef}>
             <div className="ts-panel-head">
-              <h2>Quick quiz</h2>
-              <button type="button" className="ts-icon-btn is-small" onClick={() => setQuickQuiz(null)} aria-label="Close quiz">
-                <X size={16} />
-              </button>
+              <h2>QuizFetch · Adaptive Quiz</h2>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => handleGenerateQuickQuiz()}
+                  disabled={isGeneratingQuiz}
+                >
+                  <RefreshCw size={13} aria-hidden="true" />
+                  Rebuild quiz
+                </button>
+                <button type="button" className="ts-icon-btn is-small" onClick={() => setQuickQuiz(null)} aria-label="Close quiz">
+                  <X size={16} />
+                </button>
+              </div>
             </div>
+
+            <QuizConfigurator
+              compact
+              presetId={quizPresetId}
+              onPresetChange={handlePresetChange}
+              selectedTypes={quizTypes}
+              onToggleType={handleToggleQuizType}
+              questionCount={quizCount}
+              onCountChange={setQuizCount}
+            />
+
             <div className="quiz-questions">
               {quickQuiz.map((q, i) => (
-                <div key={i} className="quiz-question">
-                  <p className="quiz-question-text">{i + 1}. {q.question}</p>
-                  <div className="quiz-options">
-                    {q.options.map((opt, j) => {
-                      const isSelected = quizAnswers[i] === opt;
-                      const isCorrect = opt === q.answer;
-                      const showStatus = showQuizResult;
-                      const state = showStatus
-                        ? (isCorrect ? 'is-correct' : isSelected ? 'is-wrong' : '')
-                        : (isSelected ? 'is-selected' : '');
-
-                      return (
-                        <button
-                          key={j}
-                          type="button"
-                          className={`quiz-option ${state}`}
-                          onClick={() => !showQuizResult && handleQuizSelect(i, opt)}
-                          disabled={showQuizResult}
-                        >
-                          <span className="quiz-option-letter" aria-hidden="true">{String.fromCharCode(65 + j)}</span>
-                          <span className="quiz-option-text">{opt}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                  {showQuizResult && (
-                    <p className="quiz-explanation">
-                      <strong>Why:</strong> {q.explanation}
-                    </p>
-                  )}
-                </div>
+                <QuizQuestionInput
+                  key={q.id || i}
+                  question={q}
+                  index={i}
+                  value={quizAnswers[i] ?? ''}
+                  onChange={(val) => handleQuizSelect(i, val)}
+                  gradedResult={showQuizResult ? quizGraded?.results?.[i] || null : null}
+                  disabled={isGradingQuiz}
+                />
               ))}
             </div>
-            {!showQuizResult && Object.keys(quizAnswers).length === quickQuiz.length && (
-              <button type="button" className="btn btn-primary btn-lg quiz-submit" onClick={handleQuizSubmit}>Submit answers</button>
-            )}
-            {showQuizResult && (
-              <p className="quiz-score">
-                You scored <strong>{quickQuiz.filter((q, i) => quizAnswers[i] === q.answer).length}</strong> / {quickQuiz.length}
-              </p>
+
+            {!showQuizResult &&
+              quickQuiz.every((_, i) => String(quizAnswers[i] ?? '').trim().length > 0) && (
+                <button
+                  type="button"
+                  className="btn btn-primary btn-lg quiz-submit"
+                  onClick={handleQuizSubmit}
+                  disabled={isGradingQuiz}
+                >
+                  {isGradingQuiz ? 'Grading answers…' : 'Submit answers'}
+                </button>
+              )}
+
+            {showQuizResult && quizGraded && (
+              <QuizResultSummary
+                gradedSummary={quizGraded}
+                onConvertMissedToFlashcards={handleConvertMissed}
+                convertingFlashcards={isConvertingCards}
+                convertedResult={convertedCardsResult}
+              />
             )}
           </div>
         )}

@@ -984,10 +984,38 @@ export const generatePodcastScriptPrompt = (topicTitle, contentString) => [
   { role: 'user', content: `Topic: ${topicTitle}\n\nContent:\n${contentString}\n\nGenerate a transcript. Use format:\n**Host**: ...\n**Expert**: ...` }
 ];
 
-export const generateQuickQuizPrompt = (topicTitle, contentString) => [
-  { role: 'system', content: `You are an AI quiz generator. Create exactly 3 multiple-choice questions based on the content. Output ONLY a valid JSON array of objects with keys: "question", "options" (array of 4 strings), "answer" (string matching one option exactly), "explanation" (string).` },
-  { role: 'user', content: `Topic: ${topicTitle}\n\nContent:\n${contentString}\n\nGenerate the JSON.` }
-];
+export const generateQuickQuizPrompt = (topicTitle, contentString, options = {}) => {
+  const {
+    count = 5,
+    types = ['mcq', 'true_false', 'fill_blank'],
+    presetLabel = 'University Semester Exam',
+    presetRubric = 'Balanced conceptual understanding, worked reasoning, and precise terminology.',
+    difficulty = 'medium',
+  } = options;
+
+  const allowedTypes = Array.isArray(types) && types.length > 0 ? types : ['mcq'];
+  const typeList = allowedTypes.join(', ');
+
+  return [
+    {
+      role: 'system',
+      content: `You are QuizFetch, an expert adaptive assessment builder.
+Create exactly ${count} questions aligned with the "${presetLabel}" exam format (difficulty: ${difficulty}; focus: ${presetRubric}).
+Distribute across ONLY these requested types: [${typeList}].
+Supported schemas per type:
+- "mcq": { "type": "mcq", "question": "...", "options": ["...", "...", "...", "..."], "answer": "exact option string", "explanation": "..." }
+- "true_false": { "type": "true_false", "question": "Clear declarative statement", "options": ["True", "False"], "answer": "True" or "False", "explanation": "..." }
+- "fill_blank": { "type": "fill_blank", "question": "Sentence containing ______ for the missing term", "answer": "short term or number", "acceptableAnswers": ["synonym"], "explanation": "..." }
+- "short_answer": { "type": "short_answer", "question": "...", "answer": "2-3 sentence model answer", "keywords": ["key1", "key2", "key3"], "explanation": "..." }
+- "free_response": { "type": "free_response", "question": "Deep multi-part or trade-off question", "answer": "thorough model answer", "keywords": ["key1", "key2", "key3", "key4"], "explanation": "..." }
+Output ONLY a valid JSON array matching these schemas.`
+    },
+    {
+      role: 'user',
+      content: `Topic: ${topicTitle}\n\nStudy Material:\n${contentString}\n\nGenerate ${count} questions as JSON.`
+    }
+  ];
+};
 
 export const generateConceptWebPrompt = (topicTitle, contentString) => [
   { role: 'system', content: `You are a Mermaid.js mindmap generator. Return ONLY one fenced mermaid code block. Use valid mindmap syntax: the first line is "mindmap", the second is "  root((Topic))", then each child on its own line with consistent indentation. Never use arrows (-->), colons, or brackets inside node text. Keep every label short and plain.` },
@@ -1217,18 +1245,45 @@ export const generateQuestionVariant = async (questionText, marks) => {
   return extractJson(response);
 };
 
-export const analyzeMockExamPerformance = async (questions, userAnswers) => {
+export const analyzeMockExamPerformance = async (questions, userAnswers, presetLabel = 'University Semester Exam') => {
   const messages = [
     {
       role: "system",
-      content: "You are an expert examiner. Analyze the student's mock exam performance and provide a detailed markdown report."
+      content: `You are an expert examiner grading under the "${presetLabel}" rubric. Analyze the student's mock exam performance and provide a detailed, actionable markdown report.`
     },
     {
       role: "user",
-      content: `Here is a mock exam submission.\nQuestions:\n${JSON.stringify(questions.map(q => ({ id: q.id, text: q.text, marks: q.marks })))}\n\nStudent's Answers:\n${JSON.stringify(userAnswers)}\n\nPlease provide a Markdown report that includes:\n1. Overall Score estimation (out of total marks)\n2. Breakdown of Strengths\n3. Breakdown of Weaknesses\n4. Recommended Revision Strategy`
+      content: `Exam Style: ${presetLabel}\nQuestions:\n${JSON.stringify(questions.map(q => ({ id: q.id, type: q.type || 'short_answer', text: q.text || q.question, marks: q.marks, expected: q.answer })))}\n\nStudent's Answers:\n${JSON.stringify(userAnswers)}\n\nPlease provide a Markdown report that includes:\n1. Overall Score estimation (out of total marks)\n2. Breakdown of Strengths\n3. Why missed/weak answers fell short\n4. Recommended Revision Strategy`
     }
   ];
   return await callOpenRouter(messages);
+};
+
+export const gradeQuizWithAI = async (items, preset = {}) => {
+  const messages = [
+    {
+      role: 'system',
+      content: `You are an expert grader evaluating student answers under "${preset.label || 'Standard Exam'}" rules (${preset.rubricNote || 'fair, constructive grading'}).
+Return ONLY a valid JSON array with one entry per item:
+[{ "index": number, "isCorrect": boolean, "earnedMarks": number, "whyFeedback": "Concise explanation of why the student's answer is right or wrong compared to the expected answer." }]`
+    },
+    {
+      role: 'user',
+      content: JSON.stringify(
+        items.map((item) => ({
+          index: item.index,
+          type: item.type,
+          question: item.question,
+          marks: item.marks,
+          expectedAnswer: item.expectedAnswer,
+          keywords: item.keywords,
+          studentAnswer: item.userAnswer,
+        }))
+      )
+    }
+  ];
+  const response = await callOpenRouter(messages);
+  return extractJson(response);
 };
 
 export const analyzeWrongAnswer = async (questionText, wrongAnswer) => {

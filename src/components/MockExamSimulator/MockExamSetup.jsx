@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Play, Clock, FileQuestion, BookOpen, AlertCircle } from 'lucide-react';
 import * as repository from '../../data/repository';
 import GeneratingState from '../GeneratingState/GeneratingState';
+import { QuizConfigurator } from '../QuizEngine/QuizEngine';
 import './MockExam.css';
 
 const MockExamSetup = () => {
@@ -16,6 +17,8 @@ const MockExamSetup = () => {
   const [duration, setDuration] = useState(60); // minutes
   const [questionCount, setQuestionCount] = useState(10);
   const [includeVariants, setIncludeVariants] = useState(false);
+  const [presetId, setPresetId] = useState('semester');
+  const [selectedTypes, setSelectedTypes] = useState(['mcq', 'short_answer', 'free_response']);
 
   useEffect(() => {
     const loadData = async () => {
@@ -37,12 +40,30 @@ const MockExamSetup = () => {
     loadData();
   }, [bankId]);
 
+  const handlePresetChange = (preset) => {
+    setPresetId(preset.id);
+    if (Array.isArray(preset.defaultTypes) && preset.defaultTypes.length > 0) {
+      setSelectedTypes(preset.defaultTypes);
+    }
+  };
+
+  const handleToggleType = (typeId) => {
+    setSelectedTypes((prev) => {
+      if (prev.includes(typeId)) {
+        return prev.length > 1 ? prev.filter((id) => id !== typeId) : prev;
+      }
+      return [...prev, typeId];
+    });
+  };
+
   const handleStart = () => {
     navigate(`/mock-exam/session/${bankId}`, {
       state: {
         duration,
         questionCount,
-        includeVariants
+        includeVariants,
+        presetId,
+        selectedTypes,
       }
     });
   };
@@ -122,6 +143,14 @@ const MockExamSetup = () => {
               <span className="slider-value">{questionCount} / {availableQuestions}</span>
             </div>
           </div>
+
+          <QuizConfigurator
+            presetId={presetId}
+            onPresetChange={handlePresetChange}
+            selectedTypes={selectedTypes}
+            onToggleType={handleToggleType}
+            showCount={false}
+          />
 
           <div className="form-group checkbox-group">
             <label className="checkbox-label">

@@ -30,7 +30,7 @@ Every time you start a new task below, follow this exact sequence:
 - [x] **Task 8:** Interactive Calendar Grid (Day / Week / Month) & Natural-Language Scheduling
 
 ### Phase 3 — Assessment, Multimodal & Gamified Study Suite
-- [ ] **Task 9:** Unified Multi-Type Quiz Engine ("QuizFetch") & Exam-Format Presets
+- [x] **Task 9:** Unified Multi-Type Quiz Engine ("QuizFetch") & Exam-Format Presets
 - [ ] **Task 10:** Chaptered Two-Host Audio Recap Player & Persistent Mini-Player
 - [ ] **Task 11:** Live Lecture Recorder & Real-Time Transcript-to-Notes Pipeline
 - [ ] **Task 12:** Study Arcade (`/arcade`) — Match, Speed Blitz & Survival Games
@@ -173,19 +173,19 @@ Every time you start a new task below, follow this exact sequence:
 ## Phase 3 — Assessment, Multimodal & Gamified Study Suite
 
 ### Task 9: Unified Multi-Type Quiz Engine ("QuizFetch") & Exam-Format Presets
-- **Status:** `[ ]` Not Started
+- **Status:** `[x]` Completed
 - **Reverse-Engineer URLs:**
   - `https://www.studyfetch.com`
   - `https://www.studyfetch.com/features/quizzes`
   - `https://www.studyfetch.com/features/practice-tests`
   - `https://www.studyfetch.com/features/exam-specific`
-- **Target Files:** `src/pages/TopicStudy/TopicStudy.jsx`, `src/pages/QuestionBankView/QuestionBankView.jsx`, `src/components/MockExamSimulator/`, `src/core/api/aiService.js`, `src/core/analytics/weaknessDetector.js`
+- **Target Files:** `src/core/quiz/quizEngine.js`, `src/components/QuizEngine/QuizEngine.jsx`, `src/pages/TopicStudy/TopicStudy.jsx`, `src/components/MockExamSimulator/`, `src/core/api/aiService.js`, `src/core/analytics/weaknessDetector.js`
 - **Checklist:**
-  - [ ] Inspect `https://www.studyfetch.com/features/quizzes`, `https://www.studyfetch.com/features/practice-tests`, and `https://www.studyfetch.com/features/exam-specific` for quiz configurator, question formats, and wrong-answer AI explanations.
-  - [ ] Upgrade quiz generation to support configurable **Question Types**: Multiple Choice, True/False, Fill-in-the-Blank, Short Answer, and Free Response.
-  - [ ] Add **Exam Style Presets** (e.g., *University Semester Exam*, *GATE / Technical CS*, *Coding Interview*, *Rapid Drill*) controlling difficulty and marking rubrics.
-  - [ ] Add AI grading + tailored **"Why this is right/wrong"** explanations for every missed question, feeding mistakes into `weaknessDetector.js` and offering 1-click *"Turn missed questions into Flashcards"*.
-  - [ ] Verify scoring accuracy and `npm run build`.
+  - [x] Inspect `https://www.studyfetch.com/features/quizzes`, `https://www.studyfetch.com/features/practice-tests`, and `https://www.studyfetch.com/features/exam-specific` for quiz configurator, question formats, and wrong-answer AI explanations.
+  - [x] Upgrade quiz generation to support configurable **Question Types**: Multiple Choice, True/False, Fill-in-the-Blank, Short Answer, and Free Response.
+  - [x] Add **Exam Style Presets** (e.g., *University Semester Exam*, *GATE / Technical CS*, *Coding Interview*, *Rapid Drill*) controlling difficulty and marking rubrics.
+  - [x] Add AI grading + tailored **"Why this is right/wrong"** explanations for every missed question, feeding mistakes into `weaknessDetector.js` and offering 1-click *"Turn missed questions into Flashcards"*.
+  - [x] Verify scoring accuracy and `npm run build`.
 
 ---
 
