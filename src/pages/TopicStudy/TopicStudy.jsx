@@ -1798,7 +1798,16 @@ export default function TopicStudy() {
         )}
 
         {displayData?.video_queries && displayData.video_queries.length > 0 && (
-          <YouTubeLinker queries={displayData.video_queries} />
+          <YouTubeLinker
+            queries={displayData.video_queries}
+            subjectId={subject?.id || null}
+            onTranscriptImported={(saved) => {
+              setSources((prev) => [saved, ...prev]);
+              setSelectedSourceId(saved.id);
+              setSourcePage(1);
+              setShowSource(true);
+            }}
+          />
         )}
     </div>
   );

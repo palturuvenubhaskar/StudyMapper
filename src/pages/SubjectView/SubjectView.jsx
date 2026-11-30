@@ -548,12 +548,12 @@ export default function SubjectView() {
           <span className="sv-icon is-amber"><FileText size={15} /></span>
           <div className="sv-card-copy">
             <h2>Course Materials</h2>
-            <p>Uploaded PDFs, slides, and images are stored locally for side-by-side viewing inside topic notes.</p>
+            <p>Uploaded PDFs, PPTX slides, and images are stored locally for side-by-side viewing inside topic notes.</p>
           </div>
           <input
             ref={materialInputRef}
             type="file"
-            accept=".pdf,.docx,.doc,.txt,.md,image/*"
+            accept=".pdf,.pptx,.docx,.doc,.txt,.md,image/*"
             hidden
             onChange={handleAddMaterial}
           />

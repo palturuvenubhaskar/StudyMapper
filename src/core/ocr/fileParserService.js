@@ -1,7 +1,128 @@
+const decodeXmlEntities = (str) =>
+  String(str || '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(Number(dec)))
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCodePoint(parseInt(hex, 16)));
+
+const inflateDeflateRaw = async (compressedBytes) => {
+  if (typeof DecompressionStream !== 'undefined') {
+    const stream = new Blob([compressedBytes])
+      .stream()
+      .pipeThrough(new DecompressionStream('deflate-raw'));
+    const buffer = await new Response(stream).arrayBuffer();
+    return new Uint8Array(buffer);
+  }
+  throw new Error('Deflate decompression is not supported in this browser environment.');
+};
+
+const extractSlideTextFromXml = (xml) => {
+  const paragraphs = String(xml || '').match(/<a:p\b[\s\S]*?<\/a:p>/g) || [];
+  if (paragraphs.length === 0) {
+    const runs = [...String(xml || '').matchAll(/<a:t\b[^>]*>([\s\S]*?)<\/a:t>/g)]
+      .map((m) => decodeXmlEntities(m[1]))
+      .filter(Boolean);
+    return runs.join(' ').trim();
+  }
+
+  return paragraphs
+    .map((p) => {
+      const runs = [...p.matchAll(/<a:t\b[^>]*>([\s\S]*?)<\/a:t>/g)]
+        .map((m) => decodeXmlEntities(m[1]))
+        .join('');
+      return runs.trim();
+    })
+    .filter(Boolean)
+    .join('\n');
+};
+
+/**
+ * Extract slide-indexed text from a `.pptx` zip ArrayBuffer (`ppt/slides/slide*.xml`).
+ * Uses native ZIP Central Directory + DecompressionStream('deflate-raw') with no extra deps.
+ */
+export const extractPptxSlidesFromBuffer = async (arrayBuffer) => {
+  const bytes = new Uint8Array(arrayBuffer);
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+
+  // Locate End of Central Directory signature (0x06054b50)
+  let eocdOffset = -1;
+  const minOffset = Math.max(0, bytes.length - 65557);
+  for (let i = bytes.length - 22; i >= minOffset; i--) {
+    if (view.getUint32(i, true) === 0x06054b50) {
+      eocdOffset = i;
+      break;
+    }
+  }
+  if (eocdOffset === -1) {
+    throw new Error('Invalid PPTX archive: missing ZIP directory.');
+  }
+
+  const totalEntries = view.getUint16(eocdOffset + 10, true);
+  let cdOffset = view.getUint32(eocdOffset + 16, true);
+  const decoder = new TextDecoder('utf-8');
+  const slideEntries = [];
+
+  for (let idx = 0; idx < totalEntries; idx++) {
+    if (cdOffset + 46 > bytes.length || view.getUint32(cdOffset, true) !== 0x02014b50) break;
+
+    const method = view.getUint16(cdOffset + 10, true);
+    const compressedSize = view.getUint32(cdOffset + 20, true);
+    const nameLen = view.getUint16(cdOffset + 28, true);
+    const extraLen = view.getUint16(cdOffset + 30, true);
+    const commentLen = view.getUint16(cdOffset + 32, true);
+    const localHeaderOffset = view.getUint32(cdOffset + 42, true);
+
+    const fileName = decoder.decode(bytes.subarray(cdOffset + 46, cdOffset + 46 + nameLen));
+    cdOffset += 46 + nameLen + extraLen + commentLen;
+
+    const match = /^ppt\/slides\/slide(\d+)\.xml$/i.exec(fileName);
+    if (!match) continue;
+
+    slideEntries.push({
+      slideNumber: parseInt(match[1], 10),
+      method,
+      compressedSize,
+      localHeaderOffset,
+    });
+  }
+
+  slideEntries.sort((a, b) => a.slideNumber - b.slideNumber);
+  if (slideEntries.length === 0) {
+    throw new Error('No slides found inside this PPTX file.');
+  }
+
+  const pages = [];
+  for (const entry of slideEntries) {
+    const lh = entry.localHeaderOffset;
+    if (lh + 30 > bytes.length || view.getUint32(lh, true) !== 0x04034b50) continue;
+    const lhNameLen = view.getUint16(lh + 26, true);
+    const lhExtraLen = view.getUint16(lh + 28, true);
+    const dataStart = lh + 30 + lhNameLen + lhExtraLen;
+    const rawSlice = bytes.subarray(dataStart, dataStart + entry.compressedSize);
+
+    let xmlBytes;
+    if (entry.method === 0) {
+      xmlBytes = rawSlice;
+    } else if (entry.method === 8) {
+      xmlBytes = await inflateDeflateRaw(rawSlice);
+    } else {
+      throw new Error(`Unsupported PPTX compression method (${entry.method}).`);
+    }
+
+    const xml = decoder.decode(xmlBytes);
+    const slideText = extractSlideTextFromXml(xml);
+    pages.push({ page: entry.slideNumber, text: slideText });
+  }
+
+  return pages;
+};
+
 /**
  * Extract page-indexed text chunks ({ fullText, pages: [{ page, text }] })
- * from PDFs, images, or DOCX files so uploaded materials can be stored and
- * cited by page number.
+ * from PDFs, PPTX slide decks, images, DOCX, or text files.
  */
 export const extractSourceFromFile = async (file) => {
   const type = file.type || '';
@@ -14,6 +135,16 @@ export const extractSourceFromFile = async (file) => {
       fullText: text,
       pages: [{ page: 1, text: text || '' }],
     };
+  } else if (
+    type === 'application/vnd.openxmlformats-officedocument.presentationml.presentation' ||
+    name.endsWith('.pptx')
+  ) {
+    const arrayBuffer = await file.arrayBuffer();
+    const pages = await extractPptxSlidesFromBuffer(arrayBuffer);
+    const fullText = pages
+      .map((p) => `--- Slide ${p.page} ---\n${p.text}`)
+      .join('\n\n');
+    return { fullText, pages };
   } else if (type === 'application/pdf' || name.endsWith('.pdf')) {
     const [pdfjsLib, { default: pdfWorker }] = await Promise.all([
       import('pdfjs-dist'),
@@ -128,7 +259,7 @@ export const extractSourceFromFile = async (file) => {
       pages: [{ page: 1, text: raw }],
     };
   } else {
-    throw new Error('Unsupported file type. Please upload an Image, PDF, DOCX, or text file.');
+    throw new Error('Unsupported file type. Please upload an Image, PDF, PPTX, DOCX, or text file.');
   }
 };
 

@@ -114,3 +114,25 @@
 .video-card:hover .video-action {
   color: var(--danger);
 }
+
+.linker-import-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border-subtle);
+}
+
+.linker-import-form .input {
+  flex: 1 1 240px;
+  height: 36px;
+  font-size: 0.82rem;
+}
+
+.linker-import-error {
+  width: 100%;
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--danger);
+}
