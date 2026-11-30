@@ -1,0 +1,370 @@
+.rp-page {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 32px 32px 64px;
+}
+
+.rp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.rp-eyebrow {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-brand);
+  margin-bottom: 4px;
+}
+
+.rp-title {
+  margin: 0 0 6px;
+  font-size: clamp(1.85rem, 3vw, 2.3rem);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+
+.rp-subtitle {
+  max-width: 58ch;
+  margin: 0;
+  font-size: 0.94rem;
+  color: var(--text-secondary);
+}
+
+.rp-mode-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.rp-cap-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  background: var(--bg-glass);
+  border: 1px solid var(--border-strong);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.rp-cap-badge.is-voice {
+  border-color: var(--accent-brand);
+  color: var(--accent-brand);
+}
+
+.rp-grid {
+  display: grid;
+  grid-template-columns: 360px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.rp-setup,
+.rp-stage {
+  padding: 22px;
+}
+
+.rp-setup h2 {
+  margin: 0 0 14px;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.rp-personas {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.rp-persona-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-light);
+  border-radius: 11px;
+  background: var(--bg-glass);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.rp-persona-card.is-active {
+  border-color: var(--accent-brand);
+  background: var(--accent-brand-soft);
+}
+
+.rp-persona-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.84rem;
+}
+
+.rp-persona-char {
+  font-size: 0.72rem;
+  font-weight: 650;
+  color: var(--accent-brand);
+}
+
+.rp-persona-card small {
+  font-size: 0.74rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.rp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.rp-field label {
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--text-secondary);
+}
+
+.rp-field .input {
+  background: var(--bg-glass);
+}
+
+.rp-start-btn {
+  width: 100%;
+  justify-content: center;
+  margin-top: 4px;
+}
+
+.rp-history {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-light);
+}
+
+.rp-history h3 {
+  margin: 0 0 8px;
+  font-size: 0.82rem;
+}
+
+.rp-history ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rp-history li {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--bg-glass);
+}
+
+.rp-idle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 360px;
+  text-align: center;
+  gap: 10px;
+  color: var(--text-secondary);
+}
+
+.rp-idle h2 {
+  margin: 4px 0 0;
+  color: var(--text-primary);
+}
+
+.rp-idle p {
+  max-width: 44ch;
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.rp-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.rp-chat-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-light);
+  font-size: 0.88rem;
+}
+
+.rp-chat-head span {
+  color: var(--text-secondary);
+}
+
+.rp-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 400px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.rp-msg {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--bg-glass);
+  border: 1px solid var(--border-light);
+}
+
+.rp-msg.is-user {
+  background: var(--accent-brand-soft);
+  border-color: var(--accent-brand);
+}
+
+.rp-msg-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.rp-speak-btn {
+  padding: 2px 6px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.rp-msg p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.rp-composer {
+  display: flex;
+  gap: 8px;
+  padding-top: 6px;
+}
+
+.rp-composer .input {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: var(--bg-glass);
+}
+
+.rp-debrief {
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-glass);
+}
+
+.rp-debrief-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.rp-debrief-head span {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.rp-debrief-head strong {
+  font-size: 1.35rem;
+}
+
+.rp-debrief-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rp-debrief-summary {
+  margin: 0 0 14px;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+
+.rp-debrief-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.rp-debrief-col {
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--card);
+}
+
+.rp-debrief-col h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: 0.82rem;
+}
+
+.rp-debrief-col.is-good h3 {
+  color: var(--success);
+}
+
+.rp-debrief-col.is-gap h3 {
+  color: #d97706;
+}
+
+.rp-debrief-col ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 980px) {
+  .rp-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .rp-page {
+    padding: 20px 14px 48px;
+  }
+
+  .rp-debrief-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

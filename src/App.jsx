@@ -52,6 +52,7 @@ const StudyPlanner = lazy(routeLoaders.studyPlanner);
 const LiveLecture = lazy(routeLoaders.liveLecture);
 const Arcade = lazy(routeLoaders.arcade);
 const EssayGrader = lazy(routeLoaders.essayGrader);
+const Roleplay = lazy(routeLoaders.roleplay);
 const AIAssistant = lazy(routeLoaders.aiAssistant);
 const Login = lazy(routeLoaders.login);
 
@@ -242,6 +243,7 @@ function AppContent() {
               <Route path="/live-lecture" element={<LiveLecture />} />
               <Route path="/arcade" element={<Arcade />} />
               <Route path="/essay-grader" element={<EssayGrader />} />
+              <Route path="/roleplay" element={<Roleplay />} />
 
               {/* Legal Routes */}
               <Route path="/privacy-policy" element={<PrivacyPolicy />} />

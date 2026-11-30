@@ -35,7 +35,7 @@ Every time you start a new task below, follow this exact sequence:
 - [x] **Task 11:** Live Lecture Recorder & Real-Time Transcript-to-Notes Pipeline
 - [x] **Task 12:** Study Arcade (`/arcade`) — Match, Speed Blitz & Survival Games
 - [x] **Task 13:** Rubric-Based Essay & Long-Answer Grader
-- [ ] **Task 14:** Interactive Roleplay & Oral Viva Simulator (with Characters/Personas)
+- [x] **Task 14:** Interactive Roleplay & Oral Viva Simulator (with Characters/Personas)
 - [ ] **Task 15:** Narrated Visual Explainer Slides ("Explainer Video" Web Alternative)
 
 ---
@@ -253,19 +253,19 @@ Every time you start a new task below, follow this exact sequence:
 ---
 
 ### Task 14: Interactive Roleplay & Oral Viva Simulator (with Characters/Personas)
-- **Status:** `[ ]` Not Started
+- **Status:** `[x]` Completed
 - **Reverse-Engineer URLs:**
   - `https://www.studyfetch.com`
   - `https://www.studyfetch.com/features/roleplay`
   - `https://www.studyfetch.com/features/characters`
   - `https://www.studyfetch.com/features/call-sparky`
-- **Target Files:** New `src/pages/Roleplay/` (reusing patterns from `src/pages/Placement/TechnicalInterview.jsx` and `HRInterview.jsx`), `src/core/api/aiService.js`
+- **Target Files:** `src/pages/Roleplay/Roleplay.jsx`, `src/pages/Roleplay/Roleplay.css`, `src/core/roleplay/roleplayEngine.js`, `src/core/api/aiService.js`, `src/data/db.js`, `src/App.jsx`, `src/routes/routeLoaders.js`, `src/components/Sidebar/Sidebar.jsx`
 - **Checklist:**
-  - [ ] Inspect `https://www.studyfetch.com/features/roleplay`, `https://www.studyfetch.com/features/characters`, and `https://www.studyfetch.com/features/call-sparky` for scenario setup, persona selection, and voice-to-voice interaction.
-  - [ ] Build a **Subject Roleplay & Oral Viva Mode** grounded in the user's subject/topic notes with scenarios: *Oral Viva Examiner*, *Teach-Back (Feynman Student)*, *Case Study Defense*, and *Debate Challenger*.
-  - [ ] Support optional **Voice Input (`SpeechRecognition`) + Voice Output (`speechSynthesis`)** for hands-free call-style rehearsal.
-  - [ ] Generate an end-of-session **Performance Debrief** highlighting concepts explained well vs. gaps to review.
-  - [ ] Verify graceful fallback to text-only mode when mic/speech APIs are unavailable and run `npm run build`.
+  - [x] Inspect `https://www.studyfetch.com/features/roleplay`, `https://www.studyfetch.com/features/characters`, and `https://www.studyfetch.com/features/call-sparky` for scenario setup, persona selection, and voice-to-voice interaction.
+  - [x] Build a **Subject Roleplay & Oral Viva Mode** grounded in the user's subject/topic notes with scenarios: *Oral Viva Examiner*, *Teach-Back (Feynman Student)*, *Case Study Defense*, and *Debate Challenger*.
+  - [x] Support optional **Voice Input (`SpeechRecognition`) + Voice Output (`speechSynthesis`)** for hands-free call-style rehearsal.
+  - [x] Generate an end-of-session **Performance Debrief** highlighting concepts explained well vs. gaps to review.
+  - [x] Verify graceful fallback to text-only mode when mic/speech APIs are unavailable and run `npm run build`.
 
 ---
 
