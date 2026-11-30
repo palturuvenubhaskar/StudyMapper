@@ -994,3 +994,40 @@ export const getAudioRecapsForTopic = async (topicId) => {
   }));
 };
 
+// ========== LIVE LECTURES ==========
+export const saveLiveLecture = async (lecture) => {
+  const record = {
+    id: lecture.id || uuidv4(),
+    subject_id: lecture.subject_id || null,
+    topic_id: lecture.topic_id || null,
+    title: lecture.title || 'Live Lecture',
+    transcript: lecture.transcript || '',
+    segments_json: JSON.stringify(lecture.segments || []),
+    bookmarks_json: JSON.stringify(lecture.bookmarks || []),
+    summary_markdown: lecture.summary_markdown || '',
+    duration_seconds: lecture.duration_seconds || 0,
+    audio_blob: lecture.audio_blob || null,
+    audio_mime: lecture.audio_mime || '',
+    created_at: lecture.created_at || new Date().toISOString(),
+  };
+  await db.live_lectures.put(record);
+  return {
+    ...record,
+    segments: lecture.segments || [],
+    bookmarks: lecture.bookmarks || [],
+  };
+};
+
+export const getAllLiveLectures = async () => {
+  const rows = await db.live_lectures.orderBy('created_at').reverse().toArray();
+  return rows.map((row) => ({
+    ...row,
+    segments: (() => { try { return JSON.parse(row.segments_json || '[]'); } catch { return []; } })(),
+    bookmarks: (() => { try { return JSON.parse(row.bookmarks_json || '[]'); } catch { return []; } })(),
+  }));
+};
+
+export const deleteLiveLecture = async (id) => {
+  await db.live_lectures.delete(id);
+};
+
