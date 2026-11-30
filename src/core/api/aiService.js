@@ -1331,6 +1331,43 @@ export const generateFlashcardMnemonic = async (front, back) => {
   return callOpenRouter(prompt);
 };
 
+export const askLiveLecturePrompt = (question, rollingTranscript, lectureTitle = 'Live Lecture') => [
+  {
+    role: 'system',
+    content: `You are Sparky, a real-time classroom companion. A student is listening to "${lectureTitle}" and missed or wants clarity on something just said.
+Answer concisely in 2-4 sentences grounded ONLY in the rolling lecture transcript provided. Cite key timestamps or flagged points if helpful.`,
+  },
+  {
+    role: 'user',
+    content: `Recent Lecture Transcript:\n${rollingTranscript}\n\nStudent Question: ${question}`,
+  },
+];
+
+export const buildLectureNotesPrompt = (lectureTitle, transcript, bookmarks = []) => [
+  {
+    role: 'system',
+    content: `You turn raw lecture transcripts and flagged important moments into structured StudyMapper Topic Notes + Flashcards.
+Return ONLY valid JSON:
+{
+  "simple_explanation": "Markdown executive summary of the lecture",
+  "how_it_works": "Markdown structured section-by-section lecture breakdown",
+  "real_life_analogy": "Practical example or analogy discussed",
+  "exam_tips": "Key points and likely exam questions, prioritizing student-flagged moments",
+  "flashcards": [
+    { "front": "Question or concept", "back": "Clear answer" }
+  ]
+}`,
+  },
+  {
+    role: 'user',
+    content: `Lecture Title: ${lectureTitle}\nFlagged Moments:\n${
+      bookmarks.length > 0
+        ? bookmarks.map((b) => `- [${b.timeLabel || b.seconds + 's'}] ${b.note || b.excerpt || 'Important'}`).join('\n')
+        : 'None'
+    }\n\nFull Transcript:\n${transcript}`,
+  },
+];
+
 export const parseNaturalLanguageScheduleWithAI = async (command, context = {}) => {
   const prompt = [
     {

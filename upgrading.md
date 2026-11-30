@@ -32,7 +32,7 @@ Every time you start a new task below, follow this exact sequence:
 ### Phase 3 — Assessment, Multimodal & Gamified Study Suite
 - [x] **Task 9:** Unified Multi-Type Quiz Engine ("QuizFetch") & Exam-Format Presets
 - [x] **Task 10:** Chaptered Two-Host Audio Recap Player & Persistent Mini-Player
-- [ ] **Task 11:** Live Lecture Recorder & Real-Time Transcript-to-Notes Pipeline
+- [x] **Task 11:** Live Lecture Recorder & Real-Time Transcript-to-Notes Pipeline
 - [ ] **Task 12:** Study Arcade (`/arcade`) — Match, Speed Blitz & Survival Games
 - [ ] **Task 13:** Rubric-Based Essay & Long-Answer Grader
 - [ ] **Task 14:** Interactive Roleplay & Oral Viva Simulator (with Characters/Personas)
@@ -205,17 +205,17 @@ Every time you start a new task below, follow this exact sequence:
 ---
 
 ### Task 11: Live Lecture Recorder & Real-Time Transcript-to-Notes Pipeline
-- **Status:** `[ ]` Not Started
+- **Status:** `[x]` Completed
 - **Reverse-Engineer URLs:**
   - `https://www.studyfetch.com`
   - `https://www.studyfetch.com/features/live-lecture`
-- **Target Files:** New `src/pages/LiveLecture/` (or integrated modal/page), `src/data/db.js`, `src/core/api/aiService.js`, `src/App.jsx`, `src/routes/routeLoaders.js`
+- **Target Files:** `src/pages/LiveLecture/LiveLecture.jsx`, `src/pages/LiveLecture/LiveLecture.css`, `src/core/audio/liveLectureEngine.js`, `src/data/db.js`, `src/data/repository.js`, `src/core/api/aiService.js`, `src/App.jsx`, `src/routes/routeLoaders.js`, `src/components/Sidebar/Sidebar.jsx`
 - **Checklist:**
-  - [ ] Inspect `https://www.studyfetch.com/features/live-lecture` for live recording controls, real-time transcript stream, bookmarking moments, and mid-lecture Q&A.
-  - [ ] Build a browser-native **Live Lecture Recorder** using `MediaRecorder` + `SpeechRecognition` (with clear browser-support fallback and manual audio file upload support).
-  - [ ] Include **Live Bookmark / "Flag Important"** buttons and a live **Ask AI About What Was Just Said** drawer using the rolling transcript buffer.
-  - [ ] On stop, store the audio/transcript in IndexedDB and stream it into StudyMapper's structured Topic Notes + Flashcards + Summary pipeline.
-  - [ ] Verify permissions handling, mic error states, and `npm run build`.
+  - [x] Inspect `https://www.studyfetch.com/features/live-lecture` for live recording controls, real-time transcript stream, bookmarking moments, and mid-lecture Q&A.
+  - [x] Build a browser-native **Live Lecture Recorder** using `MediaRecorder` + `SpeechRecognition` (with clear browser-support fallback and manual audio file upload support).
+  - [x] Include **Live Bookmark / "Flag Important"** buttons and a live **Ask AI About What Was Just Said** drawer using the rolling transcript buffer.
+  - [x] On stop, store the audio/transcript in IndexedDB and stream it into StudyMapper's structured Topic Notes + Flashcards + Summary pipeline.
+  - [x] Verify permissions handling, mic error states, and `npm run build`.
 
 ---
 

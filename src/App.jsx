@@ -49,6 +49,7 @@ const CodingPractice = lazy(routeLoaders.codingPractice);
 const CodingWorkspace = lazy(routeLoaders.codingWorkspace);
 const LearningWorkspace = lazy(routeLoaders.learningWorkspace);
 const StudyPlanner = lazy(routeLoaders.studyPlanner);
+const LiveLecture = lazy(routeLoaders.liveLecture);
 const AIAssistant = lazy(routeLoaders.aiAssistant);
 const Login = lazy(routeLoaders.login);
 
@@ -236,6 +237,7 @@ function AppContent() {
               <Route path="/coding/workspace/:problemId" element={<CodingWorkspace />} />
               <Route path="/coding/learning/:lessonId" element={<LearningWorkspace />} />
               <Route path="/planner" element={<StudyPlanner />} />
+              <Route path="/live-lecture" element={<LiveLecture />} />
 
               {/* Legal Routes */}
               <Route path="/privacy-policy" element={<PrivacyPolicy />} />
