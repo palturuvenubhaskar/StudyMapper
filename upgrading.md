@@ -21,7 +21,7 @@ Every time you start a new task below, follow this exact sequence:
 - [x] **Task 1:** Full 4-Button SM-2 Grading & Unified Spaced Learning Hub (`/flashcards`)
 - [x] **Task 2:** Course-Level Tool Hub & Sub-Navigation in `SubjectView`
 - [x] **Task 3:** Notes Depth, Audience Level Controls & Contextual Selection Popover ("Turn Into…")
-- [ ] **Task 4:** AI Coach "Spark.E" Core Modes — Socratic *Tutor Me* & Teaching Plugins
+- [x] **Task 4:** AI Coach "Spark.E" Core Modes — Socratic *Tutor Me* & Teaching Plugins
 
 ### Phase 2 — Source Workspace & Multi-Source Ingestion
 - [ ] **Task 5:** Persistent Source Storage & Split-Screen Source ↔ Notes Workspace
@@ -90,7 +90,7 @@ Every time you start a new task below, follow this exact sequence:
 ---
 
 ### Task 4: AI Coach "Spark.E" Core Modes — Socratic *Tutor Me* & Teaching Plugins
-- **Status:** `[ ]` Not Started
+- **Status:** `[x]` Complete
 - **Reverse-Engineer URLs:**
   - `https://www.studyfetch.com`
   - `https://www.studyfetch.com/features/sparky`
@@ -98,11 +98,11 @@ Every time you start a new task below, follow this exact sequence:
   - `https://www.studyfetch.com/features/plugins`
 - **Target Files:** `src/components/AIAssistant/AIAssistant.jsx`, `src/components/AIAssistant/AIChatPanel.jsx`, `src/core/api/aiService.js`, `src/core/api/aiContextHelper.js`, `src/data/db.js`
 - **Checklist:**
-  - [ ] Inspect `https://www.studyfetch.com/features/sparky`, `https://www.studyfetch.com/features/tutor-me`, and `https://www.studyfetch.com/features/plugins` for tutor interaction patterns, Socratic prompting, and plugin switching.
-  - [ ] Add a **Tutor Mode** toggle in `AIChatPanel.jsx`: **Direct Answer** vs. **Tutor Me (Socratic)** where the AI guides step-by-step with hints and verification questions before revealing answers.
-  - [ ] Add **Teaching Plugins / Personas** selector (e.g., *Default Coach*, *Mnemonic Maker*, *Exam Mode*, *Deep Learner*, *Feynman ELI5*) plus user-editable custom instruction plugins persisted in IndexedDB.
-  - [ ] Support quick-action chips inside chat messages (e.g., *"Save as Note"*, *"Make Flashcard"*, *"Quiz Me Next"*).
-  - [ ] Verify persistence across sessions and `npm run build`.
+  - [x] Inspect `https://www.studyfetch.com/features/sparky`, `https://www.studyfetch.com/features/tutor-me`, and `https://www.studyfetch.com/features/plugins` for tutor interaction patterns, Socratic prompting, and plugin switching.
+  - [x] Add a **Tutor Mode** toggle in `AIChatPanel.jsx`: **Direct Answer** vs. **Tutor Me (Socratic)** where the AI guides step-by-step with hints and verification questions before revealing answers.
+  - [x] Add **Teaching Plugins / Personas** selector (e.g., *Default Coach*, *Mnemonic Maker*, *Exam Mode*, *Deep Learner*, *Feynman ELI5*) plus user-editable custom instruction plugins persisted in IndexedDB.
+  - [x] Support quick-action chips inside chat messages (e.g., *"Save as Note"*, *"Make Flashcard"*, *"Quiz Me Next"*).
+  - [x] Verify persistence across sessions and `npm run build`.
 
 ---
 

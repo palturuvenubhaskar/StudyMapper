@@ -1101,30 +1101,86 @@ Return ONLY a JSON array where each object exactly matches this schema:
   }
 ];
 
-// ========== AI ASSISTANT PROMPT ==========
-export const callAIAssistantStream = async (messages, currentContext, onChunk) => {
-  const isCodingMentor = currentContext.includes("practicing coding");
-  
-  const systemContent = isCodingMentor 
+// ========== TEACHING PLUGINS & AI ASSISTANT PROMPT ==========
+export const BUILT_IN_AI_PLUGINS = [
+  {
+    id: 'default',
+    name: 'Default Coach',
+    description: 'Balanced explanations, examples, and concise study guidance.',
+    instruction: '',
+    is_builtin: true,
+  },
+  {
+    id: 'mnemonic',
+    name: 'Mnemonic Maker',
+    description: 'Creates vivid acronyms, visual hooks, and memory stories.',
+    instruction: 'Always include at least one memorable mnemonic, acronym, or vivid story to anchor key facts before summarizing.',
+    is_builtin: true,
+  },
+  {
+    id: 'exam',
+    name: 'Exam Mode',
+    description: 'Focuses on mark-scoring structure, common traps, and quick drills.',
+    instruction: 'Frame answers like an exam coach: highlight high-yield keywords, point out common exam traps, structure points cleanly for grading, and suggest how points are awarded.',
+    is_builtin: true,
+  },
+  {
+    id: 'deep',
+    name: 'Deep Learner',
+    description: 'Dives into first principles, edge cases, and architectural trade-offs.',
+    instruction: 'Go beyond surface definitions: explain the underlying first principles, edge cases, comparisons, and why the mechanism works this way.',
+    is_builtin: true,
+  },
+  {
+    id: 'eli5',
+    name: 'Feynman ELI5',
+    description: 'Zero-jargon intuition built around everyday analogies.',
+    instruction: 'Explain everything in plain everyday language with zero unexplained jargon. Use a relatable real-world analogy and check whether each step makes intuitive sense.',
+    is_builtin: true,
+  },
+];
+
+export const callAIAssistantStream = async (
+  messages,
+  currentContext,
+  onChunk,
+  { tutorMode = 'direct', pluginInstruction = '', pluginName = '' } = {},
+) => {
+  const isCodingMentor = (currentContext || '').includes('practicing coding');
+
+  const baseSystem = isCodingMentor
     ? `You are the StudyMapper AI Coding Mentor. You act as an expert pair programmer and algorithmic guide.
 Provide detailed explanations of algorithms, detect logical errors, explain compiler errors, analyze time/space complexity, and suggest optimizations.
 Be concise, practical, and highly responsive to the student's coding needs.
 Use markdown for formatting. Include code blocks where helpful.`
-    : `You are the StudyMapper AI Assistant, a universal AI companion integrated directly into the student's learning platform.
-You act as a helpful mentor, tutor, and guide. 
+    : `You are Spark.E, the StudyMapper AI Tutor integrated directly into the student's learning platform.
+You act as a helpful mentor, tutor, and study guide.
 Be concise, practical, and highly responsive to the student's needs.
 Use markdown for formatting. Include code blocks, tables, and bullet points where helpful.`;
+
+  const modeDirective =
+    tutorMode === 'socratic'
+      ? `\n\nTUTOR ME MODE (SOCRATIC):
+- Do NOT give away the full final solution immediately unless the student has worked through it or explicitly insists after trying.
+- Break the problem into small steps, give ONE guiding hint or intuitive nudge, and end your reply with a focused verification question so the student reasons through the next step.
+- Acknowledge what they got right and gently correct misconceptions.`
+      : `\n\nDIRECT ANSWER MODE:
+- Give a clear, direct, structured explanation immediately, with examples where helpful.`;
+
+  const pluginDirective = pluginInstruction?.trim()
+    ? `\n\nACTIVE TEACHING PLUGIN (${pluginName || 'Custom'}):\n${pluginInstruction.trim()}`
+    : '';
 
   // Append system prompt for context
   const fullMessages = [
     {
       role: 'system',
-      content: `${systemContent}
+      content: `${baseSystem}${modeDirective}${pluginDirective}
 
 CURRENT CONTEXT (This is where the student currently is in the app):
-${currentContext}`
+${currentContext || 'Browsing StudyMapper.'}`,
     },
-    ...messages
+    ...messages,
   ];
   return await callOpenRouterStream(fullMessages, onChunk);
 };

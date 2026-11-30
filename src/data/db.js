@@ -5,7 +5,7 @@ export const db = new Dexie('StudyMapperDB');
 // Only the current schema needs to be declared. The previous 13 version
 // declarations were removed because none had upgrade hooks; Dexie diffs the
 // installed schema against this one and upgrades older databases in place.
-db.version(20).stores({
+db.version(21).stores({
   // Study library
   subjects: 'id, title, created_at',
   units: 'id, subject_id, title, order_index',
@@ -42,6 +42,7 @@ db.version(20).stores({
   // AI assistant
   ai_sessions: 'id, title, created_at, updated_at',
   ai_messages: 'id, session_id, role, created_at',
+  ai_plugins: 'id, name, is_builtin, created_at',
 
   // Learning tracks
   learning_tracks: 'id, [profile_id+language], profile_id, language, current_step, updated_at',

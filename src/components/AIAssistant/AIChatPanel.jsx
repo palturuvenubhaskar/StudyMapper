@@ -1,18 +1,56 @@
-import { useState, useRef, useEffect, memo } from 'react';
+import { useState, useRef, useEffect, memo, useMemo } from 'react';
 import MarkdownRenderer from '../MarkdownRenderer/MarkdownRenderer';
 import remarkGfm from 'remark-gfm';
-import { ArrowUp, Paperclip, Loader, X, FileText, Sparkles } from 'lucide-react';
-import { addAIMessage, createAISession } from '../../data/repository';
-import { callAIAssistantStream } from '../../core/api/aiService';
+import {
+  ArrowUp,
+  Paperclip,
+  Loader,
+  X,
+  FileText,
+  Sparkles,
+  GraduationCap,
+  StickyNote,
+  Layers,
+  CheckSquare,
+  Plus,
+  Trash2,
+  SlidersHorizontal,
+} from 'lucide-react';
+import {
+  db,
+  addAIMessage,
+  createAISession,
+  addNote,
+  getTopicById,
+  getFlashcardDeckForTopic,
+  createFlashcardDeck,
+  saveFlashcards,
+  getAIPlugins,
+  saveAIPlugin,
+  deleteAIPlugin,
+} from '../../data/repository';
+import {
+  BUILT_IN_AI_PLUGINS,
+  callAIAssistantStream,
+  callOpenRouter,
+  extractJson,
+  generateFlashcardsPrompt,
+} from '../../core/api/aiService';
 import { buildAIContext } from '../../core/api/aiContextHelper';
-import { useLocation } from 'react-router-dom';
+import { matchPath, useLocation } from 'react-router-dom';
 import { useToast } from '../ToastProvider/ToastProvider';
 import GeneratingState from '../GeneratingState/GeneratingState';
 import GenerationError from '../GenerationError/GenerationError';
 
 const REMARK_PLUGINS = [remarkGfm];
 
-const ChatMessage = memo(function ChatMessage({ message }) {
+const ChatMessage = memo(function ChatMessage({
+  message,
+  onSaveAsNote,
+  onMakeFlashcard,
+  onQuizMeNext,
+  isBusy,
+}) {
   return (
     <div className={`ai-message ${message.role}`}>
       {message.role === 'assistant' && (
@@ -26,11 +64,42 @@ const ChatMessage = memo(function ChatMessage({ message }) {
             {message.content.replace(/--- Attached File:.*?---[\s\S]*```[\s\S]*?```/, '[File Attached]')}
           </div>
         ) : (
-          <div className="markdown-body">
-            <MarkdownRenderer remarkPlugins={REMARK_PLUGINS}>
-              {message.content}
-            </MarkdownRenderer>
-          </div>
+          <>
+            <div className="markdown-body">
+              <MarkdownRenderer remarkPlugins={REMARK_PLUGINS}>
+                {message.content}
+              </MarkdownRenderer>
+            </div>
+            <div className="ai-msg-chips" role="group" aria-label="Message quick actions">
+              <button
+                type="button"
+                className="ai-msg-chip"
+                onClick={() => onSaveAsNote?.(message)}
+                disabled={isBusy}
+              >
+                <StickyNote size={12} aria-hidden="true" />
+                <span>Save as Note</span>
+              </button>
+              <button
+                type="button"
+                className="ai-msg-chip"
+                onClick={() => onMakeFlashcard?.(message)}
+                disabled={isBusy}
+              >
+                <Layers size={12} aria-hidden="true" />
+                <span>Make Flashcard</span>
+              </button>
+              <button
+                type="button"
+                className="ai-msg-chip"
+                onClick={() => onQuizMeNext?.(message)}
+                disabled={isBusy}
+              >
+                <CheckSquare size={12} aria-hidden="true" />
+                <span>Quiz Me Next</span>
+              </button>
+            </div>
+          </>
         )}
       </div>
     </div>
@@ -48,15 +117,103 @@ export default function AIChatPanel({
 }) {
   const [input, setInput] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isActionBusy, setIsActionBusy] = useState(false);
   const [streamingText, setStreamingText] = useState('');
   const [attachment, setAttachment] = useState(null);
   const [sendError, setSendError] = useState(null);
+
+  // StudyFetch Spark.E Core Modes: Direct Answer vs Tutor Me (Socratic) + Teaching Plugins
+  const [tutorMode, setTutorMode] = useState(
+    () => localStorage.getItem('studymapper_tutor_mode') || 'direct',
+  );
+  const [activePluginId, setActivePluginId] = useState(
+    () => localStorage.getItem('studymapper_ai_plugin') || 'default',
+  );
+  const [customPlugins, setCustomPlugins] = useState([]);
+  const [showPluginManager, setShowPluginManager] = useState(false);
+  const [pluginNameInput, setPluginNameInput] = useState('');
+  const [pluginDescInput, setPluginDescInput] = useState('');
+  const [pluginInstInput, setPluginInstInput] = useState('');
+
   const chatEndRef = useRef(null);
   const fileInputRef = useRef(null);
   const lastRequestRef = useRef(null);
   const handleSendRef = useRef(null);
   const location = useLocation();
   const toast = useToast();
+
+  useEffect(() => {
+    let active = true;
+    getAIPlugins()
+      .then((list) => {
+        if (active && Array.isArray(list)) setCustomPlugins(list);
+      })
+      .catch((err) => console.error('Failed to load AI plugins:', err));
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const allPlugins = useMemo(
+    () => [...BUILT_IN_AI_PLUGINS, ...customPlugins],
+    [customPlugins],
+  );
+
+  const activePlugin = useMemo(
+    () => allPlugins.find((p) => p.id === activePluginId) || BUILT_IN_AI_PLUGINS[0],
+    [allPlugins, activePluginId],
+  );
+
+  const handleTutorModeChange = (mode) => {
+    setTutorMode(mode);
+    localStorage.setItem('studymapper_tutor_mode', mode);
+  };
+
+  const handlePluginChange = (id) => {
+    setActivePluginId(id);
+    localStorage.setItem('studymapper_ai_plugin', id);
+  };
+
+  const handleSaveCustomPlugin = async (e) => {
+    e.preventDefault();
+    if (!pluginNameInput.trim() || !pluginInstInput.trim()) {
+      toast('Enter both a plugin name and custom instruction.', 'error');
+      return;
+    }
+    try {
+      const saved = await saveAIPlugin({
+        name: pluginNameInput,
+        description: pluginDescInput,
+        instruction: pluginInstInput,
+      });
+      const updated = await getAIPlugins();
+      setCustomPlugins(updated);
+      handlePluginChange(saved.id);
+      setPluginNameInput('');
+      setPluginDescInput('');
+      setPluginInstInput('');
+      setShowPluginManager(false);
+      toast(`Saved teaching plugin "${saved.name}"`, 'success');
+    } catch (err) {
+      console.error(err);
+      toast('Failed to save plugin.', 'error');
+    }
+  };
+
+  const handleDeleteCustomPlugin = async (id) => {
+    try {
+      await deleteAIPlugin(id);
+      const updated = await getAIPlugins();
+      setCustomPlugins(updated);
+      if (activePluginId === id) {
+        handlePluginChange('default');
+      }
+      toast('Plugin deleted', 'info');
+    } catch (err) {
+      console.error(err);
+      toast('Failed to delete plugin.', 'error');
+    }
+  };
 
   const scrollToBottom = () => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -127,7 +284,13 @@ export default function AIChatPanel({
     }));
     apiHistory.push({ role: 'user', content: userContent });
 
-    await runAssistant({ apiHistory, currentContext, sessionId: currentSessionId });
+    await runAssistant({
+      apiHistory,
+      currentContext,
+      sessionId: currentSessionId,
+      mode: tutorMode,
+      plugin: activePlugin,
+    });
   };
 
   handleSendRef.current = handleSend;
@@ -140,20 +303,35 @@ export default function AIChatPanel({
     handleSendRef.current?.(trimmed);
   }, [initialPrompt, onConsumeInitialPrompt]);
 
-  const runAssistant = async ({ apiHistory, currentContext, sessionId: targetSessionId }) => {
-    lastRequestRef.current = { apiHistory, currentContext, sessionId: targetSessionId };
+  const runAssistant = async ({
+    apiHistory,
+    currentContext,
+    sessionId: targetSessionId,
+    mode = tutorMode,
+    plugin = activePlugin,
+  }) => {
+    lastRequestRef.current = { apiHistory, currentContext, sessionId: targetSessionId, mode, plugin };
     setIsGenerating(true);
     setStreamingText('');
     setSendError(null);
 
     try {
       let lastStreamUpdate = 0;
-      const fullResponse = await callAIAssistantStream(apiHistory, currentContext, (chunk) => {
-        const now = Date.now();
-        if (now - lastStreamUpdate < 150) return;
-        lastStreamUpdate = now;
-        setStreamingText(chunk);
-      });
+      const fullResponse = await callAIAssistantStream(
+        apiHistory,
+        currentContext,
+        (chunk) => {
+          const now = Date.now();
+          if (now - lastStreamUpdate < 150) return;
+          lastStreamUpdate = now;
+          setStreamingText(chunk);
+        },
+        {
+          tutorMode: mode,
+          pluginInstruction: plugin?.instruction || '',
+          pluginName: plugin?.name || '',
+        },
+      );
 
       const newAsstMsg = await addAIMessage(targetSessionId, 'assistant', fullResponse);
       setMessages(prev => [...prev, newAsstMsg]);
@@ -164,6 +342,85 @@ export default function AIChatPanel({
 
     setIsGenerating(false);
     setStreamingText('');
+  };
+
+  const handleSaveAsNote = async (message) => {
+    const topicMatch = matchPath('/topic/:topicId', location.pathname);
+    if (topicMatch?.params?.topicId) {
+      setIsActionBusy(true);
+      try {
+        await addNote(topicMatch.params.topicId, message.content);
+        window.dispatchEvent(
+          new CustomEvent('studymapper:note-added', {
+            detail: { topicId: topicMatch.params.topicId },
+          }),
+        );
+        toast('Saved to topic personal notes!', 'success');
+      } catch (err) {
+        console.error(err);
+        toast('Could not save note.', 'error');
+      } finally {
+        setIsActionBusy(false);
+      }
+      return;
+    }
+
+    try {
+      await navigator.clipboard?.writeText(message.content);
+      toast('Copied! Open any topic to attach directly to Personal Notes.', 'info');
+    } catch {
+      toast('Open any topic page to save directly as a Personal Note.', 'info');
+    }
+  };
+
+  const handleMakeFlashcard = async (message) => {
+    setIsActionBusy(true);
+    try {
+      const topicMatch = matchPath('/topic/:topicId', location.pathname);
+      const topicId = topicMatch?.params?.topicId || null;
+      const topic = topicId ? await getTopicById(topicId) : null;
+      const scopeTitle = topic?.title || 'AI Coach Highlights';
+
+      const prompt = generateFlashcardsPrompt(scopeTitle, message.content);
+      const raw = await callOpenRouter(prompt);
+      const parsed = extractJson(raw);
+      const cards = Array.isArray(parsed) ? parsed.slice(0, 3) : [];
+      if (cards.length === 0) throw new Error('No flashcards extracted');
+
+      let deck = topicId ? await getFlashcardDeckForTopic(topicId) : null;
+      if (!deck && !topicId) {
+        const allDecks = await db.flashcard_decks.toArray();
+        deck = allDecks.find((d) => !d.topic_id && d.title === 'AI Coach Highlights') || null;
+      }
+      if (!deck) {
+        deck = await createFlashcardDeck(
+          topicId,
+          topic ? `${topic.title} Flashcards` : 'AI Coach Highlights',
+        );
+      }
+
+      const today = new Date().toISOString().split('T')[0];
+      await saveFlashcards(
+        deck.id,
+        cards.map((c) => ({
+          ...c,
+          interval: 0,
+          repetitions: 0,
+          easiness_factor: 2.5,
+          next_review_date: today,
+        })),
+      );
+      toast(`Saved ${cards.length} flashcard${cards.length !== 1 ? 's' : ''} to ${deck.title}!`, 'success');
+    } catch (err) {
+      console.error(err);
+      toast('Could not create flashcards from this reply.', 'error');
+    } finally {
+      setIsActionBusy(false);
+    }
+  };
+
+  const handleQuizMeNext = () => {
+    handleSend('Quiz me with 1 focused question to check my understanding of what you just explained.');
   };
 
   const handleRetrySend = () => {
@@ -193,18 +450,158 @@ export default function AIChatPanel({
 
   return (
     <>
+      {/* Spark.E Mode & Teaching Plugin Controls */}
+      <div className="ai-mode-strip" aria-label="Tutor mode and teaching plugins">
+        <div className="ai-mode-toggle" role="group" aria-label="Tutor mode">
+          <button
+            type="button"
+            className={`ai-mode-pill ${tutorMode === 'direct' ? 'is-active' : ''}`}
+            aria-pressed={tutorMode === 'direct'}
+            onClick={() => handleTutorModeChange('direct')}
+          >
+            <Sparkles size={12} aria-hidden="true" />
+            <span>Direct</span>
+          </button>
+          <button
+            type="button"
+            className={`ai-mode-pill is-socratic ${tutorMode === 'socratic' ? 'is-active' : ''}`}
+            aria-pressed={tutorMode === 'socratic'}
+            onClick={() => handleTutorModeChange('socratic')}
+            title="Socratic Tutor Me: guides you step-by-step with hints before revealing answers"
+          >
+            <GraduationCap size={13} aria-hidden="true" />
+            <span>Tutor Me</span>
+          </button>
+        </div>
+
+        <div className="ai-plugin-controls">
+          <select
+            className="ai-plugin-select"
+            aria-label="Teaching plugin"
+            value={activePlugin.id}
+            onChange={(e) => handlePluginChange(e.target.value)}
+          >
+            {BUILT_IN_AI_PLUGINS.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+            {customPlugins.length > 0 && (
+              <optgroup label="Custom Plugins">
+                {customPlugins.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+          </select>
+          <button
+            type="button"
+            className={`ai-plugin-manage-btn ${showPluginManager ? 'is-active' : ''}`}
+            onClick={() => setShowPluginManager((v) => !v)}
+            aria-label="Manage custom teaching plugins"
+            aria-expanded={showPluginManager}
+            title="Create or manage custom teaching plugins"
+          >
+            <SlidersHorizontal size={13} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      {showPluginManager && (
+        <div className="ai-plugin-drawer" aria-label="Custom teaching plugins">
+          <div className="ai-plugin-drawer-head">
+            <strong>Teaching Plugins</strong>
+            <button
+              type="button"
+              className="ai-btn-ghost"
+              onClick={() => setShowPluginManager(false)}
+              aria-label="Close plugin manager"
+            >
+              <X size={14} />
+            </button>
+          </div>
+
+          <p className="ai-plugin-active-desc">{activePlugin.description || activePlugin.instruction}</p>
+
+          {customPlugins.length > 0 && (
+            <div className="ai-custom-plugins-list">
+              {customPlugins.map((p) => (
+                <div key={p.id} className="ai-custom-plugin-row">
+                  <button
+                    type="button"
+                    className={`ai-custom-plugin-pick ${activePluginId === p.id ? 'is-active' : ''}`}
+                    onClick={() => handlePluginChange(p.id)}
+                  >
+                    <span>{p.name}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="ai-btn-ghost"
+                    onClick={() => handleDeleteCustomPlugin(p.id)}
+                    aria-label={`Delete plugin ${p.name}`}
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <form className="ai-plugin-form" onSubmit={handleSaveCustomPlugin}>
+            <input
+              type="text"
+              className="ai-plugin-input"
+              placeholder="New plugin name (e.g. Strict Grader)"
+              value={pluginNameInput}
+              onChange={(e) => setPluginNameInput(e.target.value)}
+            />
+            <input
+              type="text"
+              className="ai-plugin-input"
+              placeholder="Short description (optional)"
+              value={pluginDescInput}
+              onChange={(e) => setPluginDescInput(e.target.value)}
+            />
+            <textarea
+              className="ai-plugin-textarea"
+              rows={2}
+              placeholder="System instruction (e.g. Grade my answer out of 10 and list missing edge cases)..."
+              value={pluginInstInput}
+              onChange={(e) => setPluginInstInput(e.target.value)}
+            />
+            <button type="submit" className="btn btn-primary btn-sm">
+              <Plus size={13} aria-hidden="true" />
+              Save Custom Plugin
+            </button>
+          </form>
+        </div>
+      )}
+
       <div className="ai-chat-area">
         <div className="ai-chat-container">
           {messages.length === 0 && !isGenerating && (
             <div className="ai-empty-state">
               <Sparkles size={48} style={{ color: 'var(--accent-primary)', opacity: 0.8 }} />
-              <h2>How can I help you today?</h2>
-              <p>I can explain concepts, write code, or summarize your notes.</p>
+              <h2>{tutorMode === 'socratic' ? 'Tutor Me (Socratic) is ready' : 'How can I help you today?'}</h2>
+              <p>
+                {tutorMode === 'socratic'
+                  ? 'I will guide you step-by-step with hints and quick checks before revealing answers.'
+                  : `Active persona: ${activePlugin.name}. Ask anything about your courses or notes.`}
+              </p>
             </div>
           )}
 
           {messages.map((m) => (
-            <ChatMessage key={m.id} message={m} />
+            <ChatMessage
+              key={m.id}
+              message={m}
+              onSaveAsNote={handleSaveAsNote}
+              onMakeFlashcard={handleMakeFlashcard}
+              onQuizMeNext={handleQuizMeNext}
+              isBusy={isGenerating || isActionBusy}
+            />
           ))}
           
           {isGenerating && (

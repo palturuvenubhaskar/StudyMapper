@@ -539,6 +539,48 @@ export const searchAIMessages = async (query) => {
   });
 };
 
+// ========== AI TEACHING PLUGINS ==========
+export const getAIPlugins = () =>
+  db.ai_plugins.orderBy('created_at').toArray();
+
+export const saveAIPlugin = async ({ id, name, description = '', instruction }) => {
+  const trimmedName = String(name || '').trim();
+  const trimmedInst = String(instruction || '').trim();
+  if (!trimmedName || !trimmedInst) {
+    throw new Error('Plugin name and instruction are required.');
+  }
+
+  const now = new Date().toISOString();
+  if (id) {
+    const existing = await db.ai_plugins.get(id);
+    if (existing) {
+      const updated = {
+        ...existing,
+        name: trimmedName,
+        description: String(description || '').trim(),
+        instruction: trimmedInst,
+        updated_at: now,
+      };
+      await db.ai_plugins.put(updated);
+      return updated;
+    }
+  }
+
+  const plugin = {
+    id: id || uuidv4(),
+    name: trimmedName,
+    description: String(description || '').trim(),
+    instruction: trimmedInst,
+    is_builtin: false,
+    created_at: now,
+    updated_at: now,
+  };
+  await db.ai_plugins.add(plugin);
+  return plugin;
+};
+
+export const deleteAIPlugin = (id) => db.ai_plugins.delete(id);
+
 // ========== LEARNING TRACKS ==========
 export const getLearningTrack = async (profileId, language) => {
   return await db.learning_tracks.where({ profile_id: profileId, language }).first();

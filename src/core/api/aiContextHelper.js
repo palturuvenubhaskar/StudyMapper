@@ -1,16 +1,17 @@
 import { matchPath } from 'react-router-dom';
-import { 
-  getSubjectById, 
+import {
+  db,
+  getSubjectById,
   getTopicById,
   getLatestTopicContent,
   getQuestionBankById,
   getCodingProblem,
   getStudentProfile,
-  getRoadmapForProfile
+  getRoadmapForProfile,
 } from '../../data/repository';
 
 export const buildAIContext = async (location) => {
-  const path = location.pathname;
+  const path = location?.pathname || '/';
   let context = "The student is currently browsing StudyMapper.\n";
 
   try {
@@ -19,10 +20,13 @@ export const buildAIContext = async (location) => {
       context += `Student Profile: ${profile.branch} branch, Year ${profile.year}, Semester ${profile.semester}. Career Goal: ${profile.career_goal} (${profile.preferred_role}).\n`;
     }
 
-    if (path === '/') {
+    if (path === '/' || path === '/dashboard') {
       context += "They are on the main Dashboard.";
-    } 
-    else if (path.startsWith('/subject/')) {
+    } else if (path.startsWith('/flashcards')) {
+      context += "They are in the Spaced Learning Hub reviewing SM-2 flashcards.";
+    } else if (path === '/planner') {
+      context += "They are viewing their Study Plan & Calendar.";
+    } else if (path.startsWith('/subject/')) {
       const match = matchPath('/subject/:subjectId', path);
       if (match) {
         const subject = await getSubjectById(match.params.subjectId);
@@ -30,24 +34,21 @@ export const buildAIContext = async (location) => {
           context += `They are viewing the subject: ${subject.title}.`;
         }
       }
-    }
-    else if (path.startsWith('/topic/')) {
+    } else if (path.startsWith('/topic/')) {
       const match = matchPath('/topic/:topicId', path);
       if (match) {
         const topic = await getTopicById(match.params.topicId);
         if (topic) {
           context += `They are studying a specific topic: "${topic.title}".\n`;
-          // Try to fetch unit to give more context
           try {
-            const Dexie = (await import('dexie')).default;
-            const db = new Dexie('StudyMapperDB');
-            await db.open();
-            const unit = await db.table('units').get(topic.unit_id);
+            const unit = await db.units.get(topic.unit_id);
             if (unit) {
               context += `This topic belongs to Unit: "${unit.title}".\n`;
             }
-          } catch(e){}
-          
+          } catch {
+            // ignore unit lookup error
+          }
+
           const content = await getLatestTopicContent(topic.id);
           if (content && content.generated_json) {
             context += `Here is the current topic content summary:\n${JSON.stringify(content.generated_json, null, 2).substring(0, 1500)}...\n`;
