@@ -29,6 +29,7 @@ const CreateSubject = lazy(routeLoaders.createSubject);
 const SubjectView = lazy(routeLoaders.subjectView);
 const TopicStudy = lazy(routeLoaders.topicStudy);
 const FlashcardsStudy = lazy(routeLoaders.flashcardsStudy);
+const SpacedHub = lazy(routeLoaders.spacedHub);
 const SearchPage = lazy(routeLoaders.searchPage);
 const BookmarksPage = lazy(routeLoaders.bookmarksPage);
 const CreateQuestionBank = lazy(routeLoaders.createQuestionBank);
@@ -207,6 +208,7 @@ function AppContent() {
               <Route path="/subject/:subjectId" element={<SubjectView />} />
               <Route path="/topic/:topicId" element={<TopicStudy />} />
               <Route path="/topic/:topicId/flashcards" element={<FlashcardsStudy />} />
+              <Route path="/flashcards" element={<SpacedHub />} />
               <Route path="/search" element={<SearchPage />} />
               <Route path="/bookmarks" element={<BookmarksPage />} />
               <Route path="/subject/:subjectId/qb/create" element={<CreateQuestionBank />} />

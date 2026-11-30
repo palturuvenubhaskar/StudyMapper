@@ -66,3 +66,22 @@ export const mapRatingToSM2 = (userRating) => {
     default: return 4;
   }
 };
+
+/**
+ * Formats the preview interval label (e.g. "<1d", "1d", "6d", "2mo", "1.2y")
+ * for a given 1–4 UI rating based on the card's current SM-2 state.
+ */
+export const previewInterval = (userRating, card) => {
+  const sm2 = mapRatingToSM2(userRating);
+  const { nextInterval } = calculateNextReview(
+    sm2,
+    card?.interval || 0,
+    card?.repetitions || 0,
+    card?.easiness_factor || 2.5,
+  );
+  if (nextInterval === 0) return '<1d';
+  if (nextInterval === 1) return '1d';
+  if (nextInterval < 30) return `${nextInterval}d`;
+  if (nextInterval < 365) return `${Math.round(nextInterval / 30)}mo`;
+  return `${(nextInterval / 365).toFixed(1)}y`;
+};

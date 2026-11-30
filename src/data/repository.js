@@ -655,13 +655,19 @@ export const deleteFlashcardDeck = async (deckId) => {
 };
 
 export const saveFlashcards = async (deckId, flashcards) => {
-  const cardsToInsert = flashcards.map(card => ({
+  const today = new Date().toISOString().split('T')[0];
+  const cardsToInsert = flashcards.map((card) => ({
     id: uuidv4(),
     deck_id: deckId,
     front: card.front,
     back: card.back,
     tag: card.tag || '',
-    created_at: new Date().toISOString()
+    interval: card.interval ?? 0,
+    repetitions: card.repetitions ?? 0,
+    easiness_factor: card.easiness_factor ?? 2.5,
+    next_review_date: card.next_review_date ?? today,
+    last_review_date: card.last_review_date ?? null,
+    created_at: new Date().toISOString(),
   }));
   await db.flashcards.bulkAdd(cardsToInsert);
   return cardsToInsert;
@@ -669,6 +675,113 @@ export const saveFlashcards = async (deckId, flashcards) => {
 
 export const getFlashcardsForDeck = async (deckId) => {
   return await db.flashcards.where({ deck_id: deckId }).toArray();
+};
+
+/**
+ * Aggregate all flashcard decks across subjects with SM-2 status counts
+ * (New, Due Today, Learning, Mastered) for the unified Spaced Learning Hub.
+ */
+export const getSpacedLearningHubData = async () => {
+  const [decks, allCards, topics, units, subjects] = await Promise.all([
+    db.flashcard_decks.toArray(),
+    db.flashcards.toArray(),
+    db.topics.toArray(),
+    db.units.toArray(),
+    db.subjects.toArray(),
+  ]);
+
+  const today = new Date().toISOString().split('T')[0];
+  const topicById = new Map(topics.map((t) => [t.id, t]));
+  const unitById = new Map(units.map((u) => [u.id, u]));
+  const subjectById = new Map(subjects.map((s) => [s.id, s]));
+
+  const cardsByDeck = new Map();
+  for (const card of allCards) {
+    if (!cardsByDeck.has(card.deck_id)) cardsByDeck.set(card.deck_id, []);
+    cardsByDeck.get(card.deck_id).push(card);
+  }
+
+  let totalCards = 0;
+  let totalDue = 0;
+  let totalNew = 0;
+  let totalLearning = 0;
+  let totalMastered = 0;
+
+  const enrichedDecks = decks.map((deck) => {
+    const cards = cardsByDeck.get(deck.id) || [];
+    const topic = deck.topic_id ? topicById.get(deck.topic_id) : null;
+    const unit = topic?.unit_id ? unitById.get(topic.unit_id) : null;
+    const subject = unit?.subject_id ? subjectById.get(unit.subject_id) : null;
+
+    let dueCount = 0;
+    let newCount = 0;
+    let learningCount = 0;
+    let masteredCount = 0;
+
+    for (const c of cards) {
+      const interval = c.interval || 0;
+      const isDue = !c.next_review_date || c.next_review_date <= today;
+      if (isDue) dueCount += 1;
+
+      if (interval === 0) {
+        newCount += 1;
+      } else if (interval >= 21) {
+        masteredCount += 1;
+      } else {
+        learningCount += 1;
+      }
+    }
+
+    totalCards += cards.length;
+    totalDue += dueCount;
+    totalNew += newCount;
+    totalLearning += learningCount;
+    totalMastered += masteredCount;
+
+    const masteryPercent = cards.length > 0 ? Math.round((masteredCount / cards.length) * 100) : 0;
+
+    return {
+      ...deck,
+      topicTitle: topic?.title || '',
+      unitTitle: unit?.title || '',
+      subjectId: subject?.id || null,
+      subjectTitle: subject?.title || 'General',
+      totalCount: cards.length,
+      dueCount,
+      newCount,
+      learningCount,
+      masteredCount,
+      masteryPercent,
+    };
+  });
+
+  // Sort decks with due cards first, then newest created
+  enrichedDecks.sort((a, b) => {
+    if (b.dueCount !== a.dueCount) return b.dueCount - a.dueCount;
+    return (b.created_at || '').localeCompare(a.created_at || '');
+  });
+
+  const subjectList = Array.from(
+    new Map(
+      enrichedDecks
+        .filter((d) => d.subjectId)
+        .map((d) => [d.subjectId, { id: d.subjectId, title: d.subjectTitle }]),
+    ).values(),
+  );
+
+  return {
+    decks: enrichedDecks,
+    subjects: subjectList,
+    globalStats: {
+      totalDecks: enrichedDecks.length,
+      totalCards,
+      dueToday: totalDue,
+      newCards: totalNew,
+      learningCards: totalLearning,
+      masteredCards: totalMastered,
+      masteryPercent: totalCards > 0 ? Math.round((totalMastered / totalCards) * 100) : 0,
+    },
+  };
 };
 
 // ========== OFFLINE QUEUE ==========

@@ -43,7 +43,7 @@ const CYCLING_PROMPTS = [
 
 const QUICK_ACTIONS = [
   { id: 'notes', kind: 'notes', title: 'Notes', hover: 'Create study map', path: '/create' },
-  { id: 'flashcards', kind: 'flashcards', title: 'Flashcards', hover: 'Drill SM-2 cards', action: 'flashcards' },
+  { id: 'flashcards', kind: 'flashcards', title: 'Flashcards', hover: 'Spaced learning hub', path: '/flashcards' },
   { id: 'banks', kind: 'banks', title: 'Question Bank', hover: 'Build mark sets', path: '/qb/create' },
   { id: 'exams', kind: 'exams', title: 'Mock Exam', hover: 'Sit timed paper', action: 'mock' },
   { id: 'planner', kind: 'planner', title: 'Study Plan', hover: 'Map exam dates', path: '/planner' },
@@ -182,9 +182,6 @@ export default function Dashboard() {
     }
     if (item.action === 'coach') {
       openAICoach();
-    } else if (item.action === 'flashcards') {
-      if (subjects.length > 0) navigate(`/subject/${subjects[0].id}`);
-      else navigate('/create');
     } else if (item.action === 'mock') {
       if (qbanks.length > 0) navigate(`/mock-exam/setup/${qbanks[0].id}`);
       else navigate('/qb/create');

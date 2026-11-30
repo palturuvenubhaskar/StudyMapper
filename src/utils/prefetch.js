@@ -3,6 +3,7 @@ import { routeLoaders } from '../routes/routeLoaders';
 // Warm the chunks for the main navigation so switching screens does not wait
 // on a network round-trip for a ~30-140 KB route bundle.
 const NAV_ROUTES = [
+  'spacedHub',
   'skillRoadmap',
   'placement',
   'codingPractice',
@@ -14,6 +15,7 @@ const NAV_ROUTES = [
 const PATH_TO_ROUTE = {
   '/': null, // Landing page is part of the initial bundle.
   '/dashboard': null, // Dashboard is part of the initial bundle.
+  '/flashcards': 'spacedHub',
   '/create': 'createSubject',
   '/roadmap': 'skillRoadmap',
   '/placement': 'placement',
