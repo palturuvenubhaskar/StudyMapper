@@ -431,24 +431,48 @@ Return ONLY a valid JSON object (NO markdown code fences, NO explanation) matchi
   return extractJson(responseText);
 };
 
-export const getTopicNotesPrompt = (topicTitle, subjectTitle) => [
-  {
-    role: "system",
-    content: "You are an expert engineering professor. Generate a structured, engaging, and beginner-friendly explanation for every syllabus topic. You return ONLY valid JSON, no markdown fences outside the JSON values."
-  },
-  {
-    role: "user",
-    content: `Generate comprehensive educational notes for the topic "${topicTitle}" in the context of the subject "${subjectTitle}".
-The explanation should feel like a teacher explaining the topic in class, gradually building from basic concepts to advanced understanding.
+const DEPTH_INSTRUCTIONS = {
+  summarized:
+    'DEPTH = SUMMARIZED: Keep explanations crisp and high-signal. Prefer tight bullet points, short 1-2 sentence summaries, and essential terms only so the student can revise in ~3 minutes.',
+  'in-depth':
+    'DEPTH = IN-DEPTH: Provide a balanced, structured walkthrough with clear section headings, intuitive analogies, step-by-step mechanics, and practical examples.',
+  comprehensive:
+    'DEPTH = COMPREHENSIVE: Deliver an exhaustive, deep-dive study guide. Cover edge cases, detailed worked mechanics, nuanced trade-offs, full comparison tables, and thorough exam-ready takeaways.',
+};
+
+const LEVEL_INSTRUCTIONS = {
+  beginner:
+    'AUDIENCE LEVEL = BEGINNER / HIGH SCHOOL: Use plain, welcoming language and everyday analogies. Define every technical term the moment it appears and avoid unnecessary formalism.',
+  undergrad:
+    'AUDIENCE LEVEL = UNDERGRAD: Write with university lecture clarity—blend intuitive mental models with accurate technical terminology, structured workflows, and clear notation.',
+  pro:
+    'AUDIENCE LEVEL = EXAM / PRO: Write at a rigorous mastery level. Emphasize formal definitions, architectural trade-offs, complexity/performance nuances, common exam traps, and concise precision.',
+};
+
+export const getTopicNotesPrompt = (
+  topicTitle,
+  subjectTitle,
+  { depth = 'in-depth', level = 'undergrad' } = {},
+) => {
+  const depthRule = DEPTH_INSTRUCTIONS[depth] || DEPTH_INSTRUCTIONS['in-depth'];
+  const levelRule = LEVEL_INSTRUCTIONS[level] || LEVEL_INSTRUCTIONS.undergrad;
+
+  return [
+    {
+      role: "system",
+      content: "You are an expert professor and instructional designer. Generate structured, engaging educational notes calibrated to the requested depth and audience level. Return ONLY valid JSON, no markdown fences outside the JSON values."
+    },
+    {
+      role: "user",
+      content: `Generate structured educational notes for the topic "${topicTitle}" in the context of the subject "${subjectTitle}".
+${depthRule}
+${levelRule}
 
 # AI Generation Rules
-* Explain concepts from beginner to advanced.
-* Use simple, natural English.
-* Avoid unnecessary jargon and explain technical terms.
-* Keep paragraphs short and readable.
+* Follow the requested DEPTH and AUDIENCE LEVEL strictly.
 * Use markdown formatting (headings, bullet points, and tables) inside the JSON string values where appropriate.
 * Highlight important keywords using markdown **bold**.
-* Ensure all information is technically accurate and suitable for engineering students.
+* Keep paragraphs readable and technically accurate.
 * Adapt explanations automatically based on the subject (AI, DBMS, Operating Systems, Computer Networks, Data Structures, Software Engineering, etc.).
 
 Return ONLY a valid JSON object matching this schema exactly. For any missing/inapplicable section, provide an empty string or empty array.
@@ -464,7 +488,7 @@ Return ONLY a valid JSON object matching this schema exactly. For any missing/in
   "introduction": "Simple explanation: What it is, why it is important, where it is used.",
   "core_concepts": "Markdown string: Break into logical sections with headings. Explain technical terms when they first appear.",
   "how_it_works": "Markdown string: Step-by-step process using numbered points. Skip if not applicable.",
-  "diagram": "Markdown string: ALWAYS ATTEMPT to generate a Mermaid diagram if the topic has any visual architecture, workflow, hierarchy, or flowchart. Use 'flowchart TD' (or 'flowchart LR' for wide flows) inside a fenced markdown code block labelled 'mermaid'. CRITICAL: Put every node label in double quotes (e.g., A["Start"] --> B["Next step"]) and never use parentheses, square brackets, or unescaped quotes inside a label. Use <br/> instead of newlines inside labels. Do NOT output raw Mermaid without the fence.",
+  "diagram": "Markdown string: ALWAYS ATTEMPT to generate a Mermaid diagram if the topic has any visual architecture, workflow, hierarchy, or flowchart. Use 'flowchart TD' (or 'flowchart LR' for wide flows) inside a fenced markdown code block labelled 'mermaid'. CRITICAL: Put every node label in double quotes (e.g., A[\"Start\"] --> B[\"Next step\"]) and never use parentheses, square brackets, or unescaped quotes inside a label. Use <br/> instead of newlines inside labels. Do NOT output raw Mermaid without the fence.",
   "real_life_analogy": "One simple everyday analogy.",
   "real_world_example": "One practical example in real life, industry, or technology.",
   "applications": ["Application 1: one-line explanation", "Application 2: one-line explanation"],
@@ -481,8 +505,9 @@ Return ONLY a valid JSON object matching this schema exactly. For any missing/in
   "summary": ["Bullet point 1", "Bullet point 2"],
   "video_queries": ["YouTube search term 1 (e.g. 'Binary Search Tree visualization')", "YouTube search term 2", "YouTube search term 3"]
 }`
-  }
-];
+    }
+  ];
+};
 
 export const extractQuestionsFromText = async (text, onChunk) => {
   const messages = [
