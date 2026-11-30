@@ -333,27 +333,6 @@
   border-top: 1px solid var(--sidebar-border);
 }
 
-.sidebar-coach-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  padding: 9px 14px;
-  border-radius: var(--radius-full);
-  border: 1px solid rgba(245, 213, 255, 0.25);
-  background: var(--brand-sf-pink-500);
-  color: #191919;
-  font-size: 0.84rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: transform 130ms ease, opacity 140ms ease;
-}
-
-.sidebar-coach-btn:hover {
-  opacity: 0.92;
-}
-
 .sidebar-footer-profile {
   display: flex;
   align-items: center;
