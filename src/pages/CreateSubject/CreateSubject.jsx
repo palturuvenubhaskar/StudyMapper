@@ -1,64 +1,155 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { extractSyllabusFromText, extractSyllabusFromImage } from '../../core/api/aiService';
+import { ingestExternalUrl } from '../../core/api/ingestService';
 import { extractSourceFromFile } from '../../core/ocr/fileParserService';
 import { saveSyllabus, saveSubjectSource } from '../../data/repository';
 import { useToast } from '../../components/ToastProvider/ToastProvider';
 import GeneratingState from '../../components/GeneratingState/GeneratingState';
 import GenerationError from '../../components/GenerationError/GenerationError';
 import { v4 as uuidv4 } from 'uuid';
-import { Upload, Type, ArrowLeft, Loader, Plus, Trash2, GripVertical, Check, Edit3, FileText } from 'lucide-react';
+import {
+  Upload,
+  Type,
+  ArrowLeft,
+  Loader,
+  Plus,
+  Trash2,
+  Check,
+  FileText,
+  Play,
+  Globe,
+  ClipboardPaste,
+} from 'lucide-react';
 import './CreateSubject.css';
+
+const INGEST_TABS = [
+  { id: 'files', label: 'Files', hint: 'PDF, PPTX, DOCX, Images', icon: Upload },
+  { id: 'youtube', label: 'YouTube Link', hint: 'Video captions / lecture', icon: Play },
+  { id: 'web', label: 'Web URL', hint: 'Docs or article link', icon: Globe },
+  { id: 'text', label: 'Paste Text', hint: 'Syllabus or notes text', icon: ClipboardPaste },
+];
 
 export default function CreateSubject() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const toast = useToast();
+
+  const initialTabParam = searchParams.get('tab');
+  const validInitialTab = INGEST_TABS.some((t) => t.id === initialTabParam)
+    ? initialTabParam
+    : 'files';
 
   // Steps: 'choose' | 'ocr_processing' | 'manual_input' | 'review'
   const [step, setStep] = useState('choose');
-  const [ocrProgress, setOcrProgress] = useState(0);
+  const [activeTab, setActiveTab] = useState(validInitialTab);
+  const [ocrProgress] = useState(0);
   const [aiProcessing, setAiProcessing] = useState(false);
+  const [processingLabel, setProcessingLabel] = useState('Parsing your syllabus');
+  const [isDragOver, setIsDragOver] = useState(false);
 
   // Extracted/manual data
   const [subjectTitle, setSubjectTitle] = useState('');
   const [units, setUnits] = useState([]); // [{ id, title, topics: [{ id, title }] }]
 
-  // Upload failure + last file, so "Try Again" can re-run the same extraction
+  // Upload failure + last retry action
   const [uploadError, setUploadError] = useState(null);
   const [lastFile, setLastFile] = useState(null);
   const [pendingSource, setPendingSource] = useState(null);
 
+  // YouTube / Web / Paste inputs
+  const [youtubeUrl, setYoutubeUrl] = useState('');
+  const [webUrl, setWebUrl] = useState('');
+  const [pastedTitle, setPastedTitle] = useState('');
+  const [pastedText, setPastedText] = useState('');
+
   // Manual input state
   const [manualSubject, setManualSubject] = useState('');
+
+  useEffect(() => {
+    const t = searchParams.get('tab');
+    if (t && INGEST_TABS.some((item) => item.id === t)) {
+      setActiveTab(t);
+    }
+  }, [searchParams]);
+
+  const runSyllabusExtractionFromText = async (fullText, { titleHint = '', sourcePayload = null } = {}) => {
+    let partialUnits = [];
+    setPendingSource(sourcePayload);
+    setSubjectTitle(titleHint || 'New Subject...');
+    setUnits([]);
+    setStep('review');
+    setAiProcessing(true);
+    setProcessingLabel('Parsing your syllabus');
+
+    try {
+      let currentUnits = [];
+      await extractSyllabusFromText(fullText, (partial) => {
+        if (partial.subject && partial.subject !== 'Parsing Subject...') {
+          setSubjectTitle(partial.subject);
+        }
+        if (partial.units) {
+          const newUnits = partial.units.map((pu, i) => {
+            const existingUnit = currentUnits[i];
+            const unitId = existingUnit ? existingUnit.id : uuidv4();
+            const newTopics = (pu.topics || []).map((pt, j) => {
+              const existingTopic = existingUnit && existingUnit.topics[j];
+              return {
+                id: existingTopic ? existingTopic.id : uuidv4(),
+                title: typeof pt === 'string' ? pt : (pt.title || ''),
+                prereq_titles: pt.prereq_titles || [],
+              };
+            });
+            return { id: unitId, title: pu.title || `Unit ${i + 1}`, topics: newTopics };
+          });
+          currentUnits = newUnits;
+          partialUnits = newUnits;
+          setUnits(newUnits);
+        }
+      });
+    } catch (err) {
+      console.error(err);
+      setUploadError('The AI service did not respond while structuring topics. Please try again.');
+      setStep(partialUnits.length > 0 ? 'review' : 'choose');
+    } finally {
+      setAiProcessing(false);
+    }
+  };
 
   // ---- FILE UPLOAD ----
   const handleFileUpload = (e) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
     processFile(file);
+  };
+
+  const handleFileDrop = (e) => {
+    e.preventDefault();
+    setIsDragOver(false);
+    const file = e.dataTransfer?.files?.[0];
+    if (file) processFile(file);
   };
 
   const processFile = async (file) => {
     if (!file) return;
     setLastFile(file);
     setUploadError(null);
-    let partialUnits = [];
 
     try {
       setStep('ocr_processing');
       setAiProcessing(true);
-      
-      let result;
+      setProcessingLabel(`Reading ${file.name}`);
 
       if (file.type.startsWith('image/')) {
         const base64Image = await new Promise((resolve, reject) => {
           const reader = new FileReader();
           reader.readAsDataURL(file);
           reader.onload = () => resolve(reader.result);
-          reader.onerror = error => reject(error);
+          reader.onerror = (error) => reject(error);
         });
-        result = await extractSyllabusFromImage(base64Image);
-        
+        const result = await extractSyllabusFromImage(base64Image);
+
         if (!result || !result.units || result.units.length === 0) {
           setUploadError('The AI could not read a syllabus structure from that file. Try a clearer file or type it manually.');
           setStep('choose');
@@ -68,59 +159,102 @@ export default function CreateSubject() {
         setSubjectTitle(result.subject || 'New Subject');
         const imageText = [
           result.subject,
-          ...(result.units || []).map((u) => `${u.title}: ${(u.topics || []).map((t) => (typeof t === 'string' ? t : t.title)).join(', ')}`),
+          ...(result.units || []).map(
+            (u) => `${u.title}: ${(u.topics || []).map((t) => (typeof t === 'string' ? t : t.title)).join(', ')}`,
+          ),
         ]
           .filter(Boolean)
           .join('\n');
         setPendingSource({ file, pages: [{ page: 1, text: imageText }] });
-        setUnits(result.units.map((u, i) => ({
-          id: uuidv4(),
-          title: u.title || `Unit ${i + 1}`,
-          topics: (u.topics || []).map(t => typeof t === 'string' ? { id: uuidv4(), title: t, prereq_titles: [] } : { id: uuidv4(), title: t.title || 'Untitled Topic', prereq_titles: t.prereq_titles || [] }),
-        })));
-        
+        setUnits(
+          result.units.map((u, i) => ({
+            id: uuidv4(),
+            title: u.title || `Unit ${i + 1}`,
+            topics: (u.topics || []).map((t) =>
+              typeof t === 'string'
+                ? { id: uuidv4(), title: t, prereq_titles: [] }
+                : { id: uuidv4(), title: t.title || 'Untitled Topic', prereq_titles: t.prereq_titles || [] },
+            ),
+          })),
+        );
         setStep('review');
       } else {
         const { fullText, pages } = await extractSourceFromFile(file);
-        setPendingSource({ file, pages });
-
-        setSubjectTitle('New Subject...');
-        setUnits([]);
-        setStep('review'); // Switch to review for streaming
-        
-        let currentUnits = [];
-        result = await extractSyllabusFromText(fullText, (partial) => {
-          if (partial.subject && partial.subject !== 'Parsing Subject...') {
-            setSubjectTitle(partial.subject);
-          }
-          if (partial.units) {
-             const newUnits = partial.units.map((pu, i) => {
-                const existingUnit = currentUnits[i];
-                const unitId = existingUnit ? existingUnit.id : uuidv4();
-                
-                const newTopics = (pu.topics || []).map((pt, j) => {
-                   const existingTopic = existingUnit && existingUnit.topics[j];
-                   return {
-                      id: existingTopic ? existingTopic.id : uuidv4(),
-                      title: typeof pt === 'string' ? pt : (pt.title || ''),
-                      prereq_titles: pt.prereq_titles || []
-                   };
-                });
-                return { id: unitId, title: pu.title || `Unit ${i + 1}`, topics: newTopics };
-             });
-             currentUnits = newUnits;
-             partialUnits = newUnits;
-             setUnits(newUnits);
-          }
+        await runSyllabusExtractionFromText(fullText, {
+          sourcePayload: { file, pages },
         });
       }
     } catch (err) {
       console.error(err);
-      setUploadError('The AI service did not respond. This is usually temporary.');
-      setStep(partialUnits.length > 0 ? 'review' : 'choose');
+      setUploadError(err?.message || 'The AI service did not respond. This is usually temporary.');
+      setStep('choose');
     } finally {
       setAiProcessing(false);
     }
+  };
+
+  // ---- YOUTUBE / WEB URL INGESTION ----
+  const handleIngestUrlSubmit = async (e, kind) => {
+    e.preventDefault();
+    const targetUrl = (kind === 'youtube' ? youtubeUrl : webUrl).trim();
+    if (!targetUrl) {
+      toast(`Please enter a ${kind === 'youtube' ? 'YouTube video' : 'website'} URL.`, 'error');
+      return;
+    }
+
+    setLastFile(null);
+    setUploadError(null);
+    setStep('ocr_processing');
+    setAiProcessing(true);
+    setProcessingLabel(
+      kind === 'youtube' ? 'Fetching YouTube transcript' : 'Extracting readable article text',
+    );
+
+    try {
+      const data = await ingestExternalUrl(targetUrl);
+      const safeFileName = `${(data.title || (kind === 'youtube' ? 'YouTube Transcript' : 'Web Article')).slice(0, 60)}.txt`;
+      const blob = new Blob([data.fullText], { type: 'text/plain' });
+
+      await runSyllabusExtractionFromText(data.fullText, {
+        titleHint: data.title || '',
+        sourcePayload: {
+          file: blob,
+          fileName: safeFileName,
+          mimeType: 'text/plain',
+          pages: data.pages || [{ page: 1, text: data.fullText }],
+        },
+      });
+    } catch (err) {
+      console.error(err);
+      setUploadError(err?.message || 'Could not ingest this URL.');
+      setStep('choose');
+      setAiProcessing(false);
+    }
+  };
+
+  // ---- PASTE TEXT INGESTION ----
+  const handlePasteTextSubmit = async (e) => {
+    e.preventDefault();
+    const clean = pastedText.trim();
+    if (clean.length < 20) {
+      toast('Paste at least a short syllabus or paragraph of study notes.', 'error');
+      return;
+    }
+
+    setLastFile(null);
+    setUploadError(null);
+    const label = pastedTitle.trim() || 'Pasted Study Material';
+    const blob = new Blob([clean], { type: 'text/plain' });
+
+    await runSyllabusExtractionFromText(clean, {
+      titleHint: pastedTitle.trim() || '',
+      sourcePayload: {
+        file: blob,
+        fileName: `${label}.txt`,
+        mimeType: 'text/plain',
+        pages: [{ page: 1, text: clean }],
+      },
+    });
   };
 
   // ---- MANUAL INPUT ----
@@ -264,32 +398,148 @@ export default function CreateSubject() {
   if (step === 'choose') {
     return (
       <div className="create-page">
-
         <div className="create-hero">
           <h1>Create a New Subject</h1>
-          <p>Upload a syllabus file or image for AI extraction, or type your syllabus manually.</p>
+          <p>Upload PDFs or PPTX slides, import a YouTube lecture or web article, paste text, or build manually.</p>
         </div>
+
         {uploadError && (
           <GenerationError
-            title="Couldn't read that file"
+            title="Couldn't read that source"
             message={uploadError}
             onRetry={lastFile ? () => processFile(lastFile) : undefined}
             retrying={aiProcessing}
             className="create-upload-error"
           />
         )}
-        <div className="create-options">
-          <label className="glass-card create-option" htmlFor="file-upload">
-            <Upload size={40} />
-            <h3>Upload Syllabus File</h3>
-            <p>PDF, DOCX, or Image of a syllabus/index</p>
-            <input type="file" id="file-upload" accept=".pdf,.docx,.doc,.txt,.md,image/*" hidden onChange={handleFileUpload} />
-          </label>
-          <div className="glass-card create-option" onClick={startManualInput}>
-            <Type size={40} />
-            <h3>Type Manually</h3>
-            <p>Add subject, units, and topics one by one</p>
+
+        <div className="create-ingest-card glass-card">
+          <div className="create-ingest-tabs" role="tablist" aria-label="Import source type">
+            {INGEST_TABS.map((tab) => {
+              const TabIcon = tab.icon;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === tab.id}
+                  className={`create-ingest-tab ${activeTab === tab.id ? 'is-active' : ''}`}
+                  onClick={() => {
+                    setActiveTab(tab.id);
+                    setUploadError(null);
+                  }}
+                >
+                  <TabIcon size={15} aria-hidden="true" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
           </div>
+
+          {activeTab === 'files' && (
+            <label
+              className={`create-dropzone ${isDragOver ? 'is-drag-over' : ''}`}
+              htmlFor="file-upload"
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDragOver(true);
+              }}
+              onDragLeave={() => setIsDragOver(false)}
+              onDrop={handleFileDrop}
+            >
+              <Upload size={34} aria-hidden="true" />
+              <h3>Drag &amp; drop a file, or click to browse</h3>
+              <p>Supports PDF, PPTX slides, DOCX, TXT/MD, and Syllabus Images</p>
+              <input
+                type="file"
+                id="file-upload"
+                accept=".pdf,.pptx,.docx,.doc,.txt,.md,image/*"
+                hidden
+                onChange={handleFileUpload}
+              />
+            </label>
+          )}
+
+          {activeTab === 'youtube' && (
+            <form className="create-url-form" onSubmit={(e) => handleIngestUrlSubmit(e, 'youtube')}>
+              <label htmlFor="youtube-url-input">YouTube Video URL</label>
+              <div className="create-url-row">
+                <input
+                  id="youtube-url-input"
+                  type="url"
+                  className="input"
+                  placeholder="https://www.youtube.com/watch?v=..."
+                  value={youtubeUrl}
+                  onChange={(e) => setYoutubeUrl(e.target.value)}
+                />
+                <button type="submit" className="btn btn-primary" disabled={aiProcessing}>
+                  <Play size={16} aria-hidden="true" />
+                  <span>Import Transcript</span>
+                </button>
+              </div>
+              <p className="create-ingest-note">
+                Extracts video captions/subtitles cleanly and stores the timestamped transcript in your subject workspace.
+              </p>
+            </form>
+          )}
+
+          {activeTab === 'web' && (
+            <form className="create-url-form" onSubmit={(e) => handleIngestUrlSubmit(e, 'web')}>
+              <label htmlFor="web-url-input">Website or Documentation URL</label>
+              <div className="create-url-row">
+                <input
+                  id="web-url-input"
+                  type="url"
+                  className="input"
+                  placeholder="https://example.com/lecture-notes"
+                  value={webUrl}
+                  onChange={(e) => setWebUrl(e.target.value)}
+                />
+                <button type="submit" className="btn btn-primary" disabled={aiProcessing}>
+                  <Globe size={16} aria-hidden="true" />
+                  <span>Import Article</span>
+                </button>
+              </div>
+              <p className="create-ingest-note">
+                Extracts main article text server-side without browser CORS limits and saves it for side-by-side reading.
+              </p>
+            </form>
+          )}
+
+          {activeTab === 'text' && (
+            <form className="create-paste-form" onSubmit={handlePasteTextSubmit}>
+              <input
+                type="text"
+                className="input"
+                placeholder="Optional source title (e.g., Week 3 Lecture Notes)"
+                value={pastedTitle}
+                onChange={(e) => setPastedTitle(e.target.value)}
+                aria-label="Source title"
+              />
+              <textarea
+                className="textarea create-paste-textarea"
+                rows={7}
+                placeholder="Paste syllabus outline, lecture notes, or study text here..."
+                value={pastedText}
+                onChange={(e) => setPastedText(e.target.value)}
+                aria-label="Paste syllabus or notes text"
+              />
+              <div className="create-paste-actions">
+                <button type="submit" className="btn btn-primary" disabled={aiProcessing}>
+                  <FileText size={16} aria-hidden="true" />
+                  <span>Extract Syllabus &amp; Save Source</span>
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+
+        <div className="create-manual-divider">
+          <span>or start from scratch</span>
+          <button type="button" className="btn btn-secondary" onClick={startManualInput}>
+            <Type size={16} aria-hidden="true" />
+            <span>Type Syllabus Manually</span>
+          </button>
         </div>
       </div>
     );
@@ -307,7 +557,7 @@ export default function CreateSubject() {
               </div>
             </>
           ) : (
-            <GeneratingState size="lg" label="Parsing your syllabus" hint="Identifying subjects, units, and topics." />
+            <GeneratingState size="lg" label={processingLabel} hint="Identifying subjects, units, and topics." />
           )}
         </div>
       </div>

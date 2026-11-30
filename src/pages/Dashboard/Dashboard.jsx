@@ -277,17 +277,33 @@ export default function Dashboard() {
                     <button
                       type="button"
                       className="sf-toolbar-chip"
-                      onClick={() => navigate('/create')}
+                      onClick={() => navigate('/create?tab=files')}
                     >
                       <Upload size={13} />
-                      <span>Add syllabus / notes</span>
+                      <span>Upload PDF / PPTX</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="sf-toolbar-chip"
+                      onClick={() => navigate('/create?tab=youtube')}
+                    >
+                      <Play size={13} />
+                      <span>YouTube / Web URL</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="sf-toolbar-chip"
+                      onClick={() => navigate('/create?tab=text')}
+                    >
+                      <FileText size={13} />
+                      <span>Paste text</span>
                     </button>
                     <button
                       type="button"
                       className="sf-toolbar-chip"
                       onClick={() => navigate('/qb/create')}
                     >
-                      <FileText size={13} />
+                      <Award size={13} />
                       <span>Upload bank</span>
                     </button>
                   </div>

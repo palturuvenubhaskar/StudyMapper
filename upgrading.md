@@ -26,7 +26,7 @@ Every time you start a new task below, follow this exact sequence:
 ### Phase 2 — Source Workspace & Multi-Source Ingestion
 - [x] **Task 5:** Persistent Source Storage & Split-Screen Source ↔ Notes Workspace
 - [x] **Task 6:** Grounded Document Q&A (Client-Side RAG with Source Citations)
-- [ ] **Task 7:** PPTX Parsing, YouTube Transcript Ingestion & Web Article Import
+- [x] **Task 7:** PPTX Parsing, YouTube Transcript Ingestion & Web Article Import
 - [ ] **Task 8:** Interactive Calendar Grid (Day / Week / Month) & Natural-Language Scheduling
 
 ### Phase 3 — Assessment, Multimodal & Gamified Study Suite
@@ -140,17 +140,17 @@ Every time you start a new task below, follow this exact sequence:
 ---
 
 ### Task 7: PPTX Parsing, YouTube Transcript Ingestion & Web Article Import
-- **Status:** `[ ]` Not Started
+- **Status:** `[x]` Complete
 - **Reverse-Engineer URLs:**
   - `https://www.studyfetch.com`
   - `https://www.studyfetch.com/features/notes`
 - **Target Files:** `src/core/ocr/fileParserService.js`, `src/pages/CreateSubject/CreateSubject.jsx`, `src/components/YouTubeLinker/YouTubeLinker.jsx`, `api/ingest.js` (new serverless proxy), `vite.config.js`
 - **Checklist:**
-  - [ ] Inspect `https://www.studyfetch.com` upload modal (*Drag & drop PDF/PPTX/DOCX, Paste YouTube URL, Paste Website URL, Paste Text*).
-  - [ ] Add **PPTX** slide text extraction in `fileParserService.js` (parsing `ppt/slides/slide*.xml` from `.pptx` zip archives, keeping slide numbers for citations).
-  - [ ] Add a serverless ingestion endpoint (`api/ingest.js` + Vite dev proxy) to fetch YouTube video captions/transcripts and clean webpage article text safely without CORS issues.
-  - [ ] Upgrade `CreateSubject.jsx` (and Dashboard hero composer upload trigger) with tabs for **Files (PDF/PPTX/DOCX/Images)**, **YouTube Link**, **Web URL**, and **Paste Text**.
-  - [ ] Verify error states for videos without captions or unreachable URLs, and run `npm run build`.
+  - [x] Inspect `https://www.studyfetch.com` upload modal (*Drag & drop PDF/PPTX/DOCX, Paste YouTube URL, Paste Website URL, Paste Text*).
+  - [x] Add **PPTX** slide text extraction in `fileParserService.js` (parsing `ppt/slides/slide*.xml` from `.pptx` zip archives, keeping slide numbers for citations).
+  - [x] Add a serverless ingestion endpoint (`api/ingest.js` + Vite dev proxy) to fetch YouTube video captions/transcripts and clean webpage article text safely without CORS issues.
+  - [x] Upgrade `CreateSubject.jsx` (and Dashboard hero composer upload trigger) with tabs for **Files (PDF/PPTX/DOCX/Images)**, **YouTube Link**, **Web URL**, and **Paste Text**.
+  - [x] Verify error states for videos without captions or unreachable URLs, and run `npm run build`.
 
 ---
 
