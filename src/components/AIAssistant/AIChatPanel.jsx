@@ -15,6 +15,11 @@ import {
   Plus,
   Trash2,
   SlidersHorizontal,
+  BookOpen,
+  Copy,
+  Check,
+  Compass,
+  Code2,
 } from 'lucide-react';
 import {
   db,
@@ -45,6 +50,7 @@ import { matchPath, useLocation, useNavigate } from 'react-router-dom';
 import { useToast } from '../ToastProvider/ToastProvider';
 import GeneratingState from '../GeneratingState/GeneratingState';
 import GenerationError from '../GenerationError/GenerationError';
+import { StudyMapperAvatarSvg } from '../StudyFetchArt/StudyFetchArt';
 
 const REMARK_PLUGINS = [remarkGfm];
 
@@ -74,10 +80,22 @@ const ChatMessage = memo(function ChatMessage({
   onCitationClick,
   isBusy,
 }) {
+  const [copied, setCopied] = useState(false);
+
   const formattedAssistant = useMemo(
     () => (message.role === 'assistant' ? formatCitationMarkdown(message.content) : message.content),
     [message.role, message.content],
   );
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard?.writeText(message.content);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      // Clipboard may be unavailable in restricted contexts
+    }
+  };
 
   const mdComponents = useMemo(
     () => ({
@@ -111,17 +129,18 @@ const ChatMessage = memo(function ChatMessage({
   return (
     <div className={`ai-message ${message.role}`}>
       {message.role === 'assistant' && (
-        <div className="ai-avatar">
-          <Sparkles size={16} />
+        <div className="ai-avatar" aria-hidden="true">
+          <StudyMapperAvatarSvg size={28} />
         </div>
       )}
       <div className="ai-message-bubble">
         {message.role === 'user' ? (
-          <div style={{ whiteSpace: 'pre-wrap' }}>
+          <div className="ai-user-text">
             {message.content.replace(/--- Attached File:.*?---[\s\S]*```[\s\S]*?```/, '[File Attached]')}
           </div>
         ) : (
           <>
+            <div className="ai-assistant-kicker">Sparky</div>
             <div className="markdown-body">
               <MarkdownRenderer remarkPlugins={REMARK_PLUGINS} components={mdComponents}>
                 {formattedAssistant}
@@ -155,6 +174,15 @@ const ChatMessage = memo(function ChatMessage({
                 <CheckSquare size={12} aria-hidden="true" />
                 <span>Quiz Me Next</span>
               </button>
+              <button
+                type="button"
+                className="ai-msg-chip ai-msg-chip-copy"
+                onClick={handleCopy}
+                aria-label="Copy response"
+                title="Copy response"
+              >
+                {copied ? <Check size={12} aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
+              </button>
             </div>
           </>
         )}
@@ -171,6 +199,7 @@ export default function AIChatPanel({
   setMessages,
   initialPrompt = '',
   onConsumeInitialPrompt,
+  currentTopic = null,
 }) {
   const [input, setInput] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
@@ -179,7 +208,6 @@ export default function AIChatPanel({
   const [attachment, setAttachment] = useState(null);
   const [sendError, setSendError] = useState(null);
 
-  // StudyFetch Spark.E Core Modes: Direct Answer vs Tutor Me (Socratic) + Teaching Plugins
   const [tutorMode, setTutorMode] = useState(
     () => localStorage.getItem('studymapper_tutor_mode') || 'direct',
   );
@@ -198,6 +226,7 @@ export default function AIChatPanel({
 
   const chatEndRef = useRef(null);
   const fileInputRef = useRef(null);
+  const textareaRef = useRef(null);
   const lastRequestRef = useRef(null);
   const handleSendRef = useRef(null);
   const location = useLocation();
@@ -288,19 +317,48 @@ export default function AIChatPanel({
 
   useEffect(() => {
     scrollToBottom();
-  }, [messages]);
+  }, [messages, streamingText]);
+
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+  }, [input]);
 
   const handleFileAttach = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    
-    // Only text-based files for now due to model constraints
-    const validTypes = ['text/plain', 'text/markdown', 'text/javascript', 'application/json', 'text/html', 'text/css', 'application/xml', 'text/csv'];
-    const validExts = ['.js', '.jsx', '.py', '.txt', '.md', '.json', '.html', '.css', '.java', '.cpp', '.c', '.h', '.hpp'];
-    
+
+    const validTypes = [
+      'text/plain',
+      'text/markdown',
+      'text/javascript',
+      'application/json',
+      'text/html',
+      'text/css',
+      'application/xml',
+      'text/csv',
+    ];
+    const validExts = [
+      '.js',
+      '.jsx',
+      '.py',
+      '.txt',
+      '.md',
+      '.json',
+      '.html',
+      '.css',
+      '.java',
+      '.cpp',
+      '.c',
+      '.h',
+      '.hpp',
+    ];
+
     const isValidType = validTypes.includes(file.type);
-    const isValidExt = validExts.some(ext => file.name.toLowerCase().endsWith(ext));
-    
+    const isValidExt = validExts.some((ext) => file.name.toLowerCase().endsWith(ext));
+
     if (isValidType || isValidExt) {
       const reader = new FileReader();
       reader.onload = (ev) => {
@@ -310,7 +368,7 @@ export default function AIChatPanel({
     } else {
       toast('Currently, only text/code files are supported by the AI model.', 'error');
     }
-    e.target.value = null; // reset
+    e.target.value = null;
   };
 
   const removeAttachment = () => setAttachment(null);
@@ -321,7 +379,9 @@ export default function AIChatPanel({
 
     let currentSessionId = sessionId && sessionId !== 'new' ? sessionId : null;
     if (!currentSessionId) {
-      currentSessionId = await createAISession(textToSend.substring(0, 30) + (textToSend.length > 30 ? '...' : ''));
+      currentSessionId = await createAISession(
+        textToSend.substring(0, 30) + (textToSend.length > 30 ? '...' : ''),
+      );
       if (setSessionId) setSessionId(currentSessionId);
       if (onSessionUpdated) onSessionUpdated();
     }
@@ -332,7 +392,7 @@ export default function AIChatPanel({
     }
 
     const newUserMsg = await addAIMessage(currentSessionId, 'user', userContent);
-    setMessages(prev => [...prev, newUserMsg]);
+    setMessages((prev) => [...prev, newUserMsg]);
     if (typeof overrideText !== 'string') {
       setInput('');
     }
@@ -350,9 +410,9 @@ export default function AIChatPanel({
       console.error('Failed to build AI context:', err);
     }
 
-    const apiHistory = messages.slice(-10).map(m => ({
+    const apiHistory = messages.slice(-10).map((m) => ({
       role: m.role,
-      content: m.content
+      content: m.content,
     }));
     apiHistory.push({ role: 'user', content: userContent });
 
@@ -371,7 +431,6 @@ export default function AIChatPanel({
     const trimmed = typeof initialPrompt === 'string' ? initialPrompt.trim() : '';
     if (!trimmed) return;
     onConsumeInitialPrompt?.();
-    // Auto-dispatch queries submitted from external composers such as the Dashboard tray
     handleSendRef.current?.(trimmed);
   }, [initialPrompt, onConsumeInitialPrompt]);
 
@@ -382,7 +441,13 @@ export default function AIChatPanel({
     mode = tutorMode,
     plugin = activePlugin,
   }) => {
-    lastRequestRef.current = { apiHistory, currentContext, sessionId: targetSessionId, mode, plugin };
+    lastRequestRef.current = {
+      apiHistory,
+      currentContext,
+      sessionId: targetSessionId,
+      mode,
+      plugin,
+    };
     setIsGenerating(true);
     setStreamingText('');
     setSendError(null);
@@ -406,7 +471,7 @@ export default function AIChatPanel({
       );
 
       const newAsstMsg = await addAIMessage(targetSessionId, 'assistant', fullResponse);
-      setMessages(prev => [...prev, newAsstMsg]);
+      setMessages((prev) => [...prev, newAsstMsg]);
     } catch (err) {
       console.error(err);
       setSendError('The AI service did not respond. Your message is saved — try again.');
@@ -482,7 +547,10 @@ export default function AIChatPanel({
           next_review_date: today,
         })),
       );
-      toast(`Saved ${cards.length} flashcard${cards.length !== 1 ? 's' : ''} to ${deck.title}!`, 'success');
+      toast(
+        `Saved ${cards.length} flashcard${cards.length !== 1 ? 's' : ''} to ${deck.title}!`,
+        'success',
+      );
     } catch (err) {
       console.error(err);
       toast('Could not create flashcards from this reply.', 'error');
@@ -506,7 +574,6 @@ export default function AIChatPanel({
       return;
     }
 
-    // Outside TopicStudy, locate the matching subject source and navigate into a topic with ?sourceId=&page=
     try {
       const subMatch = matchPath('/subject/:subjectId', location.pathname);
       const candidates = subMatch?.params?.subjectId
@@ -546,23 +613,144 @@ export default function AIChatPanel({
     }
   };
 
-  const getQuickActions = () => {
+  const getStarterCards = () => {
     const path = location.pathname;
+    if (path.startsWith('/coding')) {
+      return [
+        {
+          title: 'Explain Algorithm',
+          hint: 'Walk through the core logic and invariants',
+          prompt: 'Explain the algorithm and key invariants for my current problem.',
+          tone: 'lime',
+          icon: Code2,
+        },
+        {
+          title: 'Spot Edge Cases',
+          hint: 'Find boundary bugs before submitting',
+          prompt: 'What subtle edge cases and complexity pitfalls should I check?',
+          tone: 'peach',
+          icon: Compass,
+        },
+        {
+          title: 'Optimize Complexity',
+          hint: 'Improve time or space trade-offs',
+          prompt: 'How can we optimize the time and space complexity step-by-step?',
+          tone: 'blue',
+          icon: Sparkles,
+        },
+        {
+          title: 'Dry-Run Example',
+          hint: 'Trace variables on a small input',
+          prompt: 'Trace a small concrete input step-by-step to verify my intuition.',
+          tone: 'pink',
+          icon: GraduationCap,
+        },
+      ];
+    }
+
     if (path.startsWith('/topic/')) {
-      return ['Explain Topic', 'Ask Follow-up Questions'];
+      return [
+        {
+          title: 'Explain Topic',
+          hint: currentTopic ? `Break down ${currentTopic}` : 'Clear breakdown with examples',
+          prompt: currentTopic
+            ? `Explain "${currentTopic}" clearly from first principles using my notes.`
+            : 'Explain this topic clearly from first principles using my notes.',
+          tone: 'pink',
+          icon: GraduationCap,
+        },
+        {
+          title: 'Summarize Sources',
+          hint: 'Key takeaways & page citations',
+          prompt: 'Summarize the key concepts and formulas from my attached sources with citations.',
+          tone: 'lemon',
+          icon: BookOpen,
+        },
+        {
+          title: 'Quiz Me',
+          hint: 'One active-recall check at a time',
+          prompt: 'Quiz me on this topic one question at a time and check my reasoning.',
+          tone: 'blue',
+          icon: CheckSquare,
+        },
+        {
+          title: 'Common Traps',
+          hint: 'Mistakes students make on exams',
+          prompt: 'What are the most common misconceptions and exam traps on this topic?',
+          tone: 'peach',
+          icon: Compass,
+        },
+      ];
     }
-    if (path.startsWith('/coding/')) {
-      return ['Explain algorithm', 'Detect logical errors', 'Suggest optimizations'];
-    }
+
     if (path.startsWith('/subject/') || path.startsWith('/qb/')) {
-      return ['Create Revision Sheet', 'Generate Quiz'];
+      return [
+        {
+          title: 'Create Revision Sheet',
+          hint: 'High-yield bullet review from sources',
+          prompt: 'Create a structured high-yield revision sheet grounded in my course sources.',
+          tone: 'lemon',
+          icon: StickyNote,
+        },
+        {
+          title: 'Generate Mini Quiz',
+          hint: '5 targeted check questions',
+          prompt: 'Generate a 5-question practice quiz from my course materials.',
+          tone: 'blue',
+          icon: CheckSquare,
+        },
+        {
+          title: 'Connect Concepts',
+          hint: 'See how units fit together',
+          prompt: 'Map how the major concepts in this course connect to each other.',
+          tone: 'pink',
+          icon: Compass,
+        },
+        {
+          title: 'Explain Simply',
+          hint: 'Intuition-first analogy walkthrough',
+          prompt: 'Walk me through the hardest concept here using a simple everyday analogy.',
+          tone: 'lime',
+          icon: Sparkles,
+        },
+      ];
     }
-    return ['Generate Summary', 'Practice Questions'];
+
+    return [
+      {
+        title: 'Summarize Notes',
+        hint: 'Pull key ideas from your courses',
+        prompt: 'Generate a concise study summary from my course materials.',
+        tone: 'lemon',
+        icon: StickyNote,
+      },
+      {
+        title: 'Practice Questions',
+        hint: 'Active recall with instant feedback',
+        prompt: 'Give me practice questions grounded in my courses, one at a time.',
+        tone: 'blue',
+        icon: CheckSquare,
+      },
+      {
+        title: 'Guided Walkthrough',
+        hint: 'Guided hints instead of spoilers',
+        prompt: 'Guide me through a tough concept using Socratic hints.',
+        tone: 'pink',
+        icon: GraduationCap,
+      },
+      {
+        title: 'Build Recall Hooks',
+        hint: 'Mnemonics & sticky analogies',
+        prompt: 'Help me memorize tricky definitions using vivid mnemonics.',
+        tone: 'lime',
+        icon: Layers,
+      },
+    ];
   };
 
   return (
     <>
-      {/* Spark.E Mode & Teaching Plugin Controls */}
+      {/* Sparky Mode & Teaching Persona Strip */}
       <div className="ai-mode-strip" aria-label="Tutor mode and teaching plugins">
         <div className="ai-mode-toggle" role="group" aria-label="Tutor mode">
           <button
@@ -587,20 +775,6 @@ export default function AIChatPanel({
         </div>
 
         <div className="ai-plugin-controls">
-          <select
-            className="ai-plugin-select"
-            aria-label="Grounding scope"
-            value={ragScope}
-            onChange={(e) => handleScopeChange(e.target.value)}
-            title="Select which course materials ground AI responses"
-          >
-            {SCOPE_OPTIONS.map((opt) => (
-              <option key={opt.id} value={opt.id}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-
           <select
             className="ai-plugin-select"
             aria-label="Teaching plugin"
@@ -641,7 +815,7 @@ export default function AIChatPanel({
             <strong>Teaching Plugins</strong>
             <button
               type="button"
-              className="ai-btn-ghost"
+              className="ai-btn-ghost ai-btn-xs"
               onClick={() => setShowPluginManager(false)}
               aria-label="Close plugin manager"
             >
@@ -649,7 +823,9 @@ export default function AIChatPanel({
             </button>
           </div>
 
-          <p className="ai-plugin-active-desc">{activePlugin.description || activePlugin.instruction}</p>
+          <p className="ai-plugin-active-desc">
+            {activePlugin.description || activePlugin.instruction}
+          </p>
 
           {customPlugins.length > 0 && (
             <div className="ai-custom-plugins-list">
@@ -664,7 +840,7 @@ export default function AIChatPanel({
                   </button>
                   <button
                     type="button"
-                    className="ai-btn-ghost"
+                    className="ai-btn-ghost ai-btn-xs"
                     onClick={() => handleDeleteCustomPlugin(p.id)}
                     aria-label={`Delete plugin ${p.name}`}
                   >
@@ -705,17 +881,47 @@ export default function AIChatPanel({
         </div>
       )}
 
+      {/* Conversation Feed */}
       <div className="ai-chat-area">
         <div className="ai-chat-container">
           {messages.length === 0 && !isGenerating && (
             <div className="ai-empty-state">
-              <Sparkles size={48} style={{ color: 'var(--accent-primary)', opacity: 0.8 }} />
-              <h2>{tutorMode === 'socratic' ? 'Tutor Me (Socratic) is ready' : 'How can I help you today?'}</h2>
-              <p>
-                {tutorMode === 'socratic'
-                  ? 'I will guide you step-by-step with hints and quick checks before revealing answers.'
-                  : `Active persona: ${activePlugin.name}. Ask anything about your courses or notes.`}
-              </p>
+              <div className="ai-empty-hero">
+                <StudyMapperAvatarSvg size={50} />
+                <h2>
+                  {tutorMode === 'socratic'
+                    ? 'Tutor Me is ready'
+                    : 'Ask Sparky anything'}
+                </h2>
+                <p>
+                  {tutorMode === 'socratic'
+                    ? 'I will guide you step-by-step with hints and quick checks before revealing answers.'
+                    : `Persona: ${activePlugin.name}. Grounded in your notes with clickable page citations.`}
+                </p>
+              </div>
+
+              <div className="ai-starter-grid" aria-label="Suggested prompts">
+                {getStarterCards().map((card) => {
+                  const Icon = card.icon;
+                  return (
+                    <button
+                      key={card.title}
+                      type="button"
+                      className="ai-starter-card"
+                      onClick={() => handleSend(card.prompt)}
+                      disabled={isGenerating}
+                    >
+                      <span className={`ai-starter-icon is-${card.tone}`} aria-hidden="true">
+                        <Icon size={14} />
+                      </span>
+                      <span className="ai-starter-body">
+                        <span className="ai-starter-title">{card.title}</span>
+                        <span className="ai-starter-hint">{card.hint}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
 
@@ -730,32 +936,41 @@ export default function AIChatPanel({
               isBusy={isGenerating || isActionBusy}
             />
           ))}
+
           {groundedCount > 0 && messages.length > 0 && !isGenerating && (
             <div className="ai-grounded-badge">
               <FileText size={11} aria-hidden="true" />
-              <span>Grounded in {groundedCount} course passage{groundedCount !== 1 ? 's' : ''}</span>
+              <span>
+                Grounded in {groundedCount} course passage{groundedCount !== 1 ? 's' : ''}
+              </span>
             </div>
           )}
-          
+
           {isGenerating && (
             <div className="ai-message assistant">
-              <div className="ai-avatar">
-                <Sparkles size={16} />
+              <div className="ai-avatar" aria-hidden="true">
+                <StudyMapperAvatarSvg size={28} />
               </div>
               <div className="ai-message-bubble">
+                <div className="ai-assistant-kicker">Sparky</div>
                 {streamingText ? (
                   <div className="markdown-body">
                     <MarkdownRenderer remarkPlugins={REMARK_PLUGINS}>
                       {streamingText}
                     </MarkdownRenderer>
-                    <span className="cursor-blink" style={{ display: 'inline-block', width: '8px', height: '16px', background: '#e2e2e2', marginLeft: '4px', animation: 'blink 1s step-start infinite' }}></span>
+                    <span className="cursor-blink" aria-hidden="true" />
                   </div>
                 ) : (
-                  <GeneratingState inline label="Thinking" hint="Checking your notes and recent activity." />
+                  <GeneratingState
+                    inline
+                    label="Thinking"
+                    hint="Checking your notes and recent activity."
+                  />
                 )}
               </div>
             </div>
           )}
+
           {sendError && !isGenerating && (
             <div className="ai-chat-error">
               <GenerationError
@@ -771,69 +986,115 @@ export default function AIChatPanel({
         </div>
       </div>
 
+      {/* StudyFetch Folder-Tab Grounded Composer */}
       <div className="ai-input-area">
-        
-        {messages.length === 0 && (
-          <div className="ai-quick-actions">
-            {getQuickActions().map((action, idx) => (
-              <button 
-                key={idx} 
-                className="ai-quick-action-chip" 
-                onClick={() => handleSend(action)}
-                disabled={isGenerating}
-              >
-                {action}
-              </button>
-            ))}
-          </div>
-        )}
-
         {attachment && (
-          <div style={{ maxWidth: '800px', width: '100%', marginBottom: '8px', display: 'flex' }}>
-            <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-light)', padding: '8px 12px', borderRadius: '12px', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem' }}>
-              <FileText size={14} />
-              <span style={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{attachment.name}</span>
-              <button className="ai-btn-ghost" style={{ padding: '2px' }} onClick={removeAttachment}><X size={14} /></button>
+          <div className="ai-attachment-bar">
+            <div className="ai-attachment-pill">
+              <FileText size={13} aria-hidden="true" />
+              <span className="ai-attachment-name">{attachment.name}</span>
+              <button
+                type="button"
+                className="ai-btn-ghost ai-btn-xs"
+                onClick={removeAttachment}
+                aria-label="Remove attached file"
+              >
+                <X size={13} />
+              </button>
             </div>
           </div>
         )}
 
-        <div className="ai-input-wrapper">
-          <input 
-            type="file" 
-            ref={fileInputRef} 
-            style={{ display: 'none' }} 
-            onChange={handleFileAttach}
-          />
-          <button 
-            className="ai-btn-ghost" 
-            onClick={() => fileInputRef.current?.click()}
-            title="Attach File"
-          >
-            <Paperclip size={20} />
-          </button>
-          
-          <textarea
-            className="ai-textarea"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="Message AI Assistant..."
-            rows={1}
-            disabled={isGenerating}
-          />
-          
-          <button 
-            className="ai-btn-send" 
-            onClick={handleSend}
-            disabled={(!input.trim() && !attachment) || isGenerating}
-          >
-            {isGenerating ? <Loader size={16} className="spin-icon" /> : <ArrowUp size={18} strokeWidth={3} />}
-          </button>
+        <div className="ai-composer-tray-wrap">
+          <div className="ai-composer-tab-row">
+            <div className="ai-composer-tab">
+              <span className="ai-material-tiles" aria-hidden="true">
+                <span className="ai-material-tile is-lemon">
+                  <BookOpen size={10} />
+                </span>
+                <span className="ai-material-tile is-blue">
+                  <FileText size={10} />
+                </span>
+              </span>
+              <select
+                className="ai-scope-select"
+                aria-label="Grounding scope"
+                value={ragScope}
+                onChange={(e) => handleScopeChange(e.target.value)}
+                title="Select which course materials ground AI responses"
+              >
+                {SCOPE_OPTIONS.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="ai-composer-tray-body">
+            <div className="ai-input-wrapper">
+              <input
+                type="file"
+                ref={fileInputRef}
+                style={{ display: 'none' }}
+                onChange={handleFileAttach}
+              />
+
+              <div className="ai-composer-main-row">
+                <textarea
+                  ref={textareaRef}
+                  className="ai-textarea"
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  placeholder="Message AI Assistant..."
+                  rows={1}
+                  disabled={isGenerating}
+                />
+
+                <button
+                  type="button"
+                  className="ai-btn-send"
+                  onClick={() => handleSend()}
+                  disabled={(!input.trim() && !attachment) || isGenerating}
+                  aria-label="Send message"
+                >
+                  {isGenerating ? (
+                    <Loader size={16} className="spin-icon" />
+                  ) : (
+                    <ArrowUp size={17} strokeWidth={2.5} />
+                  )}
+                </button>
+              </div>
+
+              <div className="ai-composer-toolbar">
+                <button
+                  type="button"
+                  className="ai-composer-chip"
+                  onClick={() => fileInputRef.current?.click()}
+                  title="Attach text or code file"
+                >
+                  <Paperclip size={13} aria-hidden="true" />
+                  <span>Attach file</span>
+                </button>
+
+                {tutorMode === 'socratic' && (
+                  <span className="ai-composer-badge is-tutor">
+                    <GraduationCap size={12} aria-hidden="true" />
+                    <span>Guided Socratic</span>
+                  </span>
+                )}
+
+                <span className="ai-composer-hint">Enter to send</span>
+              </div>
+            </div>
+          </div>
         </div>
-        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '12px', textAlign: 'center' }}>
-          AI Assistant can make mistakes. Consider verifying important information.
-        </div>
+
+        <p className="ai-disclaimer">
+          Sparky grounds replies in your selected materials — verify key exam facts.
+        </p>
       </div>
     </>
   );

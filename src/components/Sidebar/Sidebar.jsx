@@ -10,7 +10,6 @@ import {
   Bookmark,
   Settings,
   Search,
-  Sparkles,
   Sun,
   Moon,
   PanelLeftClose,
@@ -18,8 +17,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeProvider';
 import { getAllSubjects } from '../../data/repository';
-import { prefetchPath, prefetchAIAssistant } from '../../utils/prefetch';
-import { openAICoach } from '../AIAssistant/coachBridge';
+import { prefetchPath } from '../../utils/prefetch';
 import { StudyMapperAvatarSvg } from '../StudyFetchArt/StudyFetchArt';
 import './Sidebar.css';
 
@@ -229,17 +227,6 @@ export default function Sidebar({
         </div>
 
         <div className="sidebar-footer-stack">
-          <button
-            type="button"
-            className="sidebar-coach-btn"
-            onPointerEnter={prefetchAIAssistant}
-            onFocus={prefetchAIAssistant}
-            onClick={() => openAICoach()}
-          >
-            <Sparkles size={15} aria-hidden="true" />
-            <span>Ask AI Coach</span>
-          </button>
-
           <div className="sidebar-footer-profile">
             <button
               type="button"

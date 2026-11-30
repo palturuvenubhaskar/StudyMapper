@@ -1,63 +1,128 @@
 import { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { getAISessions, createAISession, getAIMessages, deleteAISession, updateAISession } from '../../data/repository';
+import {
+  getAISessions,
+  getAIMessages,
+  deleteAISession,
+  updateAISession,
+} from '../../data/repository';
 import { generateMorningDigest } from '../../core/analytics/morningDigest';
-import { Bot, X, Plus, Trash2, Edit2, Check, Menu, MoreVertical, MessageSquare, Maximize2, Minimize2, GraduationCap, AlertCircle, Sparkles } from 'lucide-react';
+import {
+  X,
+  Plus,
+  Trash2,
+  Edit2,
+  Check,
+  History,
+  MessageSquare,
+  Maximize2,
+  Minimize2,
+  GraduationCap,
+  AlertCircle,
+  Sparkles,
+  Flame,
+  ArrowRight,
+  PanelLeftClose,
+} from 'lucide-react';
 import GeneratingState from '../GeneratingState/GeneratingState';
 import AIChatPanel from './AIChatPanel';
 import { consumeAICoachRequest, consumeAICoachPrompt } from './coachBridge';
+import { StudyMapperAvatarSvg } from '../StudyFetchArt/StudyFetchArt';
 import './AIAssistant.css';
 
-export default function AIAssistant({ userId = 'guest', currentTopic = null, currentActivity = 'general' }) {
+export default function AIAssistant({
+  userId = 'guest',
+  currentTopic = null,
+  currentActivity = 'general',
+}) {
   const [isOpen, setIsOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const isCoding = location.pathname.startsWith('/coding');
-  
-  // Where a daily quest can actually be acted on.
+
   const questPath = (type) => {
     if (type === 'solve_code') return '/coding';
     if (type === 'create_questions') return '/qb/create';
     return '/';
   };
 
+  const launchPrompt = (promptText) => {
+    setQueuedPrompt(promptText);
+    setActiveSessionId('new');
+    setMessages([]);
+  };
+
   const getContextAwareActions = () => {
-    const baseActions = [
-      { label: 'Study Coaching', onClick: () => setActiveSessionId('new'), description: 'Get personalized study advice' }
-    ];
-    
     if (currentActivity === 'coding') {
       return [
-        { label: 'Code Review', onClick: () => setActiveSessionId('new'), description: 'Get feedback on your code' },
-        { label: 'Explain Concept', onClick: () => setActiveSessionId('new'), description: 'Get help understanding a concept' },
-        { label: 'Generate Practice Problem', onClick: () => setActiveSessionId('new'), description: 'Generate a new practice problem' }
+        {
+          label: 'Code Review',
+          description: 'Get feedback on your solution & edge cases',
+          prompt: 'Review my current coding approach, edge cases, and time/space complexity.',
+        },
+        {
+          label: 'Explain Concept',
+          description: 'Break down the core algorithm step-by-step',
+          prompt: 'Explain the core algorithm and intuition needed for this coding problem.',
+        },
+        {
+          label: 'Practice Problem',
+          description: 'Try a fresh follow-up problem at your level',
+          prompt: 'Give me a related practice coding problem with hints and constraints.',
+        },
       ];
     }
-    
+
     if (currentActivity === 'placement') {
       return [
-        { label: 'Mock Interview', onClick: () => setActiveSessionId('new'), description: 'Practice technical interview questions' },
-        { label: 'Review Weak Areas', onClick: () => setActiveSessionId('new'), description: 'Get help with weak topics' }
+        {
+          label: 'Mock Interview',
+          description: 'Practice technical questions one at a time',
+          prompt: 'Run a short mock technical interview with me, asking one question at a time.',
+        },
+        {
+          label: 'Review Weak Areas',
+          description: 'Target gaps from recent study sessions',
+          prompt: 'Help me identify and drill my weakest placement prep topics.',
+        },
       ];
     }
-    
+
     if (currentActivity === 'flashcards') {
       return [
-        { label: 'Create Flashcards', onClick: () => setActiveSessionId('new'), description: 'Generate flashcards from current topic' },
-        { label: 'Quiz Me', onClick: () => setActiveSessionId('new'), description: 'Test your knowledge on current topic' }
+        {
+          label: 'Create Flashcards',
+          description: 'Turn a concept into active-recall cards',
+          prompt: 'Create 5 high-yield active-recall flashcards on my current study topic.',
+        },
+        {
+          label: 'Quiz Me',
+          description: 'Test recall before flipping answers',
+          prompt: 'Quiz me with rapid active-recall questions on my current topic.',
+        },
       ];
     }
-    
+
     if (currentTopic) {
       return [
-        { label: `Get Help on ${currentTopic}`, onClick: () => setActiveSessionId('new'), description: `Ask AI about ${currentTopic}` }
+        {
+          label: `Study ${currentTopic}`,
+          description: `Summarize & test understanding of ${currentTopic}`,
+          prompt: `Help me understand "${currentTopic}" clearly, then ask one check question.`,
+        },
       ];
     }
-    
-    return baseActions;
+
+    return [
+      {
+        label: 'Plan Today’s Study',
+        description: 'Build a focused 45-minute study block',
+        prompt: 'Help me build a focused 45-minute study plan based on my weak areas.',
+      },
+    ];
   };
-  
-  const [historyOpen, setHistoryOpen] = useState(false); // Closed by default in panel mode
+
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(false);
   const [sessions, setSessions] = useState([]);
   const [activeSessionId, setActiveSessionId] = useState(null);
@@ -65,25 +130,21 @@ export default function AIAssistant({ userId = 'guest', currentTopic = null, cur
   const [queuedPrompt, setQueuedPrompt] = useState('');
   const [editingTitleId, setEditingTitleId] = useState(null);
   const [newTitle, setNewTitle] = useState('');
-  
+
   const [digest, setDigest] = useState(null);
   const [digestLoading, setDigestLoading] = useState(false);
 
-  // Resizing state
   const [panelWidth, setPanelWidth] = useState(() => {
-    return parseInt(localStorage.getItem('studymapper_ai_width')) || 450;
+    return parseInt(localStorage.getItem('studymapper_ai_width'), 10) || 460;
   });
   const [isResizing, setIsResizing] = useState(false);
 
-  // Load the digest when the coach is first opened, not on every page mount.
   useEffect(() => {
     if (!isOpen || digest) return undefined;
     let cancelled = false;
     setDigestLoading(true);
     (async () => {
       try {
-        // force=true: a cached "already shown today" digest still has to be
-        // rendered, otherwise the panel would show a spinner forever.
         const morningData = await generateMorningDigest(userId, true);
         if (!cancelled && morningData) setDigest(morningData);
       } catch (error) {
@@ -92,7 +153,9 @@ export default function AIAssistant({ userId = 'guest', currentTopic = null, cur
         if (!cancelled) setDigestLoading(false);
       }
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [isOpen, digest, userId]);
 
   useEffect(() => {
@@ -105,14 +168,13 @@ export default function AIAssistant({ userId = 'guest', currentTopic = null, cur
       }
       setIsOpen(true);
     };
-    const handleToggle = () => setIsOpen(prev => !prev);
+    const handleToggle = () => setIsOpen((prev) => !prev);
     const handleOpen = () => {
       consumeAICoachRequest();
       applyPendingOpen();
     };
     window.addEventListener('toggle-ai-coach', handleToggle);
     window.addEventListener('open-ai-coach', handleOpen);
-    // A page may have asked to open the coach before this lazy chunk loaded.
     if (consumeAICoachRequest()) applyPendingOpen();
     return () => {
       window.removeEventListener('toggle-ai-coach', handleToggle);
@@ -124,11 +186,11 @@ export default function AIAssistant({ userId = 'guest', currentTopic = null, cur
     const handleMouseMove = (e) => {
       if (!isResizing) return;
       const newWidth = window.innerWidth - e.clientX;
-      if (newWidth >= 320 && newWidth <= 800) {
+      if (newWidth >= 340 && newWidth <= 840) {
         setPanelWidth(newWidth);
       }
     };
-    
+
     const handleMouseUp = () => {
       if (isResizing) {
         setIsResizing(false);
@@ -147,15 +209,12 @@ export default function AIAssistant({ userId = 'guest', currentTopic = null, cur
       document.body.style.userSelect = 'auto';
       document.body.style.cursor = 'default';
     }
-    
+
     return () => {
       document.removeEventListener('mousemove', handleMouseMove);
       document.removeEventListener('mouseup', handleMouseUp);
     };
   }, [isResizing, panelWidth]);
-
-  // We no longer lock body scroll because it's part of the standard layout now.
-  // Instead, the panels scroll independently.
 
   useEffect(() => {
     loadSessions();
@@ -173,9 +232,8 @@ export default function AIAssistant({ userId = 'guest', currentTopic = null, cur
     try {
       const s = await getAISessions();
       setSessions(s);
-      // Removed the auto-selection logic to enforce 'New Chat' by default
     } catch (err) {
-      console.error("Error loading AI sessions:", err);
+      console.error('Error loading AI sessions:', err);
     }
   };
 
@@ -184,20 +242,20 @@ export default function AIAssistant({ userId = 'guest', currentTopic = null, cur
       const m = await getAIMessages(id);
       setMessages(m);
     } catch (err) {
-      console.error("Error loading AI messages:", err);
+      console.error('Error loading AI messages:', err);
     }
   };
 
-  const createNewSession = () => {
-    setActiveSessionId(null);
-    if (isFullScreen && window.innerWidth < 768) {
+  const handleSelectSession = (id) => {
+    setActiveSessionId(id);
+    if (!isFullScreen || window.innerWidth < 768) {
       setHistoryOpen(false);
     }
   };
 
   const handleToggleOpen = () => {
     if (!isOpen) {
-      setActiveSessionId(null);
+      setActiveSessionId((prev) => prev || 'new');
     }
     setIsOpen(!isOpen);
   };
@@ -208,22 +266,22 @@ export default function AIAssistant({ userId = 'guest', currentTopic = null, cur
       { label: 'Yesterday', items: [] },
       { label: 'Previous 7 Days', items: [] },
       { label: 'Previous 30 Days', items: [] },
-      { label: 'Older', items: [] }
+      { label: 'Older', items: [] },
     ];
 
     const now = new Date();
     const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    
+
     const yesterdayStart = new Date(todayStart);
     yesterdayStart.setDate(yesterdayStart.getDate() - 1);
-    
+
     const prev7Start = new Date(todayStart);
     prev7Start.setDate(prev7Start.getDate() - 7);
-    
+
     const prev30Start = new Date(todayStart);
     prev30Start.setDate(prev30Start.getDate() - 30);
 
-    sessList.forEach(s => {
+    sessList.forEach((s) => {
       const d = new Date(s.updated_at || s.created_at);
       if (d >= todayStart) {
         groups[0].items.push(s);
@@ -238,14 +296,14 @@ export default function AIAssistant({ userId = 'guest', currentTopic = null, cur
       }
     });
 
-    return groups.filter(g => g.items.length > 0);
+    return groups.filter((g) => g.items.length > 0);
   };
 
   const handleDeleteSession = async (e, id) => {
     e.stopPropagation();
-    if (window.confirm("Delete this conversation?")) {
+    if (window.confirm('Delete this conversation?')) {
       await deleteAISession(id);
-      if (activeSessionId === id) setActiveSessionId(null);
+      if (activeSessionId === id) setActiveSessionId('new');
       await loadSessions();
     }
   };
@@ -265,260 +323,363 @@ export default function AIAssistant({ userId = 'guest', currentTopic = null, cur
     setEditingTitleId(null);
   };
 
+  const timeGreeting = () => {
+    const hr = new Date().getHours();
+    if (hr < 12) return 'Good Morning';
+    if (hr < 17) return 'Good Afternoon';
+    return 'Good Evening';
+  };
+
   return (
-    <div 
+    <div
       className={`ai-assistant-wrapper ${!isOpen ? 'closed' : ''} ${isFullScreen ? 'fullscreen' : ''}`}
       style={{ width: isOpen ? (isFullScreen ? '100vw' : `${panelWidth}px`) : 0 }}
     >
       {isOpen && !isFullScreen && (
-        <div 
-          className="ai-resize-handle" 
-          onMouseDown={() => setIsResizing(true)} 
+        <div
+          className="ai-resize-handle"
+          onMouseDown={() => setIsResizing(true)}
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize AI companion panel"
         />
       )}
 
-      {/* Floating Action Button (Fixed position) */}
-      <button 
-        className="ai-fab" 
+      {/* Floating Sparky Companion Launcher */}
+      <button
+        type="button"
+        className="ai-fab"
         onClick={handleToggleOpen}
         style={{ display: isOpen ? 'none' : 'flex' }}
-        title="AI Assistant & Study Coach"
+        title="Open StudyMapper AI Companion"
+        aria-label="Open StudyMapper AI Companion"
       >
-        <Bot size={28} />
-        {digest && !isOpen && <span className="coach-notification-dot" style={{ position: 'absolute', top: '4px', right: '4px', width: '12px', height: '12px', background: '#ef4444', border: '2px solid white', borderRadius: '50%' }}></span>}
+        <StudyMapperAvatarSvg size={32} />
+        {digest && !isOpen && <span className="coach-notification-dot" aria-hidden="true" />}
       </button>
 
-      {/* Inner Panel */}
-      <div className="ai-sidebar">
-        
-        {/* Left Sidebar (History) */}
-        <div className={`ai-history-panel ${historyOpen ? '' : 'closed'}`}>
+      {/* Main Companion Shell */}
+      <div className="ai-sidebar" role="region" aria-label="StudyMapper AI Companion">
+        {/* Session History Rail */}
+        <aside
+          className={`ai-history-panel ${historyOpen ? 'is-open' : 'closed'}`}
+          aria-label="Chat history"
+        >
           <div className="ai-history-header">
-            <span style={{ fontSize: '1.25rem', fontWeight: 600, color: 'var(--text-primary)' }}>History</span>
-            {/* Mobile close history button could go here */}
-          </div>
-          
-          <div style={{ display: 'flex', gap: '8px', padding: '0 12px', marginBottom: '12px' }}>
-            <button 
-              className={`history-item ${activeSessionId === null ? 'active' : ''}`} 
-              style={{ flex: 1, justifyContent: 'center', background: activeSessionId === null ? 'var(--bg-surface-active)' : 'var(--bg-surface-hover)', margin: 0, border: '1px solid var(--border-light)' }} 
-              onClick={() => setActiveSessionId(null)}
+            <div className="ai-history-title-wrap">
+              <span className="ai-history-title">Sessions</span>
+              <span className="ai-history-count">{sessions.length}</span>
+            </div>
+            <button
+              type="button"
+              className="ai-btn-ghost"
+              onClick={() => setHistoryOpen(false)}
+              aria-label="Close session history"
+              title="Close session history"
             >
-              <GraduationCap size={16} /> Coach
-            </button>
-            <button 
-              className="new-chat-btn" 
-              style={{ flex: 1, margin: 0 }} 
-              onClick={() => setActiveSessionId('new')}
-            >
-              <Plus size={16} /> Chat
+              <PanelLeftClose size={16} />
             </button>
           </div>
-          
-          <div className="history-list">
-            {groupSessionsByTime(sessions).map(group => (
-              <div key={group.label} className="history-group">
-                <div style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', padding: '12px 12px 4px 12px' }}>
-                  {group.label}
-                </div>
-                {group.items.map(s => (
-                  <div 
-                    key={s.id} 
-                    className={`history-item ${activeSessionId === s.id ? 'active' : ''}`}
-                    onClick={() => setActiveSessionId(s.id)}
-                  >
-                    {editingTitleId === s.id ? (
-                      <div style={{ display: 'flex', gap: '4px', width: '100%', alignItems: 'center' }}>
-                        <input 
-                          autoFocus
-                          style={{ 
-                            flex: 1, 
-                            background: 'transparent', 
-                            border: 'none', 
-                            color: 'inherit', 
-                            outline: 'none',
-                            borderBottom: '1px solid var(--border-strong)'
-                          }}
-                          value={newTitle} 
-                          onChange={e => setNewTitle(e.target.value)}
-                          onKeyDown={e => {
-                            if (e.key === 'Enter') saveTitle(e, s.id);
-                            if (e.key === 'Escape') setEditingTitleId(null);
-                          }}
-                          onClick={e => e.stopPropagation()}
-                        />
-                        <button className="ai-btn-ghost" style={{ padding: '4px' }} onClick={(e) => saveTitle(e, s.id)}><Check size={14} /></button>
-                      </div>
-                    ) : (
-                      <>
-                        <div style={{ display: 'flex', gap: '12px', alignItems: 'center', overflow: 'hidden' }}>
-                          <MessageSquare size={16} />
-                          <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '140px' }}>
-                            {s.title}
-                          </span>
-                        </div>
-                        <div style={{ display: 'flex', gap: '2px' }}>
-                          <button className="ai-btn-ghost" style={{ padding: '4px' }} onClick={(e) => handleEditTitle(e, s)}><Edit2 size={12} /></button>
-                          <button className="ai-btn-ghost" style={{ padding: '4px' }} onClick={(e) => handleDeleteSession(e, s.id)}><Trash2 size={12} /></button>
-                        </div>
-                      </>
-                    )}
-                  </div>
-                ))}
-              </div>
-            ))}
-          </div>
-        </div>
 
-        {/* Main Chat Area */}
-        <div className="ai-main-view">
-          
-          {/* Top Bar */}
-          <div className="ai-top-bar">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-              {isFullScreen && (
-                <button className="ai-btn-ghost" onClick={() => setHistoryOpen(!historyOpen)}>
-                  <Menu size={24} />
-                </button>
-              )}
-              <h1 className="ai-brand-text" style={{ fontSize: '1.4rem', fontWeight: 700, letterSpacing: '-0.02em', margin: 0 }}>
-                {isCoding ? 'AI Coding Mentor' : 'StudyMapper AI'}
-              </h1>
-            </div>
-            
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <button className="ai-btn-ghost ai-fullscreen-btn" onClick={() => setIsFullScreen(!isFullScreen)}>
-                {isFullScreen ? <Minimize2 size={20} /> : <Maximize2 size={20} />}
-              </button>
-              <button className="ai-btn-ghost" onClick={() => setIsOpen(false)}>
-                <X size={24} />
-              </button>
-            </div>
+          <div className="ai-history-nav-pills">
+            <button
+              type="button"
+              className={`ai-history-pill ${activeSessionId === null ? 'is-active' : ''}`}
+              onClick={() => handleSelectSession(null)}
+            >
+              <GraduationCap size={14} aria-hidden="true" />
+              <span>Coach</span>
+            </button>
+            <button
+              type="button"
+              className={`ai-history-pill is-primary ${activeSessionId === 'new' ? 'is-active' : ''}`}
+              onClick={() => handleSelectSession('new')}
+            >
+              <Plus size={14} aria-hidden="true" />
+              <span>New Chat</span>
+            </button>
           </div>
+
+          <div className="history-list">
+            {sessions.length === 0 ? (
+              <div className="ai-history-empty">
+                <MessageSquare size={20} aria-hidden="true" />
+                <p>Your study chats will appear here so you can pick up right where you left off.</p>
+              </div>
+            ) : (
+              groupSessionsByTime(sessions).map((group) => (
+                <div key={group.label} className="history-group">
+                  <div className="history-group-label">{group.label}</div>
+                  {group.items.map((s) => (
+                    <div
+                      key={s.id}
+                      className={`history-item ${activeSessionId === s.id ? 'active' : ''}`}
+                      onClick={() => handleSelectSession(s.id)}
+                    >
+                      {editingTitleId === s.id ? (
+                        <div className="history-edit-row">
+                          <input
+                            autoFocus
+                            className="history-edit-input"
+                            value={newTitle}
+                            onChange={(e) => setNewTitle(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') saveTitle(e, s.id);
+                              if (e.key === 'Escape') setEditingTitleId(null);
+                            }}
+                            onClick={(e) => e.stopPropagation()}
+                          />
+                          <button
+                            type="button"
+                            className="ai-btn-ghost ai-btn-xs"
+                            onClick={(e) => saveTitle(e, s.id)}
+                            aria-label="Save title"
+                          >
+                            <Check size={13} />
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="history-item-main">
+                            <MessageSquare size={14} aria-hidden="true" />
+                            <span className="history-item-title">{s.title}</span>
+                          </div>
+                          <div className="history-item-actions">
+                            <button
+                              type="button"
+                              className="ai-btn-ghost ai-btn-xs"
+                              onClick={(e) => handleEditTitle(e, s)}
+                              aria-label={`Rename ${s.title}`}
+                            >
+                              <Edit2 size={12} />
+                            </button>
+                            <button
+                              type="button"
+                              className="ai-btn-ghost ai-btn-xs"
+                              onClick={(e) => handleDeleteSession(e, s.id)}
+                              aria-label={`Delete ${s.title}`}
+                            >
+                              <Trash2 size={12} />
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ))
+            )}
+          </div>
+        </aside>
+
+        {/* Main Companion Surface */}
+        <div className="ai-main-view">
+          {historyOpen && !isFullScreen && (
+            <button
+              type="button"
+              className="ai-history-backdrop"
+              aria-label="Dismiss chat history"
+              onClick={() => setHistoryOpen(false)}
+            />
+          )}
+
+          {/* Top Bar */}
+          <header className="ai-top-bar">
+            <div className="ai-top-left">
+              <button
+                type="button"
+                className={`ai-btn-ghost ai-icon-pill ${historyOpen ? 'is-active' : ''}`}
+                onClick={() => setHistoryOpen((v) => !v)}
+                aria-label="Toggle chat history"
+                aria-expanded={historyOpen}
+                title="Chat history"
+              >
+                <History size={16} />
+              </button>
+
+              <div className="ai-brand-lockup">
+                <StudyMapperAvatarSvg size={28} />
+                <div className="ai-brand-meta">
+                  <h1 className="ai-brand-text">
+                    {isCoding ? 'AI Coding Mentor' : 'Sparky'}
+                  </h1>
+                  <span className="ai-brand-sub">
+                    {currentTopic ? currentTopic : isCoding ? 'Algorithm & Code Tutor' : 'StudyMapper AI'}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="ai-top-actions">
+              <button
+                type="button"
+                className={`ai-top-tab-btn ${activeSessionId === null ? 'is-active' : ''}`}
+                onClick={() => setActiveSessionId(null)}
+                title="Daily Coach Digest"
+              >
+                <GraduationCap size={13} aria-hidden="true" />
+                <span>Digest</span>
+              </button>
+              <button
+                type="button"
+                className={`ai-top-tab-btn ${activeSessionId === 'new' ? 'is-active' : ''}`}
+                onClick={() => setActiveSessionId('new')}
+                title="Start a fresh chat"
+              >
+                <Plus size={13} aria-hidden="true" />
+                <span>New</span>
+              </button>
+              <button
+                type="button"
+                className="ai-btn-ghost ai-fullscreen-btn"
+                onClick={() => setIsFullScreen(!isFullScreen)}
+                aria-label={isFullScreen ? 'Exit fullscreen' : 'Expand fullscreen'}
+                title={isFullScreen ? 'Exit fullscreen' : 'Expand fullscreen'}
+              >
+                {isFullScreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+              </button>
+              <button
+                type="button"
+                className="ai-btn-ghost"
+                onClick={() => setIsOpen(false)}
+                aria-label="Close AI Companion"
+                title="Close"
+              >
+                <X size={18} />
+              </button>
+            </div>
+          </header>
 
           {activeSessionId ? (
-            <AIChatPanel 
-              sessionId={activeSessionId} 
+            <AIChatPanel
+              sessionId={activeSessionId}
               setSessionId={setActiveSessionId}
               onSessionUpdated={loadSessions}
-              messages={messages} 
+              messages={messages}
               setMessages={setMessages}
               initialPrompt={queuedPrompt}
               onConsumeInitialPrompt={() => setQueuedPrompt('')}
+              currentTopic={currentTopic}
             />
           ) : (
-            <div className="coach-dashboard-scrollable" style={{ padding: '24px', display: 'flex', flexDirection: 'column', height: '100%' }}>
-              <div style={{ flex: 1 }}>
-                <p className="coach-greeting">Good Morning! <Sparkles size={24} style={{ display: 'inline', color: '#f59e0b', verticalAlign: 'text-bottom' }} /></p>
-                {digest ? (
-                  <>
-                    <p style={{ color: 'var(--text-secondary)', marginBottom: '24px', fontSize: '1.1rem' }}>
-                      You are on a <strong style={{ color: 'var(--text-primary)' }}>{digest.streakDays}-day streak!</strong> Let's keep it going.
+            <div className="coach-dashboard-scrollable">
+              <div className="coach-hero-card">
+                <div className="coach-hero-top">
+                  <StudyMapperAvatarSvg size={44} />
+                  <div>
+                    <h2 className="coach-greeting">
+                      {timeGreeting()} <Sparkles size={18} className="coach-spark-icon" aria-hidden="true" />
+                    </h2>
+                    <p className="coach-subtitle">
+                      {digest
+                        ? `You’re on a ${digest.streakDays}-day study streak. Ready to tackle today’s goals?`
+                        : 'Your study coach is ready whenever you want to plan, quiz, or review.'}
                     </p>
-                    
-                    {digest.weakTopics && digest.weakTopics.length > 0 && (
-                      <div className="coach-alert">
-                        <div className="coach-alert-header">
-                          <AlertCircle size={18} />
-                          <span>Focus Areas</span>
-                        </div>
-                        <p style={{ margin: 0, color: 'var(--text-secondary)' }}>Based on your recent analytics, you seem to be struggling with:</p>
-                        <ul>
-                          {digest.weakTopics.map((t, idx) => <li key={t.topic_id || idx}>{t.title || 'Unknown topic'}</li>)}
-                        </ul>
-                      </div>
-                    )}
+                  </div>
+                </div>
 
-                    {digest.incompleteQuests && digest.incompleteQuests.length > 0 && (
-                      <div className="coach-quests">
-                        <h4 style={{ marginBottom: '16px', color: 'var(--text-primary)' }}>Recommended Quests</h4>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                          {digest.incompleteQuests.map((q, idx) => (
-                            <div key={q.id || idx} style={{ 
-                              padding: '16px', 
-                              background: 'var(--bg-glass)', 
-                              border: '1px solid var(--border-light)', 
-                              borderRadius: '12px',
-                              display: 'flex',
-                              justifyContent: 'space-between',
-                              alignItems: 'center'
-                            }}>
-                              <div>
-                                <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{q.title}</div>
-                                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
-                                  {typeof q.progress === 'number' ? `${q.progress} / ${q.target}` : q.type}
-                                </div>
-                              </div>
-                              <button
-                                className="btn btn-primary btn-sm"
-                                onClick={() => {
-                                  setIsOpen(false);
-                                  navigate(questPath(q.type));
-                                }}
-                              >
-                                Start
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </>
-                ) : digestLoading ? (
-                  <GeneratingState
-                    label="Preparing your morning digest"
-                    hint="Reviewing your subjects, streaks, and tasks for today."
-                  />
-                ) : (
-                  <p style={{ color: 'var(--text-secondary)', fontSize: '1rem' }}>
-                    Your coach is ready. Start a chat to plan your session, review a topic, or get unstuck.
-                  </p>
-                )}
-              </div>
-              
-              <div style={{ marginTop: 'auto', paddingTop: '24px', borderTop: '1px solid var(--border-light)' }}>
-                <p style={{ marginBottom: '16px', color: 'var(--text-secondary)', textAlign: 'center' }}>Need help with something else?</p>
-                <button 
-                  className="btn btn-primary" 
-                  style={{ width: '100%', padding: '16px', fontSize: '1.1rem', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px' }}
-                  onClick={() => setActiveSessionId('new')}
-                >
-                  <MessageSquare size={20} />
-                  Start a New Chat
-                </button>
-                
-                {/* Context-aware quick actions */}
-                {currentActivity !== 'general' && (
-                  <div style={{ marginTop: '16px', padding: '12px', background: 'var(--bg-surface)', borderRadius: '8px' }}>
-                    <p style={{ margin: '4px 0 8px 0', fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Quick actions:</p>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                      {getContextAwareActions().map((action, idx) => (
-                        <button 
-                          key={idx} 
-                          style={{ 
-                            padding: '8px 12px', 
-                            fontSize: '0.75rem', 
-                            background: 'var(--bg-surface-active)', 
-                            border: '1px solid var(--border-light)', 
-                            borderRadius: '4px', 
-                            textAlign: 'left',
-                            cursor: 'pointer'
-                          }}
-                          onClick={() => {
-                            action.onClick?.();
-                            setActiveSessionId('new');
-                          }}
-                        >
-                          {action.label}
-                        </button>
-                      ))}
-                    </div>
+                {digest && (
+                  <div className="coach-streak-pill">
+                    <Flame size={14} aria-hidden="true" />
+                    <span>{digest.streakDays} day streak</span>
                   </div>
                 )}
               </div>
+
+              {digest ? (
+                <div className="coach-digest-stack">
+                  {digest.weakTopics && digest.weakTopics.length > 0 && (
+                    <section className="coach-alert" aria-label="Focus areas">
+                      <div className="coach-alert-header">
+                        <AlertCircle size={16} aria-hidden="true" />
+                        <span>Focus Areas</span>
+                      </div>
+                      <p className="coach-alert-copy">
+                        Recent check-ins show extra friction on these topics:
+                      </p>
+                      <ul className="coach-alert-list">
+                        {digest.weakTopics.map((t, idx) => (
+                          <li key={t.topic_id || idx}>
+                            <button
+                              type="button"
+                              className="coach-weak-topic-btn"
+                              onClick={() =>
+                                launchPrompt(
+                                  `Help me review "${t.title || 'this topic'}" — explain the core concepts and test me with 2 questions.`,
+                                )
+                              }
+                            >
+                              <span>{t.title || 'Unknown topic'}</span>
+                              <ArrowRight size={13} aria-hidden="true" />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  )}
+
+                  {digest.incompleteQuests && digest.incompleteQuests.length > 0 && (
+                    <section className="coach-quests" aria-label="Recommended quests">
+                      <h3 className="coach-section-title">Recommended Quests</h3>
+                      <div className="coach-quest-list">
+                        {digest.incompleteQuests.map((q, idx) => (
+                          <div key={q.id || idx} className="coach-quest-card">
+                            <div className="coach-quest-meta">
+                              <div className="coach-quest-title">{q.title}</div>
+                              <div className="coach-quest-progress">
+                                {typeof q.progress === 'number' ? `${q.progress} / ${q.target}` : q.type}
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              className="btn btn-primary btn-sm"
+                              onClick={() => {
+                                setIsOpen(false);
+                                navigate(questPath(q.type));
+                              }}
+                            >
+                              Start
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  )}
+                </div>
+              ) : digestLoading ? (
+                <GeneratingState
+                  label="Preparing your morning digest"
+                  hint="Reviewing your subjects, streaks, and tasks for today."
+                />
+              ) : null}
+
+              <div className="coach-footer-cta">
+                <button
+                  type="button"
+                  className="coach-start-chat-btn"
+                  onClick={() => setActiveSessionId('new')}
+                >
+                  <MessageSquare size={17} aria-hidden="true" />
+                  <span>Ask Sparky in Chat</span>
+                  <ArrowRight size={15} aria-hidden="true" />
+                </button>
+
+                <div className="coach-quick-grid">
+                  {getContextAwareActions().map((action, idx) => (
+                    <button
+                      type="button"
+                      key={idx}
+                      className="coach-quick-card"
+                      onClick={() => launchPrompt(action.prompt)}
+                    >
+                      <span className="coach-quick-label">{action.label}</span>
+                      <span className="coach-quick-desc">{action.description}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
           )}
-          
         </div>
       </div>
     </div>
