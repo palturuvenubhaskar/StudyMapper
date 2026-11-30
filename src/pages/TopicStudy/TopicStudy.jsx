@@ -43,10 +43,12 @@ import MarkdownRenderer from '../../components/MarkdownRenderer/MarkdownRenderer
 import MermaidRenderer from '../../components/MarkdownRenderer/MermaidRenderer';
 import YouTubeLinker from '../../components/YouTubeLinker/YouTubeLinker';
 import AudioRecapPlayer from '../../components/AudioRecapPlayer/AudioRecapPlayer';
+import ExplainerPlayer from '../../components/ExplainerPlayer/ExplainerPlayer';
 import {
   parseAudioRecapPayload,
   buildOfflineAudioRecap,
 } from '../../core/audio/audioRecapEngine';
+import { generateExplainerDeck } from '../../core/audio/explainerEngine';
 import {
   QuizConfigurator,
   QuizQuestionInput,
@@ -249,6 +251,10 @@ export default function TopicStudy() {
   const [showConceptWeb, setShowConceptWeb] = useState(false);
   const [conceptWebError, setConceptWebError] = useState(null);
 
+  const [explainerSlides, setExplainerSlides] = useState([]);
+  const [isGeneratingExplainer, setIsGeneratingExplainer] = useState(false);
+  const [showExplainer, setShowExplainer] = useState(false);
+
   // Depth & Audience Level preferences
   const [noteDepth, setNoteDepth] = useState(
     () => localStorage.getItem('studymapper_notes_depth') || 'in-depth',
@@ -276,6 +282,7 @@ export default function TopicStudy() {
   const quizPanelRef = useRef(null);
   const podcastPanelRef = useRef(null);
   const conceptWebPanelRef = useRef(null);
+  const explainerPanelRef = useRef(null);
 
   const studyStartTime = useRef(Date.now());
 
@@ -402,6 +409,8 @@ export default function TopicStudy() {
     setConceptWeb('');
     setConceptWebError(null);
     setShowConceptWeb(false);
+    setExplainerSlides([]);
+    setShowExplainer(false);
     setShowTurnInto(false);
     setTurnIntoScope('full');
     setSelectionPopover(null);
@@ -1068,6 +1077,33 @@ export default function TopicStudy() {
     }
   };
 
+  const handleGenerateExplainer = async (overrideTitle, overrideContent) => {
+    const useOverride = typeof overrideTitle === 'string' && typeof overrideContent === 'string';
+    const payload = useOverride
+      ? { scopeTitle: overrideTitle, scopeContent: overrideContent }
+      : getScopePayload();
+    if (!payload.scopeContent) return;
+
+    setShowTurnInto(false);
+    setShowExplainer(true);
+    setIsGeneratingExplainer(true);
+    requestAnimationFrame(() => {
+      explainerPanelRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+    });
+
+    try {
+      const res = await generateExplainerDeck({
+        topicTitle: payload.scopeTitle,
+        contentString: payload.scopeContent,
+        parsedData: !useOverride ? parsedContent || streamParsed : null,
+        useAi: true,
+      });
+      setExplainerSlides(res.slides || []);
+    } finally {
+      setIsGeneratingExplainer(false);
+    }
+  };
+
   const handleGenerateConceptWeb = async (overrideTitle, overrideContent) => {
     const useOverride = typeof overrideTitle === 'string' && typeof overrideContent === 'string';
     const payload = useOverride
@@ -1608,6 +1644,20 @@ export default function TopicStudy() {
                                 <small>Visual mindmap diagram</small>
                               </span>
                             </button>
+
+                            <button
+                              type="button"
+                              role="menuitem"
+                              className="ts-turninto-item"
+                              onClick={() => handleGenerateExplainer()}
+                              disabled={isGeneratingExplainer}
+                            >
+                              <Sparkles size={15} aria-hidden="true" />
+                              <span>
+                                <strong>Explain Visually</strong>
+                                <small>Narrated diagram slides</small>
+                              </span>
+                            </button>
                           </div>
                         </div>
                       )}
@@ -1785,6 +1835,20 @@ export default function TopicStudy() {
               <CheckSquare size={13} aria-hidden="true" />
               <span>Quiz Me on Selection</span>
             </button>
+
+            <button
+              type="button"
+              className="ts-sel-btn"
+              onClick={() => {
+                const snippet = selectionPopover.text;
+                clearSelectionPopover();
+                handleGenerateExplainer(`${topic?.title || 'Topic'} (Visual)`, snippet);
+              }}
+              disabled={isGeneratingExplainer}
+            >
+              <Sparkles size={13} aria-hidden="true" />
+              <span>Explain Visually</span>
+            </button>
           </div>
         )}
 
@@ -1824,6 +1888,17 @@ export default function TopicStudy() {
                 <span className="ts-next-body">
                   <strong>Podcast script</strong>
                   <span>Hear this topic as a conversation.</span>
+                </span>
+                <ChevronRight size={16} className="ts-next-arrow" aria-hidden="true" />
+              </button>
+
+              <button type="button" className="ts-next-card" onClick={() => handleGenerateExplainer(topic?.title, content?.generated_json || JSON.stringify(displayData || {}))} disabled={isGeneratingExplainer}>
+                <span className="ts-next-icon" aria-hidden="true">
+                  {isGeneratingExplainer ? <Loader size={18} className="spin-icon" /> : <Sparkles size={18} />}
+                </span>
+                <span className="ts-next-body">
+                  <strong>Explain Visually</strong>
+                  <span>Narrated diagram slide walkthrough.</span>
                 </span>
                 <ChevronRight size={16} className="ts-next-arrow" aria-hidden="true" />
               </button>
@@ -1906,6 +1981,23 @@ export default function TopicStudy() {
               <div className="mindmap-container">
                 <MermaidRenderer chart={conceptWeb} />
               </div>
+            )}
+          </div>
+        )}
+
+        {/* Visual Explainer Slide Player Panel */}
+        {showExplainer && (
+          <div className="ts-panel explainer-panel" ref={explainerPanelRef}>
+            {isGeneratingExplainer && explainerSlides.length === 0 ? (
+              <GeneratingState label="Building visual slides" hint="Creating Mermaid diagrams and narrated slide steps." />
+            ) : (
+              <ExplainerPlayer
+                slides={explainerSlides}
+                topicTitle={topic?.title || 'Visual Explainer'}
+                isGenerating={isGeneratingExplainer}
+                onRegenerate={() => handleGenerateExplainer()}
+                onClose={() => setShowExplainer(false)}
+              />
             )}
           </div>
         )}

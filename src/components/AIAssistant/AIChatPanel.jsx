@@ -51,6 +51,8 @@ import { useToast } from '../ToastProvider/ToastProvider';
 import GeneratingState from '../GeneratingState/GeneratingState';
 import GenerationError from '../GenerationError/GenerationError';
 import { StudyMapperAvatarSvg } from '../StudyFetchArt/StudyFetchArt';
+import ExplainerPlayer from '../ExplainerPlayer/ExplainerPlayer';
+import { generateExplainerDeck } from '../../core/audio/explainerEngine';
 
 const REMARK_PLUGINS = [remarkGfm];
 
@@ -77,6 +79,7 @@ const ChatMessage = memo(function ChatMessage({
   onSaveAsNote,
   onMakeFlashcard,
   onQuizMeNext,
+  onExplainVisually,
   onCitationClick,
   isBusy,
 }) {
@@ -176,6 +179,15 @@ const ChatMessage = memo(function ChatMessage({
               </button>
               <button
                 type="button"
+                className="ai-msg-chip"
+                onClick={() => onExplainVisually?.(message)}
+                disabled={isBusy}
+              >
+                <Sparkles size={12} aria-hidden="true" />
+                <span>Explain Visually</span>
+              </button>
+              <button
+                type="button"
                 className="ai-msg-chip ai-msg-chip-copy"
                 onClick={handleCopy}
                 aria-label="Copy response"
@@ -223,6 +235,7 @@ export default function AIChatPanel({
   const [pluginNameInput, setPluginNameInput] = useState('');
   const [pluginDescInput, setPluginDescInput] = useState('');
   const [pluginInstInput, setPluginInstInput] = useState('');
+  const [visualExplainer, setVisualExplainer] = useState(null);
 
   const chatEndRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -561,6 +574,23 @@ export default function AIChatPanel({
 
   const handleQuizMeNext = () => {
     handleSend('Quiz me with 1 focused question to check my understanding of what you just explained.');
+  };
+
+  const handleExplainVisually = async (message) => {
+    setIsActionBusy(true);
+    try {
+      const res = await generateExplainerDeck({
+        topicTitle: 'Sparky Visual Breakdown',
+        contentString: message.content,
+        useAi: true,
+      });
+      setVisualExplainer({ title: 'Sparky Visual Breakdown', slides: res.slides || [] });
+    } catch (err) {
+      console.error(err);
+      toast('Could not generate visual explainer slides.', 'error');
+    } finally {
+      setIsActionBusy(false);
+    }
   };
 
   const handleCitationClick = async ({ page, sourceName }) => {
@@ -932,10 +962,22 @@ export default function AIChatPanel({
               onSaveAsNote={handleSaveAsNote}
               onMakeFlashcard={handleMakeFlashcard}
               onQuizMeNext={handleQuizMeNext}
+              onExplainVisually={handleExplainVisually}
               onCitationClick={handleCitationClick}
               isBusy={isGenerating || isActionBusy}
             />
           ))}
+
+          {visualExplainer && visualExplainer.slides?.length > 0 && (
+            <div style={{ margin: '12px 0' }}>
+              <ExplainerPlayer
+                compact
+                slides={visualExplainer.slides}
+                topicTitle={visualExplainer.title}
+                onClose={() => setVisualExplainer(null)}
+              />
+            </div>
+          )}
 
           {groundedCount > 0 && messages.length > 0 && !isGenerating && (
             <div className="ai-grounded-badge">
