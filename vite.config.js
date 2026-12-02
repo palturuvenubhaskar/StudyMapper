@@ -20,6 +20,9 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), localIngestMiddleware()],
+    worker: {
+      format: 'es',
+    },
     build: {
       rolldownOptions: {
         output: {

@@ -124,13 +124,13 @@ export const extractPptxSlidesFromBuffer = async (arrayBuffer) => {
  * Extract page-indexed text chunks ({ fullText, pages: [{ page, text }] })
  * from PDFs, PPTX slide decks, images, DOCX, or text files.
  */
-export const extractSourceFromFile = async (file) => {
+export const extractSourceFromFile = async (file, { onProgress } = {}) => {
   const type = file.type || '';
   const name = (file.name || '').toLowerCase();
 
   if (type.startsWith('image/')) {
     const { extractTextFromImage } = await import('./ocrService');
-    const text = await extractTextFromImage(file);
+    const text = await extractTextFromImage(file, onProgress);
     return {
       fullText: text,
       pages: [{ page: 1, text: text || '' }],
