@@ -102,6 +102,14 @@
     box-shadow: var(--shadow-xl);
     z-index: 200;
     animation: sf-mode-enter 200ms var(--ease-calm) both;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .mobile-nav-popup::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+    display: none;
   }
 
   .mobile-popup-quick {

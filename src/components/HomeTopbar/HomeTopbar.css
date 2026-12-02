@@ -249,6 +249,14 @@
   max-height: 220px;
   overflow-y: auto;
   margin-bottom: 14px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.sf-pop-list::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
 }
 
 .sf-pop-list:last-child {

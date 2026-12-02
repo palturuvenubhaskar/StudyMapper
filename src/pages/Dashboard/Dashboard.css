@@ -9,9 +9,13 @@
   background: transparent;
   container-type: inline-size;
   container-name: dashboard;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 .dashboard-content::-webkit-scrollbar {
+  width: 0;
+  height: 0;
   display: none;
 }
 

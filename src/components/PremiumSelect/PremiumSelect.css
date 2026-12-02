@@ -73,14 +73,14 @@
 }
 
 .premium-select-dropdown::-webkit-scrollbar {
-  width: 6px;
+  width: 4px;
 }
 .premium-select-dropdown::-webkit-scrollbar-track {
   background: transparent;
 }
 .premium-select-dropdown::-webkit-scrollbar-thumb {
-  background: var(--border-strong);
-  border-radius: 4px;
+  background: var(--scrollbar-thumb);
+  border-radius: var(--radius-full);
 }
 
 .premium-select-option {

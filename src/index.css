@@ -327,6 +327,9 @@
   --font-geist: var(--font-sans);
   --shadow-glass: var(--shadow-md);
   --shadow-glow: 0 0 0 3px var(--brand-sf-blue-300);
+
+  --scrollbar-thumb: rgba(25, 25, 25, 0.14);
+  --scrollbar-thumb-hover: rgba(25, 25, 25, 0.3);
 }
 
 /* ============================================================
@@ -334,6 +337,9 @@
    ============================================================ */
 [data-theme='dark'] {
   color-scheme: dark;
+
+  --scrollbar-thumb: rgba(250, 249, 245, 0.16);
+  --scrollbar-thumb-hover: rgba(250, 249, 245, 0.34);
 
   --background: #191919;
   --foreground: #faf9f5;
@@ -536,23 +542,40 @@ option {
   color: var(--foreground);
 }
 
-/* --- Scrollbars --- */
+/* --- Scrollbars: minimal translucent pill across app --- */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+}
+
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 5px;
+  height: 5px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--brand-primary-300);
+  background: var(--scrollbar-thumb);
   border-radius: var(--radius-full);
 }
-[data-theme='dark'] ::-webkit-scrollbar-thumb {
-  background: var(--brand-primary-800);
-}
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--muted-foreground);
+  background: var(--scrollbar-thumb-hover);
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.sf-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.sf-no-scrollbar::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
 }
 
 /* ============================================================
