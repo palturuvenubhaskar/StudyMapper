@@ -142,15 +142,39 @@ export default function CreateSubject() {
       setProcessingLabel(`Reading ${file.name}`);
 
       if (file.type.startsWith('image/')) {
-        const base64Image = await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.readAsDataURL(file);
-          reader.onload = () => resolve(reader.result);
-          reader.onerror = (error) => reject(error);
-        });
-        const result = await extractSyllabusFromImage(base64Image);
+        let result = null;
+        try {
+          setProcessingLabel(`Analyzing ${file.name} with Vision AI`);
+          const base64Image = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = (error) => reject(error);
+          });
+          result = await extractSyllabusFromImage(base64Image);
+        } catch (visionErr) {
+          console.warn('Cloud vision failed, falling back to local OCR:', visionErr);
+        }
 
         if (!result || !result.units || result.units.length === 0) {
+          try {
+            setProcessingLabel(`Running local OCR on ${file.name}`);
+            const localExtraction = await extractSourceFromFile(file, {
+              onProgress: (_pct, label) => {
+                if (label) setProcessingLabel(label);
+              },
+            });
+            const localText = localExtraction?.fullText?.trim() || '';
+            if (localText.length >= 20) {
+              await runSyllabusExtractionFromText(localText, {
+                sourcePayload: { file, pages: localExtraction.pages },
+              });
+              return;
+            }
+          } catch (localErr) {
+            console.warn('Local image OCR fallback also failed:', localErr);
+          }
+
           setUploadError('The AI could not read a syllabus structure from that file. Try a clearer file or type it manually.');
           setStep('choose');
           return;

@@ -1,0 +1,11 @@
+mirage-js
+Copyright 2026 the mirage-js authors
+
+This product is an independent JavaScript reimplementation of the Mirage
+vision model by Cactus Compute, Inc.
+
+Mirage model architecture, weights (mirage.cact) and the reference decoder
+code (https://github.com/cactus-compute/cactus) are Copyright Cactus Compute,
+Inc. and are licensed under the Apache License, Version 2.0. The weights are
+not included in this repository; they are downloaded from
+https://huggingface.co/Cactus-Compute/mirage at first use.

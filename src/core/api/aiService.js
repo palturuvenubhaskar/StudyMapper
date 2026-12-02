@@ -6,22 +6,40 @@ const OPENROUTER_API_KEY = import.meta.env.VITE_OPENROUTER_API_KEY || "";
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1/chat/completions";
 const AI_PROXY_URL = "/api/chat";
 
-// Free models — ordered with OpenRouter free router and high-capacity verified free models
+// Free models — ordered by verified live latency & availability on OpenRouter
 const FREE_MODELS = [
-  "openrouter/free",
-  "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
-  "poolside/laguna-s-2.1:free",
-  "cohere/north-mini-code:free",
   "nvidia/nemotron-3.5-lightning:free",
-  "recursive/flint-v1.0:free"
+  "baidu/ernie-5.5-flash-preview:free",
+  "nvidia/nemotron-3.5-super-vl:free",
+  "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "google/gemma-4-26b-a4b-it:free",
+  "google/gemma-4-31b-it:free",
+  "openrouter/free",
 ];
 
 // Vision-capable models
 const VISION_MODELS = [
   "nvidia/nemotron-3.5-super-vl:free",
-  "dots-studio/dots-3-note-preview:free",
+  "google/gemma-4-26b-a4b-it:free",
   "google/gemma-4-31b-it:free",
 ];
+
+// Circuit-breaker cooldown so dead (404) or rate-limited (429) models are skipped fast.
+const modelCooldownUntil = new Map();
+const markModelFailed = (model, status) => {
+  const ttlMs = status === 404 ? 10 * 60 * 1000 : 2 * 60 * 1000;
+  modelCooldownUntil.set(model, Date.now() + ttlMs);
+};
+const orderAvailableModels = (models) => {
+  const now = Date.now();
+  const ready = [];
+  const cooling = [];
+  for (const m of models) {
+    if ((modelCooldownUntil.get(m) || 0) > now) cooling.push(m);
+    else ready.push(m);
+  }
+  return ready.length > 0 ? [...ready, ...cooling] : models;
+};
 
 // Only bad credentials or account-level permissions cannot be fixed by switching models.
 // Model not found (404) or model-specific errors must fall back to the next model.
@@ -45,6 +63,7 @@ const directRequest = (body, signal) => fetch(OPENROUTER_BASE_URL, {
 });
 
 const isProxyResponse = (response) => {
+  if (!response?.headers?.get) return true;
   const type = (response.headers.get("content-type") || "").toLowerCase();
   return response.headers.get("x-ai-proxy") === "studymapper"
     || type.includes("application/json")
@@ -93,9 +112,9 @@ const aiFetch = async (payload, signal) => {
 export const callOpenRouter = async (messages) => {
   let lastError = null;
 
-  for (const model of FREE_MODELS) {
+  for (const model of orderAvailableModels(FREE_MODELS)) {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 60000); // 60s timeout — big models take time to start
+    const timeoutId = setTimeout(() => controller.abort(), 25000); // 25s timeout per model
 
     try {
       const response = await aiFetch({ model, messages }, controller.signal);
@@ -111,11 +130,13 @@ export const callOpenRouter = async (messages) => {
       const content = data.choices?.[0]?.message?.content;
       // A 200 with no text is a silent failure — treat it as a model failure so we fall back.
       if (!content || !content.trim()) throw new Error('Model returned an empty response');
+      modelCooldownUntil.delete(model);
       return content;
     } catch (error) {
       clearTimeout(timeoutId);
       console.warn(`Model ${model} failed, trying next...`, error);
       if (NON_RETRYABLE_STATUSES.has(error.status)) throw error;
+      markModelFailed(model, error.status);
       lastError = error;
       // continue to the next model in the array
     }
@@ -127,7 +148,7 @@ export const callOpenRouter = async (messages) => {
 export const callOpenRouterVision = async (base64Image, prompt) => {
   let lastError = null;
 
-  for (const model of VISION_MODELS) {
+  for (const model of orderAvailableModels(VISION_MODELS)) {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 20000); // 20s for vision
 
@@ -155,11 +176,13 @@ export const callOpenRouterVision = async (base64Image, prompt) => {
       const content = data.choices?.[0]?.message?.content;
       // A 200 with no text is a silent failure — treat it as a model failure so we fall back.
       if (!content || !content.trim()) throw new Error('Vision model returned an empty response');
+      modelCooldownUntil.delete(model);
       return content;
     } catch (error) {
       clearTimeout(timeoutId);
       console.warn(`Vision model ${model} failed, trying next...`, error);
       if (NON_RETRYABLE_STATUSES.has(error.status)) throw error;
+      markModelFailed(model, error.status);
       lastError = error;
     }
   }
@@ -171,24 +194,32 @@ export const callOpenRouterVision = async (base64Image, prompt) => {
 export const callOpenRouterStream = async (messages, onChunk) => {
   let lastError = null;
 
-  for (const model of FREE_MODELS) {
+  for (const model of orderAvailableModels(FREE_MODELS)) {
+    const controller = new AbortController();
+    const firstTokenTimeoutId = setTimeout(() => controller.abort(), 15000);
+
     try {
-      const response = await aiFetch({ model, messages, stream: true });
+      const response = await aiFetch({ model, messages, stream: true }, controller.signal);
 
       if (!response.ok) {
+        clearTimeout(firstTokenTimeoutId);
         const err = await response.text();
         throw apiError(response.status, err);
       }
 
       // A HTML fallback page (missing proxy) has no readable stream; treat it
       // as a failure so the next model is tried instead of hanging.
-      if (!response.body) throw new Error('Response has no stream body');
+      if (!response.body) {
+        clearTimeout(firstTokenTimeoutId);
+        throw new Error('Response has no stream body');
+      }
 
       // If we reach here, connection is successful!
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let fullText = "";
       let buffer = "";
+      let sawFirstContent = false;
 
       while (true) {
         const { done, value } = await reader.read();
@@ -211,6 +242,10 @@ export const callOpenRouterStream = async (messages, onChunk) => {
             const parsed = JSON.parse(data);
             const content = parsed.choices?.[0]?.delta?.content;
             if (content) {
+              if (!sawFirstContent) {
+                sawFirstContent = true;
+                clearTimeout(firstTokenTimeoutId);
+              }
               fullText += content;
               onChunk(fullText);
             }
@@ -220,14 +255,19 @@ export const callOpenRouterStream = async (messages, onChunk) => {
         }
       }
 
+      clearTimeout(firstTokenTimeoutId);
+
       // An empty stream means the model produced nothing — fall back to the next model.
       // Nothing was emitted through onChunk, so re-streaming cannot duplicate content.
       if (!fullText.trim()) throw new Error('Model returned an empty stream');
 
+      modelCooldownUntil.delete(model);
       return fullText; // Success! Break out of the loop by returning
     } catch (error) {
+      clearTimeout(firstTokenTimeoutId);
       console.warn(`Streaming model ${model} failed, trying next...`, error);
       if (NON_RETRYABLE_STATUSES.has(error.status)) throw error;
+      markModelFailed(model, error.status);
       lastError = error;
     }
   }
