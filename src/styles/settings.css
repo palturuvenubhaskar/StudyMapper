@@ -1039,6 +1039,237 @@ label.set-row-label {
    Responsive
    ------------------------------------------------------------ */
 
+@container main-pane (max-width: 1080px) {
+  .settings-page {
+    gap: 24px;
+    padding: 24px;
+  }
+
+  .settings-rail {
+    width: 228px;
+  }
+}
+
+@container main-pane (max-width: 900px) {
+  .settings-page {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+    padding: 16px;
+  }
+
+  .settings-rail {
+    display: none;
+  }
+
+  .settings-mobile-nav {
+    position: relative;
+    display: block;
+    z-index: 20;
+  }
+
+  .settings-mobile-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 11px 14px;
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .settings-mobile-current {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .settings-mobile-current svg {
+    color: var(--accent-brand);
+  }
+
+  .settings-mobile-arrow {
+    color: var(--text-muted);
+    transition: transform var(--transition-fast);
+  }
+
+  .settings-mobile-arrow.open {
+    transform: rotate(180deg);
+  }
+
+  .settings-mobile-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: 14px;
+    background: #ffffff;
+    box-shadow: var(--shadow-lg);
+    animation: settingsDropdown 0.18s ease-out;
+  }
+
+  [data-theme='dark'] .settings-mobile-menu {
+    background: #17171c;
+  }
+
+  .settings-mobile-group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .settings-mobile-group .settings-nav-group-label {
+    padding: 0 8px 4px;
+  }
+
+  .settings-mobile-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: 9px;
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  .settings-mobile-item.active {
+    background: var(--accent-brand-soft);
+    color: var(--accent-brand);
+    font-weight: 600;
+  }
+
+  .settings-tab {
+    max-width: none;
+  }
+
+  .set-head-copy h2 {
+    font-size: 1.5rem;
+  }
+
+  .set-field-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .set-row {
+    align-items: flex-start;
+  }
+
+  .set-row .settings-toggle {
+    margin-top: 2px;
+  }
+
+  .set-row-action {
+    align-self: center;
+  }
+}
+
+@container main-pane (max-width: 560px) {
+  .settings-page {
+    padding: 14px 14px 48px;
+  }
+
+  .set-head {
+    gap: 10px;
+  }
+
+  .set-head-copy {
+    min-width: 0;
+  }
+
+  .set-head-copy h2 {
+    font-size: 1.375rem;
+  }
+
+  .set-panel-head {
+    padding: 16px 16px 0;
+  }
+
+  .set-panel-body {
+    padding: 14px 16px 16px;
+  }
+
+  .set-panel-foot {
+    padding: 12px 16px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .set-actions {
+    margin-left: 0;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .set-rows {
+    padding: 2px 16px 6px;
+  }
+
+  .set-row {
+    flex-wrap: wrap;
+  }
+
+  .set-row-icon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .set-theme-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .set-theme-card {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .set-theme-preview {
+    width: 96px;
+    flex-shrink: 0;
+  }
+
+  .set-segmented {
+    width: 100%;
+  }
+
+  .set-segment {
+    flex: 1;
+    justify-content: center;
+    padding: 8px 6px;
+  }
+
+  .set-identity {
+    padding: 16px;
+  }
+
+  .set-avatar {
+    width: 64px;
+    height: 64px;
+  }
+
+  .set-identity-row {
+    gap: 14px;
+  }
+
+  .set-photo-action {
+    display: none;
+  }
+}
+
 @media (max-width: 1080px) {
   .settings-page {
     gap: 24px;

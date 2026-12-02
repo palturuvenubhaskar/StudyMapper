@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import MarkdownRenderer from './MarkdownRenderer';
+import MarkdownRenderer, { normalizeMathMarkdown } from './MarkdownRenderer';
 
 describe('MarkdownRenderer mermaid integration', () => {
   it('turns a fenced mermaid block into a diagram instead of a code block', async () => {
@@ -47,5 +47,32 @@ describe('MarkdownRenderer mermaid integration', () => {
   it('accepts markdown through the content prop', () => {
     render(<MarkdownRenderer content={'# Heading'} />);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Heading');
+  });
+
+  it('normalizes LaTeX \\(...\\) and \\[...\\] delimiters outside code spans and renders KaTeX', () => {
+    const md = [
+      'Inline \\(T(n) = O(\\log n)\\) and code `\\(keep_me\\)`.',
+      '',
+      '\\[',
+      'T_{\\text{linear}}(n) = c_1 \\cdot n',
+      '\\]',
+    ].join('\n');
+
+    expect(normalizeMathMarkdown(md)).toContain('$T(n) = O(\\log n)$');
+    expect(normalizeMathMarkdown(md)).toContain('`\\(keep_me\\)`');
+    expect(normalizeMathMarkdown(md)).toContain('$$\nT_{\\text{linear}}(n) = c_1 \\cdot n\n$$');
+
+    const { container } = render(<MarkdownRenderer>{md}</MarkdownRenderer>);
+    expect(container.querySelector('.katex')).toBeTruthy();
+    expect(container.querySelector('.katex-display')).toBeTruthy();
+    expect(container.querySelector('code')?.textContent).toBe('\\(keep_me\\)');
+  });
+
+  it('wraps GFM tables in .markdown-table-wrap for safe scrolling', () => {
+    const tableMd = '| A | B |\n| --- | --- |\n| 1 | 2 |';
+    const { container } = render(<MarkdownRenderer>{tableMd}</MarkdownRenderer>);
+    const wrap = container.querySelector('.markdown-table-wrap');
+    expect(wrap).toBeTruthy();
+    expect(wrap?.querySelector('table')).toBeTruthy();
   });
 });

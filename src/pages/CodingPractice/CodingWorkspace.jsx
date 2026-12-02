@@ -21,6 +21,7 @@ import CodeEditorPanel from './components/CodeEditorPanel';
 import TestCasePanel from './components/TestCasePanel';
 import SubmissionModal from './components/SubmissionModal';
 import AITutorDrawer from './components/AITutorDrawer';
+import { useMainPaneCompact } from '../../hooks/useMainPaneCompact';
 
 import './CodingPractice.css';
 import './PracticeWorkspace.css';
@@ -63,14 +64,8 @@ export default function CodingWorkspace() {
   const [submitResults, setSubmitResults] = useState([]);
 
   // Layout State
-  const [isMobile, setIsMobile] = useState(() => window.innerWidth <= MOBILE_MAX_WIDTH);
+  const isMobile = useMainPaneCompact(MOBILE_MAX_WIDTH);
   const [activeTab, setActiveTab] = useState('problem'); // 'problem', 'code', 'tests'
-
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth <= MOBILE_MAX_WIDTH);
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
 
   // Local Execution Hooks
   const pyodideConfig = usePyodide();

@@ -32,10 +32,23 @@
 }
 
 .generating-state-label {
-  color: var(--foreground);
   font-size: 0.95rem;
   font-weight: 600;
   line-height: 1.3;
+  background: linear-gradient(
+    105deg,
+    var(--foreground) 0%,
+    var(--foreground) 35%,
+    var(--muted-foreground) 50%,
+    var(--foreground) 65%,
+    var(--foreground) 100%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: sf-text-shimmer 1.6s linear infinite;
 }
 
 .generating-state--lg .generating-state-label {

@@ -14,6 +14,7 @@ import {
 import { Group as PanelGroup, Panel, Separator as PanelResizeHandle } from 'react-resizable-panels';
 import CodeEditorPanel from './components/CodeEditorPanel';
 import { openAICoach } from '../../components/AIAssistant/coachBridge';
+import { useMainPaneCompact } from '../../hooks/useMainPaneCompact';
 import { getLessonStep } from './data/curriculum';
 import './CodingPractice.css';
 import './LearningWorkspace.css';
@@ -76,17 +77,11 @@ export default function LearningWorkspace() {
 
   const [activeTab, setActiveTab] = useState('theory'); // 'theory' | 'exercise'
 
-  const [isMobile, setIsMobile] = useState(() => window.innerWidth <= MOBILE_MAX_WIDTH);
+  const isMobile = useMainPaneCompact(MOBILE_MAX_WIDTH);
   const [mobileView, setMobileView] = useState('learn'); // 'learn' | 'code' | 'review'
 
   const isMountedRef = useRef(true);
   const savedCodeRef = useRef('');
-
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth <= MOBILE_MAX_WIDTH);
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
 
   const goToPath = useCallback(() => {
     const language = lesson?.language || 'Python';

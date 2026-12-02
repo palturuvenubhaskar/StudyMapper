@@ -122,6 +122,10 @@
 }
 
 @media (max-width: 900px) {
+  .lp-hero-doodle {
+    display: none;
+  }
+
   .lp-nav {
     display: none;
   }

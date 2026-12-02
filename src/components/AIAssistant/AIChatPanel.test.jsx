@@ -229,4 +229,19 @@ describe('AIChatPanel Tutor Me, Teaching Plugins & Message Chips', () => {
 
     window.removeEventListener('studymapper:jump-source', jumpListener);
   });
+
+  it('does not auto-scroll on empty chat state so the Sparky avatar stays unclipped', () => {
+    const scrollSpy = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
+    scrollSpy.mockClear();
+
+    render(
+      <ToastProvider>
+        <MemoryRouter initialEntries={['/coding']}>
+          <Harness initialMessages={[]} />
+        </MemoryRouter>
+      </ToastProvider>,
+    );
+
+    expect(scrollSpy).not.toHaveBeenCalled();
+  });
 });

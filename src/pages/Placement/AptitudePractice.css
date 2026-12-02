@@ -199,6 +199,16 @@
   to { transform: rotate(360deg); }
 }
 
+@container main-pane (max-width: 768px) {
+  .controls-section, .test-scope-selector {
+    grid-template-columns: 1fr;
+  }
+
+  .practice-page {
+    padding: 16px;
+  }
+}
+
 @media (max-width: 768px) {
   .controls-section, .test-scope-selector {
     grid-template-columns: 1fr;

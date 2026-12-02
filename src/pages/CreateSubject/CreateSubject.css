@@ -211,6 +211,16 @@
   font-size: 0.82rem;
 }
 
+@container main-pane (max-width: 720px) {
+  .create-ingest-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .create-url-row {
+    flex-direction: column;
+  }
+}
+
 @media (max-width: 720px) {
   .create-ingest-tabs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -334,6 +344,27 @@
 .add-topic-btn {
   margin-top: 8px;
   align-self: flex-start;
+}
+
+@container main-pane (max-width: 600px) {
+  .create-options {
+    grid-template-columns: 1fr;
+  }
+  .review-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .unit-topics {
+    padding-left: 16px;
+  }
+}
+
+@container main-pane (max-width: 768px) {
+  .create-subject-container { padding: 16px; }
+  .cs-hero { flex-direction: column; padding: 24px; align-items: flex-start; }
+  .cs-layout { flex-direction: column !important; }
+  .cs-main, .cs-sidebar { width: 100% !important; border-left: none; padding: 0 !important; }
+  .form-grid { grid-template-columns: 1fr !important; }
 }
 
 @media (max-width: 600px) {

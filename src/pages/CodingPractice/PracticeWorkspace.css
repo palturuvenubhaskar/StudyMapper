@@ -1144,6 +1144,157 @@ body:has(.practice-workspace) .ai-fab {
 
 /* ---------- Responsive ---------- */
 
+@container main-pane (max-width: 1180px) {
+  .practice-editor .toolbar-btn-text {
+    display: none;
+  }
+
+  .practice-problem-body {
+    padding: 20px 20px 28px;
+  }
+}
+
+@container main-pane (max-width: 900px) {
+  .practice-workspace {
+    height: auto;
+    min-height: 100%;
+    overflow: visible;
+    padding: 12px 14px 32px;
+    gap: 10px;
+  }
+
+  .practice-bar {
+    padding-top: 0;
+  }
+
+  .practice-heading {
+    font-size: 0.9875rem;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .practice-bar-side {
+    gap: 8px;
+  }
+
+  .practice-env {
+    display: none;
+  }
+
+  .practice-status {
+    padding: 4px 9px;
+    font-size: 0.6875rem;
+  }
+
+  .practice-mobile-body {
+    flex: none;
+  }
+
+  .practice-pane {
+    height: auto;
+  }
+
+  .practice-problem-body {
+    overflow: visible;
+    padding: 18px 18px 26px;
+  }
+
+  .practice-code {
+    height: auto;
+  }
+
+  .practice-editor {
+    flex: none;
+    height: min(58dvh, 430px);
+    min-height: 300px;
+  }
+
+  .practice-tests {
+    flex: none;
+    height: auto;
+    max-height: none;
+  }
+
+  .practice-mobile-body > .practice-tests {
+    min-height: min(64dvh, 520px);
+  }
+
+  .practice-tests-body {
+    overflow: visible;
+  }
+
+  .practice-case-detail {
+    overflow: visible;
+  }
+
+  .practice-tests-empty {
+    padding: 30px 20px;
+  }
+}
+
+@container main-pane (max-width: 520px) {
+  .practice-crumb-link,
+  .practice-crumb-sep {
+    display: none;
+  }
+
+  .practice-pane-meta .practice-chip:last-child {
+    display: none;
+  }
+
+  .practice-editor .code-toolbar {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    row-gap: 8px;
+  }
+
+  .practice-editor .code-toolbar-left {
+    order: 0;
+  }
+
+  .practice-editor .toolbar-btn-text {
+    display: inline;
+  }
+
+  .practice-editor .code-toolbar-right {
+    display: contents;
+  }
+
+  .practice-editor .toolbar-btn {
+    order: 1;
+    padding: 6px 7px;
+  }
+
+  .practice-editor .toolbar-divider {
+    display: none;
+  }
+
+  .practice-editor .toolbar-run-btn {
+    order: 2;
+  }
+
+  .practice-editor .toolbar-submit-btn {
+    order: 3;
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+
+  .practice-tests-actions .practice-text-btn {
+    display: none;
+  }
+
+  .practice-io-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .practice-case-tab {
+    padding: 4px 8px;
+  }
+}
+
 @media (max-width: 1180px) {
   /* Keep the editor toolbar on one row in the narrow two-pane range. */
   .practice-editor .toolbar-btn-text {

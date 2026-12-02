@@ -24,6 +24,7 @@ import {
 import MarkdownRenderer from '../../components/MarkdownRenderer/MarkdownRenderer';
 import remarkGfm from 'remark-gfm';
 import QuestionVariantGenerator from '../../components/MockExamSimulator/QuestionVariantGenerator';
+import { useMainPaneCompact } from '../../hooks/useMainPaneCompact';
 import './QuestionBankView.css';
 
 const REMARK_PLUGINS = [remarkGfm];
@@ -113,9 +114,12 @@ export default function QuestionBankView() {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
   const [copied, setCopied] = useState(false);
-  const [railOpen, setRailOpen] = useState(
-    () => typeof window === 'undefined' || !window.matchMedia('(max-width: 1024px)').matches
-  );
+  const isPaneNarrow = useMainPaneCompact(1024);
+  const [railOpen, setRailOpen] = useState(() => !isPaneNarrow);
+
+  useEffect(() => {
+    setRailOpen(!isPaneNarrow);
+  }, [isPaneNarrow]);
 
   // Streaming state for active question
   const [activeQId, setActiveQId] = useState(null);

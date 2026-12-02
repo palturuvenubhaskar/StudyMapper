@@ -4,6 +4,7 @@ import {
   BookOpen,
   Calendar,
   ChevronRight,
+  FileText,
   Flame,
   FolderOpen,
   PanelLeft,
@@ -11,10 +12,29 @@ import {
   Search,
   Timer,
 } from 'lucide-react';
+import { db } from '../../data/db';
 import { getAllQuestionBanks, getAllSubjects } from '../../data/repository';
 import { getGamificationProfile } from '../../core/gamification/xpEngine';
 import PomodoroTimer from '../PomodoroTimer/PomodoroTimer';
 import './HomeTopbar.css';
+
+const ROUTE_LABELS = {
+  '/dashboard': 'Home',
+  '/create': 'New Subject',
+  '/flashcards': 'Flashcards',
+  '/planner': 'Study Plan',
+  '/live-lecture': 'Live Lecture',
+  '/arcade': 'Study Arcade',
+  '/essay-grader': 'Essay Grader',
+  '/roleplay': 'Oral Viva',
+  '/roadmap': 'Skill Roadmap',
+  '/placement': 'Placement Prep',
+  '/coding': 'Coding Lab',
+  '/bookmarks': 'Bookmarks',
+  '/search': 'Search',
+  '/settings': 'Settings',
+  '/help': 'Help Center',
+};
 
 export default function HomeTopbar({
   isSidebarCollapsed,
@@ -27,31 +47,75 @@ export default function HomeTopbar({
   const [subjects, setSubjects] = useState([]);
   const [qbanks, setQbanks] = useState([]);
   const [streak, setStreak] = useState(0);
+  const [crumbContext, setCrumbContext] = useState(null);
   const wrapRef = useRef(null);
 
   const shortcutLabel =
     typeof navigator !== 'undefined' && /mac/i.test(navigator.platform) ? '⌘K' : 'Ctrl K';
 
-  const loadTopbarData = async () => {
-    try {
-      const [subs, banks, stats] = await Promise.all([
-        getAllSubjects(),
-        getAllQuestionBanks(),
-        getGamificationProfile(),
-      ]);
-      setSubjects(subs || []);
-      setQbanks(banks || []);
-      setStreak(stats?.streak_days || 0);
-    } catch {
-      // ignore initial offline load errors
-    }
-  };
-
   useEffect(() => {
+    let active = true;
+    const loadTopbarData = async () => {
+      try {
+        const [subs, banks, stats] = await Promise.all([
+          getAllSubjects(),
+          getAllQuestionBanks(),
+          getGamificationProfile(),
+        ]);
+        if (!active) return;
+        setSubjects(subs || []);
+        setQbanks(banks || []);
+        setStreak(stats?.streak_days || 0);
+
+        const path = location.pathname;
+        if (path.startsWith('/subject/')) {
+          const subId = path.split('/')[2];
+          const sub = (subs || []).find((s) => String(s.id) === String(subId));
+          setCrumbContext(
+            sub
+              ? { parentLabel: 'Subjects', parentPath: '/dashboard', title: sub.title, kind: 'subject' }
+              : null,
+          );
+        } else if (path.startsWith('/topic/')) {
+          const topicId = path.split('/')[2];
+          const topic = await db.topics.get(topicId).catch(() => null);
+          if (!active) return;
+          if (topic) {
+            const unit = await db.units.get(topic.unit_id).catch(() => null);
+            if (!active) return;
+            const sub = unit ? (subs || []).find((s) => String(s.id) === String(unit.subject_id)) : null;
+            setCrumbContext({
+              parentLabel: sub?.title || 'Study Set',
+              parentPath: sub ? `/subject/${sub.id}` : '/dashboard',
+              title: topic.title,
+              kind: 'topic',
+            });
+          } else {
+            setCrumbContext(null);
+          }
+        } else if (path.startsWith('/qb/')) {
+          const bankId = path.split('/')[2];
+          const bank = (banks || []).find((b) => String(b.id) === String(bankId));
+          setCrumbContext(
+            bank
+              ? { parentLabel: 'Question Banks', parentPath: '/dashboard', title: bank.title, kind: 'topic' }
+              : null,
+          );
+        } else {
+          setCrumbContext(null);
+        }
+      } catch {
+        // ignore initial offline load errors
+      }
+    };
+
     loadTopbarData();
     const onRefresh = () => loadTopbarData();
     window.addEventListener('studymapper:xp', onRefresh);
-    return () => window.removeEventListener('studymapper:xp', onRefresh);
+    return () => {
+      active = false;
+      window.removeEventListener('studymapper:xp', onRefresh);
+    };
   }, [location.pathname]);
 
   useEffect(() => {
@@ -72,20 +136,61 @@ export default function HomeTopbar({
   }, []);
 
   const isPlanner = location.pathname === '/planner';
+  const matchedRoute = Object.entries(ROUTE_LABELS).find(
+    ([prefix]) => location.pathname === prefix || location.pathname.startsWith(prefix + '/'),
+  );
+  const fallbackTitle = matchedRoute ? matchedRoute[1] : 'Workspace';
 
   return (
     <header className="sf-topbar" ref={wrapRef} aria-label="Workspace controls">
       <div className="sf-topbar-left">
         <button
           type="button"
-          className="sf-topbar-btn is-icon"
+          className="sf-topbar-btn is-icon sf-topbar-sidebar-toggle"
           onClick={onToggleSidebar}
-          aria-label={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          title={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-label={isSidebarCollapsed ? 'Dock sidebar open' : 'Collapse to icon rail'}
+          title={isSidebarCollapsed ? 'Dock sidebar open' : 'Collapse to icon rail'}
         >
-          <PanelLeft size={16} />
+          <PanelLeft size={16} strokeWidth={1.7} />
         </button>
 
+        <nav className="sf-topbar-crumb" aria-label="Breadcrumb">
+          {crumbContext ? (
+            <>
+              <button
+                type="button"
+                className="sf-crumb-link"
+                onClick={() => navigate(crumbContext.parentPath)}
+              >
+                {crumbContext.parentLabel}
+              </button>
+              <ChevronRight size={13} className="sf-crumb-sep" aria-hidden="true" />
+              <span className="sf-crumb-current">
+                <span className={`sf-crumb-badge is-${crumbContext.kind}`} aria-hidden="true">
+                  <FileText size={11} />
+                </span>
+                <span className="sf-crumb-title">{crumbContext.title}</span>
+              </span>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="sf-crumb-link"
+                onClick={() => navigate('/dashboard')}
+              >
+                StudyMapper
+              </button>
+              <ChevronRight size={13} className="sf-crumb-sep" aria-hidden="true" />
+              <span className="sf-crumb-current">
+                <span className="sf-crumb-title">{fallbackTitle}</span>
+              </span>
+            </>
+          )}
+        </nav>
+      </div>
+
+      <div className="sf-topbar-right" data-topbar-actions="true">
         <button
           type="button"
           className="sf-topbar-btn sf-topbar-search"
@@ -107,9 +212,7 @@ export default function HomeTopbar({
           <Calendar size={14} />
           <span>Study Plan</span>
         </button>
-      </div>
 
-      <div className="sf-topbar-right" data-topbar-actions="true">
         <button
           type="button"
           className="sf-topbar-btn sf-topbar-streak"
@@ -160,7 +263,16 @@ export default function HomeTopbar({
                         navigate(`/subject/${sub.id}`);
                       }}
                     >
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '8px',
+                          minWidth: 0,
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                        }}
+                      >
                         <BookOpen size={14} />
                         {sub.title}
                       </span>

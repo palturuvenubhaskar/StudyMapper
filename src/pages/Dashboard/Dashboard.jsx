@@ -209,7 +209,7 @@ export default function Dashboard() {
             <h1 className="sf-composer-title">
               <StudyMapperAvatarSvg size={42} />
               <span>
-                Good <em>{greeting}</em>
+                Good <em className="sf-highlight">{greeting}</em>
               </span>
             </h1>
 
