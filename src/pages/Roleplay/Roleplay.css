@@ -353,6 +353,22 @@
   color: var(--text-secondary);
 }
 
+@container main-pane (max-width: 980px) {
+  .rp-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container main-pane (max-width: 640px) {
+  .rp-page {
+    padding: 20px 14px 48px;
+  }
+
+  .rp-debrief-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 980px) {
   .rp-grid {
     grid-template-columns: minmax(0, 1fr);

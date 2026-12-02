@@ -6,18 +6,21 @@
 
 .ai-assistant-wrapper {
   position: relative;
-  height: 100%;
+  height: calc(100% - 16px);
   flex-shrink: 0;
+  max-width: min(840px, 55vw);
   display: flex;
   transition: width 280ms var(--ease-calm, cubic-bezier(0.32, 0.72, 0, 1));
   overflow: visible;
   z-index: 1000;
-  margin-left: 8px;
+  margin: 8px 8px 8px 0;
 }
 
 .ai-assistant-wrapper.closed {
   width: 0 !important;
-  margin-left: 0;
+  height: 100%;
+  max-width: none;
+  margin: 0;
 }
 
 .ai-resize-handle {
@@ -53,14 +56,20 @@
   justify-content: center;
   cursor: pointer;
   pointer-events: auto;
-  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+  transition:
+    transform var(--duration-toggle) var(--ease-expressive),
+    box-shadow var(--duration-toggle) var(--ease-calm);
   z-index: 900;
   box-shadow: var(--shadow-lg);
 }
 
 .ai-fab:hover {
-  transform: translateY(-2px) scale(1.04);
+  transform: translateY(-3px) scale(1.06);
   box-shadow: var(--shadow-xl);
+}
+
+.ai-fab:active {
+  transform: scale(0.95);
 }
 
 .coach-notification-dot {
@@ -93,6 +102,8 @@ body:has(.cookie-banner) .ai-fab {
   color: var(--foreground);
   font-family: var(--font-sans);
   overflow: hidden;
+  container: ai-sidebar / inline-size;
+  animation: sf-mode-enter 260ms var(--ease-calm) both;
 }
 
 .ai-assistant-wrapper.closed .ai-sidebar {
@@ -104,8 +115,9 @@ body:has(.cookie-banner) .ai-fab {
   top: 0;
   left: 0;
   width: 100vw !important;
+  max-width: 100vw;
   height: 100vh;
-  margin-left: 0;
+  margin: 0;
   z-index: 9999;
 }
 
@@ -375,12 +387,15 @@ body:has(.cookie-banner) .ai-fab {
 
 .ai-brand-text {
   font-family: var(--font-heading);
-  font-size: 1.05rem;
+  font-size: 0.98rem;
   font-weight: 600;
   letter-spacing: -0.015em;
-  line-height: 1.15;
+  line-height: 1.2;
   color: var(--foreground);
   margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .ai-brand-sub {
@@ -622,8 +637,9 @@ body:has(.cookie-banner) .ai-fab {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 20px 4px 8px;
-  gap: 20px;
+  margin-block: auto;
+  padding: 12px 4px 8px;
+  gap: 18px;
   text-align: center;
 }
 
@@ -785,12 +801,13 @@ body:has(.cookie-banner) .ai-fab {
 
 .ai-message.assistant .ai-message-bubble {
   flex: 1;
+  min-width: 0;
   max-width: 100%;
   background: var(--card);
   color: var(--foreground);
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
-  padding: 12px 15px;
+  padding: 13px 16px;
   box-shadow: var(--shadow-sm);
 }
 
@@ -800,14 +817,48 @@ body:has(.cookie-banner) .ai-fab {
   font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--muted-foreground);
-  margin-bottom: 4px;
+  margin-bottom: 6px;
 }
 
 /* Markdown Overrides inside Assistant Card */
 .ai-message.assistant .markdown-body {
   color: inherit;
-  font-size: inherit;
+  font-size: 0.9rem;
+  line-height: 1.62;
   background: transparent;
+}
+
+.ai-message.assistant .markdown-body > :first-child {
+  margin-top: 0;
+}
+
+.ai-message.assistant .markdown-body > :last-child {
+  margin-bottom: 0;
+}
+
+.ai-message.assistant .markdown-body h1,
+.ai-message.assistant .markdown-body h2,
+.ai-message.assistant .markdown-body h3,
+.ai-message.assistant .markdown-body h4 {
+  margin-top: 1.1em;
+  margin-bottom: 0.42em;
+  line-height: 1.28;
+}
+
+.ai-message.assistant .markdown-body h1 {
+  font-size: 1.2rem;
+}
+
+.ai-message.assistant .markdown-body h2 {
+  font-size: 1.08rem;
+}
+
+.ai-message.assistant .markdown-body h3 {
+  font-size: 0.98rem;
+}
+
+.ai-message.assistant .markdown-body h4 {
+  font-size: 0.92rem;
 }
 
 .ai-message.assistant .markdown-body p {
@@ -818,18 +869,37 @@ body:has(.cookie-banner) .ai-fab {
   margin-bottom: 0;
 }
 
+.ai-message.assistant .markdown-body ul,
+.ai-message.assistant .markdown-body ol {
+  padding-left: 1.4em;
+  margin-bottom: 10px;
+}
+
+.ai-message.assistant .markdown-body li + li {
+  margin-top: 4px;
+}
+
+.ai-message.assistant .markdown-body hr {
+  margin: 14px 0;
+}
+
 .ai-message.assistant .markdown-body pre {
   background: var(--raised);
+  color: var(--foreground);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 12px;
+  padding: 11px 13px;
+  margin: 8px 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
   overflow-x: auto;
 }
 
 .ai-message.assistant .markdown-body code {
   font-family: var(--font-mono);
-  font-size: 0.86em;
+  font-size: 0.85em;
   background: var(--muted);
+  color: var(--foreground);
   padding: 2px 5px;
   border-radius: 4px;
 }
@@ -837,6 +907,24 @@ body:has(.cookie-banner) .ai-fab {
 .ai-message.assistant .markdown-body pre code {
   background: transparent;
   padding: 0;
+}
+
+.ai-message.assistant .markdown-table-wrap {
+  margin: 10px 0;
+  border-radius: var(--radius-md);
+}
+
+.ai-message.assistant .markdown-body table {
+  font-size: 0.81rem;
+}
+
+.ai-message.assistant .markdown-body th,
+.ai-message.assistant .markdown-body td {
+  padding: 7px 10px;
+}
+
+.ai-message.assistant .markdown-body th {
+  white-space: normal;
 }
 
 .cursor-blink {
@@ -1461,6 +1549,31 @@ body:has(.cookie-banner) .ai-fab {
   }
 }
 
+@container ai-sidebar (max-width: 420px) {
+  .ai-top-bar {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .ai-top-tab-btn {
+    padding: 0 8px;
+  }
+
+  .ai-mode-strip {
+    padding: 8px 12px;
+  }
+}
+
+@container ai-sidebar (max-width: 390px) {
+  .ai-top-tab-btn span {
+    display: none;
+  }
+
+  .ai-starter-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 768px) {
   .ai-assistant-wrapper {
     position: fixed !important;
@@ -1468,10 +1581,11 @@ body:has(.cookie-banner) .ai-fab {
     left: 0;
     right: 0;
     width: 100% !important;
+    max-width: 100% !important;
     height: 100vh !important;
     height: 100dvh !important;
     z-index: 9999;
-    margin-left: 0;
+    margin: 0;
   }
 
   .ai-fab {

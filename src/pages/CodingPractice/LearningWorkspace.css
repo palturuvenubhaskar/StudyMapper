@@ -1056,6 +1056,135 @@ body:has(.lesson-workspace) .ai-fab {
 
 /* ---------- Responsive ---------- */
 
+@container main-pane (max-width: 1180px) {
+  .lesson-progress {
+    display: none;
+  }
+
+  .lesson-pane-body {
+    padding: 22px 22px 32px;
+  }
+
+  .lesson-editor .toolbar-btn-text {
+    display: none;
+  }
+}
+
+@container main-pane (max-width: 900px) {
+  .lesson-workspace {
+    height: auto;
+    min-height: 100%;
+    overflow: visible;
+    padding: 12px 14px 32px;
+    gap: 10px;
+  }
+
+  .lesson-bar {
+    padding-top: 0;
+  }
+
+  .lesson-heading {
+    font-size: 0.9875rem;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .lesson-bar-side {
+    gap: 8px;
+  }
+
+  .lesson-status {
+    padding: 4px 9px;
+    font-size: 0.6875rem;
+  }
+
+  .lesson-mobile-body {
+    flex: none;
+  }
+
+  .lesson-pane {
+    height: auto;
+  }
+
+  .lesson-pane-body {
+    overflow: visible;
+    padding: 20px 18px 28px;
+  }
+
+  .lesson-prose {
+    max-width: none;
+  }
+
+  .lesson-code {
+    height: auto;
+  }
+
+  .lesson-editor {
+    flex: none;
+    height: min(62dvh, 460px);
+    min-height: 320px;
+  }
+
+  .lesson-review {
+    max-height: none;
+  }
+
+  .lesson-review-body {
+    overflow: visible;
+  }
+}
+
+@container main-pane (max-width: 520px) {
+  .lesson-crumb-link,
+  .lesson-crumb-sep {
+    display: none;
+  }
+
+  .lesson-editor .code-toolbar {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    row-gap: 8px;
+  }
+
+  .lesson-editor .code-toolbar-left {
+    order: 0;
+  }
+
+  .lesson-editor .toolbar-btn-text {
+    display: inline;
+  }
+
+  .lesson-editor .code-toolbar-right {
+    display: contents;
+  }
+
+  .lesson-editor .toolbar-btn {
+    order: 1;
+    padding: 6px 7px;
+  }
+
+  .lesson-editor .toolbar-divider {
+    display: none;
+  }
+
+  .lesson-editor .toolbar-submit-btn {
+    order: 2;
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+
+  .lesson-editor .is-learn-cta {
+    padding: 7px 11px;
+  }
+
+  .lesson-empty {
+    min-height: 220px;
+  }
+}
+
 @media (max-width: 1180px) {
   .lesson-progress {
     display: none;

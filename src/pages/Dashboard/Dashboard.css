@@ -24,6 +24,22 @@
   gap: 36px;
 }
 
+.sf-home-shell > section {
+  animation: sf-view-enter 0.42s var(--ease-calm, cubic-bezier(0.32, 0.72, 0, 1)) both;
+}
+
+.sf-home-shell > section:nth-child(2) {
+  animation-delay: 55ms;
+}
+
+.sf-home-shell > section:nth-child(3) {
+  animation-delay: 110ms;
+}
+
+.sf-home-shell > section:nth-child(4) {
+  animation-delay: 160ms;
+}
+
 /* ---------- 1. StudyFetch Hero Composer (composer-module__RyLZ2q) ---------- */
 .sf-composer-section {
   margin-top: 12px;
@@ -299,6 +315,10 @@
   box-shadow: 0 10px 18px -6px rgba(0, 0, 0, 0.14), 0 3px 6px -3px rgba(0, 0, 0, 0.08);
 }
 
+.sf-action-btn:active {
+  transform: scale(0.985);
+}
+
 .sf-action-tile {
   display: inline-flex;
   align-items: center;
@@ -312,7 +332,7 @@
 
 .sf-action-btn:is(:hover, :focus-visible) .sf-action-tile {
   border-radius: calc(var(--radius-xl) * 52 / 60);
-  transform: scale(1.12);
+  transform: scale(1.15385);
 }
 
 .sf-action-label {
@@ -583,6 +603,33 @@
   margin: 0 2px;
   font-size: 0.76rem;
   color: var(--muted-foreground);
+}
+
+@container dashboard (max-width: 640px) {
+  .dashboard-content {
+    padding: 20px 18px 48px;
+  }
+
+  .sf-action-grid {
+    --action-min-width: 152px;
+    --action-gap: 10px;
+  }
+
+  .sf-folders-grid {
+    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+    gap: 20px 14px;
+  }
+
+  .sf-fanned-stage {
+    height: 118px;
+  }
+
+  .sf-leaf {
+    width: min(68px, 20cqw);
+    height: 92px;
+    margin-left: max(-34px, -10cqw);
+    transform: translateX(calc(var(--x) * min(0.55px, 0.145cqw) * var(--spread))) rotate(calc(var(--angle) * 0.8 * var(--spread)));
+  }
 }
 
 @media (max-width: 640px) {

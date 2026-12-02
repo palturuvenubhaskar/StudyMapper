@@ -527,6 +527,27 @@
   margin-top: 8px;
 }
 
+@container main-pane (max-width: 900px) {
+  .spaced-hub-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container main-pane (max-width: 600px) {
+  .spaced-hub-page {
+    padding: 18px 16px 48px;
+  }
+
+  .spaced-hub-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .spaced-hub-study-all-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
 @media (max-width: 900px) {
   .spaced-hub-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));

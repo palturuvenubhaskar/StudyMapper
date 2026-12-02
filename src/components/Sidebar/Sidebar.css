@@ -1,42 +1,206 @@
 /* ============================================================
-   StudyFetch-Parity ResizableSidebar & EmbeddedRail
+   StudyFetch 2-Level Retractable Workspace Navbar
+   Level 1: Permanent 56px dark icon rail (--sidebar)
+   Level 2: Retractable #242423 rounded-20px drawer (docked or hover-peek)
    ============================================================ */
 
-.sf-sidebar-holder {
-  position: relative;
+.sf-two-level-shell {
+  display: flex;
+  flex-direction: row;
   flex-shrink: 0;
   height: 100%;
-  z-index: 49;
-  transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  background: var(--sidebar);
+  position: relative;
+  z-index: 60;
 }
 
-.sf-sidebar-holder[data-resizing="true"] {
+/* ---------- LEVEL 1: Compact Icon Rail (56px) ---------- */
+.sf-icon-rail {
+  width: 56px;
+  height: 100%;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 8px 16px;
+  background: var(--sidebar);
+  color: var(--sidebar-foreground);
+  position: relative;
+  z-index: 65;
+}
+
+.sf-rail-top,
+.sf-rail-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.sf-rail-avatar-btn {
+  width: 38px;
+  height: 38px;
+  margin-bottom: 6px;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform var(--duration-press-in) var(--ease-expressive);
+}
+
+.sf-rail-avatar-btn:hover {
+  transform: scale(1.06);
+}
+
+.sf-rail-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--sidebar-foreground);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard),
+    transform var(--duration-press-in) var(--ease-standard);
+}
+
+.sf-rail-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #faf9f5;
+}
+
+.sf-rail-btn:active {
+  transform: scale(0.94);
+}
+
+.sf-rail-btn.is-active {
+  background: rgba(255, 255, 255, 0.12);
+  color: #faf9f5;
+}
+
+.sf-rail-btn.is-plan-active {
+  color: #e8b6ff;
+  background-color: #382143;
+}
+
+.sf-rail-btn.is-plan-active svg {
+  animation: sf-plan-activate 0.42s ease-out;
+}
+
+.sf-rail-divider {
+  width: 24px;
+  height: 1px;
+  margin: 4px 0;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.sf-rail-user-badge {
+  width: 34px;
+  height: 34px;
+  margin-top: 2px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: #f7f6ef;
+  color: #171717;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform var(--duration-press-in) var(--ease-expressive);
+}
+
+.sf-rail-user-badge:hover {
+  transform: scale(1.06);
+}
+
+.sf-rail-user-badge img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---------- LEVEL 2: Retractable Rounded Drawer Holder ---------- */
+.sf-drawer-holder {
+  position: relative;
+  height: 100%;
+  flex-shrink: 0;
+  transition: width 0.26s var(--ease-calm, cubic-bezier(0.32, 0.72, 0, 1));
+  overflow: visible;
+}
+
+.sf-drawer-holder[data-resizing="true"] {
   transition: none;
 }
 
-.sf-sidebar-holder.is-collapsed {
-  width: 0 !important;
-  overflow: hidden;
+.sf-drawer-panel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  transition:
+    transform 0.24s var(--ease-calm, cubic-bezier(0.32, 0.72, 0, 1)),
+    opacity 0.18s var(--ease-standard);
 }
 
-.app-sidebar {
+.sf-drawer-holder.is-retracted:not(.is-peeking) {
+  width: 0 !important;
+  pointer-events: none;
+}
+
+.sf-drawer-holder.is-retracted:not(.is-peeking) .sf-drawer-panel {
+  transform: translateX(-14px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sf-drawer-holder.is-retracted.is-peeking .sf-drawer-panel {
+  transform: translateX(0);
+  opacity: 1;
+  pointer-events: auto;
+  z-index: 950;
+}
+
+.sf-drawer-clip {
+  height: 100%;
+  padding: 8px 8px 8px 0;
+}
+
+.sf-drawer-frame {
   width: 100%;
   height: 100%;
-  background: var(--sidebar);
+  background: #242423;
   color: var(--sidebar-foreground);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+  padding: 14px 12px 16px;
   display: flex;
   flex-direction: column;
-  padding: 18px 12px 16px;
-  overflow-x: hidden;
-  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+  transition: box-shadow 0.24s var(--ease-calm);
 }
 
-/* Hover / Drag Resize Handle matching ResizableSidebar-module */
+.sf-drawer-holder.is-retracted.is-peeking .sf-drawer-frame {
+  box-shadow: 14px 0 36px -8px rgba(0, 0, 0, 0.5), 0 8px 24px -6px rgba(0, 0, 0, 0.35);
+}
+
+/* Hover / Drag Resize Handle */
 .sf-sidebar-resize-handle {
   position: absolute;
-  inset: 8px -5px 8px auto;
+  inset: 12px 2px 12px auto;
   width: 10px;
-  z-index: 50;
+  z-index: 70;
   cursor: col-resize;
   touch-action: none;
   outline: none;
@@ -56,43 +220,67 @@
 
 .sf-sidebar-resize-handle:hover::after,
 .sf-sidebar-resize-handle:focus-visible::after,
-.sf-sidebar-holder[data-resizing="true"] .sf-sidebar-resize-handle::after {
+.sf-drawer-holder[data-resizing="true"] .sf-sidebar-resize-handle::after {
   opacity: 1;
 }
 
-.sidebar-header {
+/* ---------- Level 2 Context Header ---------- */
+.sf-drawer-ctx-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 2px 4px 14px;
+  padding: 2px 2px 12px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
 }
 
-.brand-wordmark {
+.sf-drawer-ctx-title {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
-  padding: 2px;
-  background: none;
+  flex: 1;
   border: 0;
+  background: transparent;
   color: #faf9f5;
+  font-size: 0.9rem;
+  font-weight: 600;
   text-align: left;
   cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 9px;
+  transition: background-color 140ms ease;
 }
 
-.brand-name {
-  font-family: var(--font-heading);
-  font-weight: 500;
-  font-size: 1.18rem;
-  letter-spacing: -0.025em;
-  color: #faf9f5;
+.sf-drawer-ctx-title:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.sf-drawer-folder-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sf-drawer-ctx-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.sf-drawer-ctx-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
 .sidebar-collapse-btn {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   border-radius: 8px;
   border: 1px solid transparent;
   background: transparent;
@@ -106,53 +294,11 @@
 }
 
 .sidebar-collapse-btn:hover {
-  background: var(--sidebar-accent);
+  background: rgba(255, 255, 255, 0.08);
   color: #faf9f5;
 }
 
-/* Quick search bar */
-.sidebar-search-btn {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 8px 10px;
-  margin-bottom: 12px;
-  border-radius: 10px;
-  border: 1px solid var(--sidebar-border);
-  background: var(--sidebar-surface);
-  color: var(--sidebar-foreground);
-  font-size: 0.82rem;
-  font-weight: 500;
-  cursor: pointer;
-  text-align: left;
-  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
-}
-
-.sidebar-search-btn:hover {
-  background: var(--sidebar-accent);
-  color: #faf9f5;
-}
-
-.sidebar-search-label {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.sidebar-search-kbd {
-  padding: 1px 5px;
-  border-radius: 5px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.06);
-  color: #d4d4d4;
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-}
-
-/* Scrollable nav + Folders */
+/* Scrollable nav + Subjects */
 .sidebar-nav-scrollable {
   display: flex;
   flex-direction: column;
@@ -160,7 +306,7 @@
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  gap: 18px;
+  gap: 14px;
 }
 
 .sidebar-nav-scrollable::-webkit-scrollbar {
@@ -170,7 +316,7 @@
 .sidebar-nav {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   position: relative;
 }
 
@@ -180,26 +326,33 @@
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 9px 11px;
+  padding: 8px 11px;
   background: transparent;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-full);
   color: var(--sidebar-foreground);
-  font-size: 0.865rem;
+  font-size: 0.855rem;
   font-weight: 500;
   cursor: pointer;
-  transition: color 140ms ease, background-color 140ms ease;
+  transition:
+    color 140ms var(--ease-standard),
+    background-color 140ms var(--ease-standard),
+    transform var(--duration-press-in) var(--ease-standard);
   text-align: left;
   white-space: nowrap;
 }
 
 .nav-item:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.06);
   color: #faf9f5;
 }
 
+.nav-item:active {
+  transform: scale(0.985);
+}
+
 .nav-item.active {
-  background: var(--sidebar-accent);
+  background: rgba(255, 255, 255, 0.1);
   color: #faf9f5;
   font-weight: 600;
 }
@@ -244,16 +397,67 @@
 .nav-item.active[data-tone='peach'] .nav-item-icon { color: var(--brand-sf-peach-500); }
 
 .nav-item-label {
+  flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* Embedded Subjects List in Sidebar */
+.sf-practice-chevron {
+  flex-shrink: 0;
+  opacity: 0.65;
+  transition: transform 0.2s var(--ease-calm);
+}
+
+.sf-practice-toggle.is-expanded .sf-practice-chevron {
+  transform: rotate(90deg);
+}
+
+.sf-practice-submenu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 10px;
+  animation: sf-view-enter 0.2s var(--ease-calm) both;
+}
+
+.nav-item.sf-sub-item {
+  padding: 7px 10px;
+  font-size: 0.82rem;
+}
+
+/* StudyFetch "+ Upload / New Subject" Drawer Pill */
+.sf-drawer-upload-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  height: 36px;
+  border-radius: var(--radius-full);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.09);
+  color: #faf9f5;
+  font-size: 0.83rem;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 140ms ease, transform var(--duration-press-in) ease;
+}
+
+.sf-drawer-upload-pill:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.sf-drawer-upload-pill:active {
+  transform: scale(0.98);
+}
+
+/* Embedded Subjects List in Level 2 */
 .sidebar-library-group {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   padding-top: 8px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
@@ -263,27 +467,26 @@
   align-items: center;
   justify-content: space-between;
   padding: 2px 10px 4px;
-  font-size: 0.68rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #737373;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #8f8f8c;
 }
 
 .sidebar-library-head button {
   border: 0;
   background: transparent;
-  color: #d4d4d4;
+  color: #b4b4b0;
   font-size: 0.72rem;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   padding: 2px 6px;
   border-radius: 6px;
 }
 
 .sidebar-library-head button:hover {
-  background: var(--sidebar-accent);
-  color: #f9f284;
+  background: rgba(255, 255, 255, 0.08);
+  color: #faf9f5;
 }
 
 .sidebar-folder-item {
@@ -291,21 +494,26 @@
   align-items: center;
   gap: 9px;
   width: 100%;
-  padding: 7px 10px;
-  border-radius: 9px;
+  padding: 7px 11px;
+  border-radius: var(--radius-full);
   border: 0;
   background: transparent;
   color: var(--sidebar-foreground);
-  font-size: 0.8125rem;
+  font-size: 0.82rem;
   cursor: pointer;
   text-align: left;
   transition: background-color 130ms ease, color 130ms ease;
 }
 
-.sidebar-folder-item:hover,
-.sidebar-folder-item.active {
-  background: var(--sidebar-accent);
+.sidebar-folder-item:hover {
+  background: rgba(255, 255, 255, 0.06);
   color: #faf9f5;
+}
+
+.sidebar-folder-item.active {
+  background: rgba(255, 255, 255, 0.11);
+  color: #faf9f5;
+  font-weight: 550;
 }
 
 .sidebar-folder-dot {
@@ -323,104 +531,8 @@
   white-space: nowrap;
 }
 
-/* Footer */
-.sidebar-footer-stack {
-  margin-top: auto;
-  padding-top: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  border-top: 1px solid var(--sidebar-border);
-}
-
-.sidebar-footer-profile {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.profile-card {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  flex: 1;
-  min-width: 0;
-  padding: 5px;
-  border-radius: 10px;
-  cursor: pointer;
-  background: transparent;
-  border: 0;
-  color: inherit;
-  text-align: left;
-}
-
-.profile-card:hover {
-  background: var(--sidebar-accent);
-}
-
-.profile-avatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--brand-sf-blue-500);
-  color: #191919;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.78rem;
-  font-weight: 700;
-  overflow: hidden;
-}
-
-.profile-avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.profile-info {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-}
-
-.profile-name {
-  font-weight: 600;
-  font-size: 0.84rem;
-  color: #faf9f5;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.profile-meta {
-  font-size: 0.7rem;
-  color: var(--sidebar-foreground);
-}
-
-.sidebar-theme-btn {
-  width: 34px;
-  height: 34px;
-  flex-shrink: 0;
-  border-radius: 9px;
-  border: 1px solid var(--sidebar-border);
-  background: var(--sidebar-surface);
-  color: var(--sidebar-foreground);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-
-.sidebar-theme-btn:hover {
-  color: #faf9f5;
-  background: var(--sidebar-accent);
-}
-
 @media (max-width: 768px) {
-  .sf-sidebar-holder {
+  .sf-two-level-shell {
     display: none !important;
   }
 }

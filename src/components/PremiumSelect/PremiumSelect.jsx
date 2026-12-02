@@ -59,7 +59,7 @@ export default function PremiumSelect({ value, onChange, options, className = ''
         className={`premium-select-trigger ${isOpen ? 'open' : ''}`}
         onClick={() => setIsOpen(!isOpen)}
       >
-        <span>{displayLabel}</span>
+        <span className="premium-select-value">{displayLabel}</span>
         <ChevronDown size={16} className={`chevron ${isOpen ? 'open' : ''}`} />
       </div>
       

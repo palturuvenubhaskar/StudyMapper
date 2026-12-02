@@ -185,8 +185,9 @@ export default function AIAssistant({
   useEffect(() => {
     const handleMouseMove = (e) => {
       if (!isResizing) return;
+      const maxAllowed = Math.min(840, Math.max(340, Math.floor(window.innerWidth * 0.55)));
       const newWidth = window.innerWidth - e.clientX;
-      if (newWidth >= 340 && newWidth <= 840) {
+      if (newWidth >= 340 && newWidth <= maxAllowed) {
         setPanelWidth(newWidth);
       }
     };

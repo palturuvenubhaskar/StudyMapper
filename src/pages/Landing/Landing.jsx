@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -28,6 +28,12 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+import {
+  HeroBirdsSvg,
+  HeroPictographSvg,
+  ModalityTileIcon,
+  StudyMapperAvatarSvg,
+} from '../../components/StudyFetchArt/StudyFetchArt';
 import './Landing.css';
 import './LandingSections.css';
 import './LandingVisuals.css';
@@ -132,6 +138,60 @@ const FEATURES = [
   },
 ];
 
+const NAV_MENUS = {
+  features: {
+    label: 'Features',
+    sections: [
+      {
+        heading: 'Core Study Tools',
+        items: [
+          { kind: 'notes', title: 'AI Notes', desc: 'Structured topic breakdowns & diagrams', path: '/create' },
+          { kind: 'flashcards', title: 'Flashcards', desc: 'SM-2 spaced repetition review decks', path: '/flashcards' },
+          { kind: 'planner', title: 'Study Plan', desc: 'Adaptive semester schedule & cram mode', path: '/planner' },
+          { kind: 'banks', title: 'Question Banks', desc: 'Mark-weighted practice & model answers', path: '/qb/create' },
+        ],
+      },
+      {
+        heading: 'Practice & Labs',
+        items: [
+          { kind: 'exams', title: 'Mock Exams', desc: 'Timed exam simulation with topic breakdown', path: '/qb/create' },
+          { kind: 'roadmap', title: 'Skill Roadmaps', desc: 'Prerequisite-ordered career paths', path: '/roadmap' },
+          { kind: 'coding', title: 'Coding Lab', desc: 'Run Python against test cases in browser', path: '/coding' },
+          { kind: 'coach', title: 'AI Coach', desc: '24/7 Socratic tutoring inside your notes', path: '/dashboard' },
+        ],
+      },
+    ],
+  },
+  modes: {
+    label: 'Study Modes',
+    sections: [
+      {
+        heading: 'Active Learning Studios',
+        items: [
+          { kind: 'notes', title: 'Live Lecture', desc: 'Record lectures with instant transcript & Q&A', path: '/live-lecture' },
+          { kind: 'flashcards', title: 'Study Arcade', desc: 'Match, Speed Blitz, and Survival drills', path: '/arcade' },
+          { kind: 'banks', title: 'Essay Grader', desc: 'Rubric-based grading & inline coaching', path: '/essay-grader' },
+          { kind: 'coach', title: 'Oral Viva & Roleplay', desc: 'Voice & text interview rehearsal personas', path: '/roleplay' },
+        ],
+      },
+    ],
+  },
+  resources: {
+    label: 'Resources',
+    sections: [
+      {
+        heading: 'Platform & Support',
+        items: [
+          { kind: 'planner', title: 'Offline Architecture', desc: 'Local IndexedDB library ready anywhere', scroll: 'offline' },
+          { kind: 'roadmap', title: 'Placement Prep', desc: 'Aptitude, technical & HR interview drills', path: '/placement' },
+          { kind: 'notes', title: 'Help Center', desc: 'Guides for importing & mapping courses', path: '/help' },
+          { kind: 'coach', title: 'FAQ & Support', desc: 'Answers and direct support channel', scroll: 'faq' },
+        ],
+      },
+    ],
+  },
+};
+
 const FAQS = [
   {
     q: 'What can I upload?',
@@ -164,24 +224,10 @@ const FAQS = [
 ];
 
 function BrandMark({ size = 'md' }) {
-  const gradientId = `lp-mark-gradient-${useId().replace(/:/g, '')}`;
-
+  const px = size === 'sm' ? 24 : 34;
   return (
     <span className={`lp-brand-mark lp-brand-mark-${size}`} aria-hidden="true">
-      <svg viewBox="0 0 40 40" role="img">
-        <defs>
-          <linearGradient id={gradientId} x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#4F8DF7" />
-            <stop offset="0.52" stopColor="#8B5CF6" />
-            <stop offset="1" stopColor="#E879C9" />
-          </linearGradient>
-        </defs>
-        <rect width="40" height="40" rx="12" fill={`url(#${gradientId})`} />
-        <path
-          d="M26.5 13.2c-1.4-1.5-3.4-2.3-5.8-2.3-3.7 0-6.2 1.9-6.2 4.7 0 2.6 1.8 3.9 5.5 4.7l1.7.4c2 .5 2.8 1 2.8 2.1 0 1.3-1.3 2.1-3.4 2.1-2.3 0-4.1-.9-5.6-2.5l-2.6 2.7c1.9 2 4.6 3.1 8 3.1 4.2 0 7-2.1 7-5.3 0-2.8-1.7-4.2-5.6-5l-1.8-.4c-1.9-.4-2.6-.9-2.6-1.8 0-1.1 1.1-1.8 2.9-1.8 1.9 0 3.4.6 4.6 1.8l2.4-2.5Z"
-          fill="#fff"
-        />
-      </svg>
+      <StudyMapperAvatarSvg size={px} />
     </span>
   );
 }
@@ -659,11 +705,22 @@ export default function Landing() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [bannerOpen, setBannerOpen] = useState(true);
+  const [openNavPanel, setOpenNavPanel] = useState(null); // 'features' | 'modes' | 'resources' | null
   const [activeFeature, setActiveFeature] = useState(FEATURES[0].id);
   const [openFaq, setOpenFaq] = useState(0);
   const [scrolled, setScrolled] = useState(false);
 
-  const feature = FEATURES.find((item) => item.id === activeFeature) ?? FEATURES[0];
+  const featureIndex = Math.max(
+    0,
+    FEATURES.findIndex((item) => item.id === activeFeature),
+  );
+  const feature = FEATURES[featureIndex] ?? FEATURES[0];
+
+  const stepFeature = (delta) => {
+    const nextIdx = (featureIndex + delta + FEATURES.length) % FEATURES.length;
+    setActiveFeature(FEATURES[nextIdx].id);
+  };
 
   useEffect(() => {
     const scroller = document.querySelector('.landing-scroll');
@@ -686,6 +743,28 @@ export default function Landing() {
     };
   }, []);
 
+  useEffect(() => {
+    const nodes = document.querySelectorAll('.landing .lp-reveal');
+    if (!nodes.length) return undefined;
+    if (typeof IntersectionObserver === 'undefined') {
+      nodes.forEach((node) => node.classList.add('is-visible'));
+      return undefined;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12, rootMargin: '0px 0px -40px 0px' },
+    );
+    nodes.forEach((node) => observer.observe(node));
+    return () => observer.disconnect();
+  }, []);
+
   const go = (path) => {
     setMenuOpen(false);
     navigate(path);
@@ -698,8 +777,30 @@ export default function Landing() {
 
   return (
     <div className="landing-scroll">
-      <div className="landing">
-        <header className={`lp-header ${scrolled ? 'is-scrolled' : ''}`}>
+      <div className={`landing ${bannerOpen ? 'has-banner' : ''}`}>
+        {bannerOpen && (
+          <div className="lp-announcement" role="region" aria-label="Announcement">
+            <p>
+              StudyMapper 2.0 is here with our StudyFetch-inspired workspace.{' '}
+              <button type="button" onClick={() => go('/dashboard')}>
+                Try it now ↗
+              </button>
+            </p>
+            <button
+              type="button"
+              className="lp-announcement-close"
+              aria-label="Dismiss announcement"
+              onClick={() => setBannerOpen(false)}
+            >
+              <X size={14} />
+            </button>
+          </div>
+        )}
+
+        <header
+          className={`lp-header ${scrolled ? 'is-scrolled' : ''}`}
+          onMouseLeave={() => setOpenNavPanel(null)}
+        >
           <div className="lp-header-inner">
             <button type="button" className="lp-brand" onClick={() => scrollTo('top')} aria-label="StudyMapper home">
               <BrandMark />
@@ -707,17 +808,28 @@ export default function Landing() {
             </button>
 
             <nav className="lp-nav" aria-label="Main navigation">
-              <button type="button" onClick={() => scrollTo('features')}>
-                Features
-              </button>
-              <button type="button" onClick={() => scrollTo('how')}>
+              {Object.entries(NAV_MENUS).map(([key, cfg]) => {
+                const isOpen = openNavPanel === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    className={`lp-nav-trigger ${isOpen ? 'is-open' : ''}`}
+                    aria-expanded={isOpen}
+                    onMouseEnter={() => setOpenNavPanel(key)}
+                    onClick={() => setOpenNavPanel(isOpen ? null : key)}
+                  >
+                    <span>{cfg.label}</span>
+                    <ChevronDown size={14} className="lp-nav-chevron" aria-hidden="true" />
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                onMouseEnter={() => setOpenNavPanel(null)}
+                onClick={() => scrollTo('how')}
+              >
                 How it works
-              </button>
-              <button type="button" onClick={() => scrollTo('offline')}>
-                Offline
-              </button>
-              <button type="button" onClick={() => scrollTo('faq')}>
-                FAQ
               </button>
             </nav>
 
@@ -739,6 +851,46 @@ export default function Landing() {
                 {menuOpen ? <X size={20} /> : <Menu size={20} />}
               </button>
             </div>
+          </div>
+
+          {/* Level-2 Mega-Menu Dropdown Panel (StudyFetch sfb-nav-panel) */}
+          <div
+            className="lp-nav-panel"
+            data-open={openNavPanel ? 'true' : 'false'}
+            role="region"
+            aria-label={openNavPanel ? `${NAV_MENUS[openNavPanel]?.label} menu` : 'Submenu'}
+          >
+            {openNavPanel && (
+              <div className="lp-nav-panel-grid">
+                {NAV_MENUS[openNavPanel].sections.map((section) => (
+                  <div key={section.heading} className="lp-nav-panel-section">
+                    <span className="lp-nav-panel-heading">{section.heading}</span>
+                    <div className="lp-nav-panel-items">
+                      {section.items.map((item) => (
+                        <button
+                          key={item.title}
+                          type="button"
+                          className="lp-nav-panel-item"
+                          onClick={() => {
+                            setOpenNavPanel(null);
+                            if (item.scroll) scrollTo(item.scroll);
+                            else go(item.path);
+                          }}
+                        >
+                          <span className="lp-nav-panel-icon">
+                            <ModalityTileIcon kind={item.kind} size={36} />
+                          </span>
+                          <span className="lp-nav-panel-copy">
+                            <strong>{item.title}</strong>
+                            <small>{item.desc}</small>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {menuOpen && (
@@ -771,7 +923,22 @@ export default function Landing() {
         <main id="top">
           <section className="lp-hero">
             <div className="lp-hero-glow" aria-hidden="true" />
+            <div className="lp-hero-doodle lp-hero-doodle--sound" style={{ '--doodle-rot': '-8deg' }} aria-hidden="true">
+              <HeroPictographSvg type="sound" />
+            </div>
+            <div className="lp-hero-doodle lp-hero-doodle--slides" style={{ '--doodle-rot': '7deg' }} aria-hidden="true">
+              <HeroPictographSvg type="slides" />
+            </div>
+            <div className="lp-hero-doodle lp-hero-doodle--cards" style={{ '--doodle-rot': '-5deg' }} aria-hidden="true">
+              <HeroPictographSvg type="flashcards" />
+            </div>
+            <div className="lp-hero-doodle lp-hero-doodle--star" style={{ '--doodle-rot': '9deg' }} aria-hidden="true">
+              <HeroPictographSvg type="star" />
+            </div>
             <div className="lp-hero-inner">
+              <div className="lp-hero-birds" aria-hidden="true">
+                <HeroBirdsSvg />
+              </div>
               <span className="lp-badge">
                 <Sparkles size={13} />
                 Your AI study companion
@@ -807,7 +974,7 @@ export default function Landing() {
             <HeroPreview />
           </section>
 
-          <section className="lp-trust" aria-labelledby="lp-trust-title">
+          <section className="lp-trust lp-reveal" aria-labelledby="lp-trust-title">
             <div className="lp-trust-head">
               <h2 id="lp-trust-title">Built for students who&apos;d rather understand than cram.</h2>
               <p>
@@ -855,7 +1022,7 @@ export default function Landing() {
             </div>
           </section>
 
-          <section className="lp-how" id="how" aria-labelledby="lp-how-title">
+          <section className="lp-how lp-reveal" id="how" aria-labelledby="lp-how-title">
             <div className="lp-section-head">
               <h2 id="lp-how-title">
                 From syllabus to study session <em>in seconds.</em>
@@ -887,7 +1054,7 @@ export default function Landing() {
             </div>
           </section>
 
-          <section className="lp-features" id="features" aria-labelledby="lp-features-title">
+          <section className="lp-features lp-reveal" id="features" aria-labelledby="lp-features-title">
             <div className="lp-section-head">
               <h2 id="lp-features-title">
                 One map. <em>Every way</em> to learn.
@@ -915,8 +1082,87 @@ export default function Landing() {
               ))}
             </div>
 
+            {/* Desktop StudyFetch Stacked Interactive Card Deck */}
             <div
-              className={`lp-feature-stage is-${feature.tone}`}
+              className="lp-stack-carousel"
+              role="region"
+              aria-roledescription="carousel"
+              aria-label="Features carousel, use arrow keys to navigate"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowRight') {
+                  e.preventDefault();
+                  stepFeature(1);
+                } else if (e.key === 'ArrowLeft') {
+                  e.preventDefault();
+                  stepFeature(-1);
+                }
+              }}
+            >
+              {FEATURES.map((item, idx) => {
+                const offset = (idx - featureIndex + FEATURES.length) % FEATURES.length;
+                const pos = offset <= 4 ? String(offset) : 'hidden';
+                const isFront = offset === 0;
+                return (
+                  <article
+                    key={item.id}
+                    className={`lp-stack-card is-${item.tone}`}
+                    data-pos={pos}
+                    aria-hidden={!isFront}
+                    onClick={() => {
+                      if (!isFront) setActiveFeature(item.id);
+                    }}
+                  >
+                    <div className="lp-feature-copy">
+                      <span className="lp-feature-kicker">{item.kicker}</span>
+                      <h3>{item.title}</h3>
+                      <p>{item.body}</p>
+                      <ul>
+                        {item.points.map((point) => (
+                          <li key={point}>
+                            <Check size={14} />
+                            {point}
+                          </li>
+                        ))}
+                      </ul>
+                      <div className="lp-feature-actions">
+                        <button
+                          type="button"
+                          className="lp-btn lp-btn-dark"
+                          tabIndex={isFront ? 0 : -1}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            go(item.path);
+                          }}
+                        >
+                          {item.cta}
+                          <ArrowRight size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          className="lp-text-link"
+                          tabIndex={isFront ? 0 : -1}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            go('/dashboard');
+                          }}
+                        >
+                          Open the app
+                          <ArrowUpRight size={13} />
+                        </button>
+                      </div>
+                    </div>
+                    <div className="lp-feature-visual-wrap">
+                      <FeatureVisual type={item.visual} />
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            {/* Mobile / Tablet Single Active Stage */}
+            <div
+              className={`lp-feature-stage lp-stack-mobile-only is-${feature.tone}`}
               id="lp-feature-panel"
               role="tabpanel"
               aria-labelledby={`lp-tab-${feature.id}`}
@@ -980,7 +1226,7 @@ export default function Landing() {
             </div>
           </section>
 
-          <section className="lp-offline" id="offline" aria-labelledby="lp-offline-title">
+          <section className="lp-offline lp-reveal" id="offline" aria-labelledby="lp-offline-title">
             <div className="lp-offline-copy">
               <h2 id="lp-offline-title">
                 Your notes shouldn&apos;t need <em>the cloud.</em>
@@ -1046,7 +1292,7 @@ export default function Landing() {
             </div>
           </section>
 
-          <section className="lp-faq" id="faq" aria-labelledby="lp-faq-title">
+          <section className="lp-faq lp-reveal" id="faq" aria-labelledby="lp-faq-title">
             <div className="lp-faq-head">
               <h2 id="lp-faq-title">
                 Got questions?
@@ -1082,7 +1328,7 @@ export default function Landing() {
             </div>
           </section>
 
-          <section className="lp-personas" aria-labelledby="lp-personas-title">
+          <section className="lp-personas lp-reveal" aria-labelledby="lp-personas-title">
             <div className="lp-personas-head">
               <h2 id="lp-personas-title">
                 Built for the way <em>you actually study.</em>
@@ -1122,7 +1368,7 @@ export default function Landing() {
             </div>
           </section>
 
-          <section className="lp-cta" aria-labelledby="lp-cta-title">
+          <section className="lp-cta lp-reveal" aria-labelledby="lp-cta-title">
             <div className="lp-cta-card">
               <span className="lp-cta-doodle" aria-hidden="true">
                 <Sparkles size={18} />

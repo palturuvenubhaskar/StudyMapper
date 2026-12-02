@@ -535,6 +535,49 @@
 
 /* ---------- Responsive ---------- */
 
+@container main-pane (max-width: 720px) {
+  .lr-container {
+    padding: 4px 16px 12px;
+  }
+
+  .lr-section {
+    padding-left: 34px;
+    padding-bottom: 22px;
+  }
+
+  .lr-section::before {
+    left: 12px;
+    top: 34px;
+  }
+
+  .lr-section-marker {
+    width: 26px;
+    height: 26px;
+    font-size: 0.65rem;
+  }
+
+  .lr-section-track {
+    display: none;
+  }
+
+  .lr-section-head {
+    gap: 10px;
+    padding-bottom: 12px;
+  }
+
+  .lr-section-title {
+    font-size: 1rem;
+  }
+
+  .lr-step-main {
+    padding: 12px;
+  }
+
+  .lr-step-body {
+    padding: 4px 6px 8px;
+  }
+}
+
 @media (max-width: 720px) {
   .lr-container {
     padding: 4px 16px 12px;

@@ -1,6 +1,5 @@
 import { useState, useRef, useEffect, memo, useMemo } from 'react';
 import MarkdownRenderer from '../MarkdownRenderer/MarkdownRenderer';
-import remarkGfm from 'remark-gfm';
 import {
   ArrowUp,
   Paperclip,
@@ -53,8 +52,6 @@ import GenerationError from '../GenerationError/GenerationError';
 import { StudyMapperAvatarSvg } from '../StudyFetchArt/StudyFetchArt';
 import ExplainerPlayer from '../ExplainerPlayer/ExplainerPlayer';
 import { generateExplainerDeck } from '../../core/audio/explainerEngine';
-
-const REMARK_PLUGINS = [remarkGfm];
 
 const SCOPE_OPTIONS = [
   { id: 'topic', label: 'Current Topic' },
@@ -145,7 +142,7 @@ const ChatMessage = memo(function ChatMessage({
           <>
             <div className="ai-assistant-kicker">Sparky</div>
             <div className="markdown-body">
-              <MarkdownRenderer remarkPlugins={REMARK_PLUGINS} components={mdComponents}>
+              <MarkdownRenderer components={mdComponents}>
                 {formattedAssistant}
               </MarkdownRenderer>
             </div>
@@ -237,6 +234,7 @@ export default function AIChatPanel({
   const [pluginInstInput, setPluginInstInput] = useState('');
   const [visualExplainer, setVisualExplainer] = useState(null);
 
+  const chatAreaRef = useRef(null);
   const chatEndRef = useRef(null);
   const fileInputRef = useRef(null);
   const textareaRef = useRef(null);
@@ -325,11 +323,15 @@ export default function AIChatPanel({
   };
 
   const scrollToBottom = () => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    chatEndRef.current?.scrollIntoView?.({ behavior: 'smooth' });
   };
 
   useEffect(() => {
-    scrollToBottom();
+    if (messages.length > 0 || Boolean(streamingText)) {
+      scrollToBottom();
+    } else if (chatAreaRef.current) {
+      chatAreaRef.current.scrollTop = 0;
+    }
   }, [messages, streamingText]);
 
   useEffect(() => {
@@ -912,7 +914,7 @@ export default function AIChatPanel({
       )}
 
       {/* Conversation Feed */}
-      <div className="ai-chat-area">
+      <div className="ai-chat-area" ref={chatAreaRef}>
         <div className="ai-chat-container">
           {messages.length === 0 && !isGenerating && (
             <div className="ai-empty-state">
@@ -997,7 +999,7 @@ export default function AIChatPanel({
                 <div className="ai-assistant-kicker">Sparky</div>
                 {streamingText ? (
                   <div className="markdown-body">
-                    <MarkdownRenderer remarkPlugins={REMARK_PLUGINS}>
+                    <MarkdownRenderer>
                       {streamingText}
                     </MarkdownRenderer>
                     <span className="cursor-blink" aria-hidden="true" />

@@ -333,6 +333,12 @@
   color: var(--success);
 }
 
+@container main-pane (max-width: 640px) {
+  .qe-preset-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 640px) {
   .qe-preset-grid {
     grid-template-columns: minmax(0, 1fr);

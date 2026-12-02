@@ -465,6 +465,28 @@
   margin-bottom: 16px;
 }
 
+@container main-pane (max-width: 680px) {
+  .flashcards-container {
+    padding: 16px;
+  }
+
+  .flashcards-header {
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .flashcards-header > * {
+    min-width: 0;
+  }
+}
+
+@container main-pane (max-width: 520px) {
+  .review-actions-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 768px) {
   .flashcards-container {
     padding: 16px;

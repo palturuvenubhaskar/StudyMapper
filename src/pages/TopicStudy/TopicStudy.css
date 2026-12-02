@@ -344,9 +344,13 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 10px;
-  padding-top: 12px;
-  border-top: 1px solid var(--ts-line);
+  gap: 8px;
+  padding: 6px 8px;
+  margin-top: 2px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border);
+  background: var(--raised);
+  box-shadow: var(--shadow-sm);
 }
 
 .ts-toolbar-main {
@@ -1668,6 +1672,109 @@
 }
 
 /* ---------- Responsive ---------- */
+
+@container main-pane (max-width: 1000px) {
+  .topic-study {
+    max-width: 760px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ts-rail {
+    display: none;
+  }
+}
+
+@container main-pane (max-width: 680px) {
+  .topic-study {
+    padding: 16px 14px 48px;
+  }
+
+  .ts-hero {
+    padding: 14px 15px 13px;
+    gap: 13px;
+  }
+
+  .ts-crumb-path {
+    max-width: 55%;
+  }
+
+  .ts-title {
+    font-size: 1.5rem;
+  }
+
+  .ts-meta {
+    gap: 8px 12px;
+  }
+
+  .ts-meta-sep {
+    display: none;
+  }
+
+  .ts-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .ts-toolbar-main {
+    width: 100%;
+    gap: 6px;
+  }
+
+  .ts-toolbar-main .ts-tool {
+    flex: 1 1 calc(50% - 3px);
+    height: 38px;
+  }
+
+  .ts-toolbar-main .ts-tool.is-icon {
+    flex: 0 0 38px;
+    width: 38px;
+    height: 38px;
+  }
+
+  .ts-tool.is-regenerate {
+    width: 100%;
+    height: 42px;
+    font-size: 0.85rem;
+  }
+
+  .section-header {
+    padding: 13px 14px;
+    gap: 9px;
+  }
+
+  .section-body {
+    padding: 2px 14px 16px;
+  }
+
+  .section-title {
+    font-size: 0.92rem;
+  }
+
+  .ts-panel {
+    padding: 16px;
+  }
+
+  .ts-next {
+    padding: 16px;
+  }
+
+  .ts-next-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ts-next-arrow {
+    display: none;
+  }
+
+  .ts-empty {
+    padding: 32px 18px;
+  }
+
+  .ts-empty-actions .btn {
+    flex: 1 1 auto;
+  }
+}
 
 /* The outline rail only earns its space on wide screens. */
 @media (max-width: 1339px) {

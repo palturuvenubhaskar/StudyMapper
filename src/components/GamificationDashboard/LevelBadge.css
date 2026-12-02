@@ -114,6 +114,17 @@
   font-weight: 600;
 }
 
+@container dashboard (max-width: 620px) {
+  .level-badge-premium {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .level-title-text {
+    font-size: 1.3rem;
+  }
+}
+
 @media (max-width: 768px) {
   .level-badge-premium {
     width: 100%;

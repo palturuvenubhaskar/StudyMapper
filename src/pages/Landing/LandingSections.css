@@ -255,50 +255,221 @@
 
 .lp-feature-tabs {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  width: fit-content;
-  max-width: 100%;
-  margin: 40px 0 20px;
-  padding: 5px;
+  flex-wrap: nowrap;
+  gap: 2px;
+  width: 100%;
+  max-width: 1080px;
+  height: 58px;
+  margin: 40px auto 24px;
+  padding: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
   border: 1px solid var(--lp-line);
   border-radius: 999px;
-  background: var(--lp-surface);
+  background: var(--lp-bg);
   box-shadow: var(--lp-shadow-soft);
 }
 
+.lp-feature-tabs::-webkit-scrollbar {
+  display: none;
+}
+
 .lp-feature-tab {
-  padding: 9px 15px;
+  flex: 1 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 0 18px;
   border-radius: 999px;
-  color: var(--lp-muted);
-  font-size: 0.84rem;
-  font-weight: 550;
+  color: var(--lp-ink);
+  font-size: 0.9rem;
+  font-weight: 500;
   white-space: nowrap;
-  transition: background-color 180ms ease, color 180ms ease;
+  transition:
+    background-color 0.22s var(--ease-standard, ease),
+    color 0.22s var(--ease-standard, ease),
+    transform var(--duration-press-in, 130ms) ease;
 }
 
 .lp-feature-tab:hover {
-  color: var(--lp-ink);
-  background: rgba(25, 25, 23, 0.05);
+  background: rgba(25, 25, 25, 0.05);
+}
+
+.lp-feature-tab:active {
+  transform: scale(0.97);
 }
 
 .lp-feature-tab.is-active {
-  background: var(--lp-ink);
-  color: var(--lp-bg);
+  background: var(--lp-bg-soft);
+  color: var(--lp-ink);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(25, 25, 25, 0.08);
+}
+
+/* StudyFetch Interactive Stacked Card Carousel (sfb-stack-card) */
+.lp-stack-carousel {
+  position: relative;
+  height: 510px;
+  width: 100%;
+  margin-top: 24px;
+  overflow: visible;
+  outline: none;
+}
+
+.lp-stack-card {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: min(920px, 90%);
+  height: 472px;
+  border-radius: 25px;
+  border: 1px solid rgba(25, 25, 25, 0.08);
+  padding: 36px 42px;
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: 36px;
+  transform-origin: center center;
+  overflow: hidden;
+  isolation: isolate;
+  will-change: transform, opacity;
+  transition:
+    transform 0.62s var(--ease-calm, cubic-bezier(0.32, 0.72, 0, 1)),
+    opacity 0.42s var(--ease-standard, ease),
+    box-shadow 0.6s ease;
+}
+
+.lp-stack-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 2;
+  background: transparent;
+  transition: background 0.5s ease;
+}
+
+.lp-stack-card[data-pos="0"] {
+  z-index: 6;
+  opacity: 1;
+  transform: translateX(-50%) translateY(0) rotate(0deg);
+  box-shadow: 0 24px 50px -16px rgba(25, 25, 25, 0.2), 0 8px 14px -6px rgba(25, 25, 25, 0.08);
+  cursor: default;
+}
+
+.lp-stack-card[data-pos="1"] {
+  z-index: 5;
+  opacity: 1;
+  transform: translateX(calc(-50% + 90px)) translateY(32px) rotate(3deg);
+  box-shadow: 0 12px 24px -8px rgba(25, 25, 25, 0.14);
+  cursor: pointer;
+}
+
+.lp-stack-card[data-pos="1"]::after {
+  background: color-mix(in srgb, var(--lp-line) 28%, transparent);
+}
+
+.lp-stack-card[data-pos="2"] {
+  z-index: 4;
+  opacity: 1;
+  transform: translateX(calc(-50% + 178px)) translateY(64px) rotate(6deg);
+  box-shadow: 0 10px 20px -8px rgba(25, 25, 25, 0.12);
+  cursor: pointer;
+}
+
+.lp-stack-card[data-pos="2"]::after {
+  background: color-mix(in srgb, var(--lp-line) 42%, transparent);
+}
+
+.lp-stack-card[data-pos="3"] {
+  z-index: 3;
+  opacity: 1;
+  transform: translateX(calc(-50% + 260px)) translateY(92px) rotate(9deg);
+  box-shadow: 0 6px 14px -4px rgba(25, 25, 25, 0.1);
+  cursor: pointer;
+}
+
+.lp-stack-card[data-pos="3"]::after {
+  background: color-mix(in srgb, var(--lp-line) 56%, transparent);
+}
+
+.lp-stack-card[data-pos="4"] {
+  z-index: 2;
+  opacity: 1;
+  transform: translateX(calc(-50% + 332px)) translateY(114px) rotate(11deg);
+  box-shadow: 0 4px 10px -4px rgba(25, 25, 25, 0.08);
+  cursor: pointer;
+}
+
+.lp-stack-card[data-pos="4"]::after {
+  background: color-mix(in srgb, var(--lp-line) 68%, transparent);
+}
+
+.lp-stack-card[data-pos="hidden"] {
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(calc(-50% + 340px)) translateY(120px) rotate(11deg);
+  box-shadow: none;
+}
+
+.lp-stack-card[data-pos="1"]:hover {
+  transform: translateX(calc(-50% + 96px)) translateY(24px) rotate(2.6deg);
+}
+
+.lp-stack-card[data-pos="2"]:hover {
+  transform: translateX(calc(-50% + 184px)) translateY(56px) rotate(5.6deg);
+}
+
+.lp-stack-card[data-pos="3"]:hover {
+  transform: translateX(calc(-50% + 266px)) translateY(84px) rotate(8.5deg);
+}
+
+/* StudyFetch Solid Modality Card Faces */
+.lp-stack-card.is-mint { background: #eceae0; }
+.lp-stack-card.is-lemon { background: #f9f284; }
+.lp-stack-card.is-lilac { background: #f5d5ff; }
+.lp-stack-card.is-peach { background: #ffca98; }
+.lp-stack-card.is-aqua { background: #bbeef0; }
+.lp-stack-card.is-pink { background: #f5d5ff; }
+.lp-stack-card.is-sand { background: #f3f2ec; }
+.lp-stack-card.is-sky { background: #bcf887; }
+
+[data-theme='dark'] .lp-stack-card.is-mint { background: #262522; }
+[data-theme='dark'] .lp-stack-card.is-lemon { background: #2c2715; }
+[data-theme='dark'] .lp-stack-card.is-lilac { background: #2a1d30; }
+[data-theme='dark'] .lp-stack-card.is-peach { background: #2e1f14; }
+[data-theme='dark'] .lp-stack-card.is-aqua { background: #142a2c; }
+[data-theme='dark'] .lp-stack-card.is-pink { background: #2a1d30; }
+[data-theme='dark'] .lp-stack-card.is-sand { background: #24221e; }
+[data-theme='dark'] .lp-stack-card.is-sky { background: #1c2914; }
+
+.lp-stack-mobile-only {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .lp-stack-carousel {
+    display: none;
+  }
+  .lp-stack-mobile-only {
+    display: grid;
+  }
 }
 
 .lp-feature-stage {
   --tone-a: #eaf7ef;
   --tone-b: #d3ecdf;
-  display: grid;
   grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
   align-items: center;
   gap: 48px;
-  min-height: 500px;
-  padding: 48px;
+  min-height: 460px;
+  padding: 40px;
   overflow: hidden;
   border: 1px solid var(--lp-line-soft);
-  border-radius: 30px;
+  border-radius: 25px;
   background:
     radial-gradient(80% 90% at 100% 0%, rgba(255, 255, 255, 0.45) 0%, transparent 60%),
     linear-gradient(135deg, var(--tone-a), var(--tone-b));
@@ -914,6 +1085,42 @@
     radial-gradient(60% 90% at 15% 0%, rgba(191, 233, 225, 0.12) 0%, transparent 60%),
     radial-gradient(55% 85% at 90% 100%, rgba(243, 230, 160, 0.1) 0%, transparent 60%),
     #1d1d1a;
+}
+
+/* Scroll Reveal & Card Hover Physics */
+.lp-reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition:
+    opacity 0.65s var(--ease-calm, cubic-bezier(0.32, 0.72, 0, 1)),
+    transform 0.65s var(--ease-calm, cubic-bezier(0.32, 0.72, 0, 1));
+}
+
+.lp-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.lp-trust-card,
+.lp-step,
+.lp-persona-card {
+  transition:
+    transform 0.32s var(--ease-expressive, cubic-bezier(0.34, 1.3, 0.64, 1)),
+    box-shadow 0.32s var(--ease-calm, cubic-bezier(0.32, 0.72, 0, 1));
+}
+
+.lp-trust-card:hover,
+.lp-step:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--lp-shadow);
+}
+
+.lp-persona-card:not(.is-featured):hover {
+  transform: translateY(-4px);
+}
+
+.lp-persona-card.is-featured:hover {
+  transform: translateY(-16px) rotate(-0.5deg);
 }
 
 [data-theme='dark'] .lp-cta-card .lp-btn-dark {

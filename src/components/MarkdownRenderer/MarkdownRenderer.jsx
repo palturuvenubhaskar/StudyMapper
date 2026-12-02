@@ -80,10 +80,39 @@ function MermaidParagraph({ node: _node, children, ...props }) {
   return <p {...props}>{children}</p>;
 }
 
+function TableWrapper({ node: _node, children, ...props }) {
+  return (
+    <div className="markdown-table-wrap">
+      <table {...props}>{children}</table>
+    </div>
+  );
+}
+
+/**
+ * Convert LaTeX delimiters `\[...\]` and `\(...\)` to `$$...$$` and `$...$`
+ * outside fenced code blocks and inline code spans so remark-math renders them.
+ */
+export function normalizeMathMarkdown(markdown) {
+  if (typeof markdown !== 'string' || (!markdown.includes('\\[') && !markdown.includes('\\('))) {
+    return markdown;
+  }
+
+  const segments = markdown.split(/(```[\s\S]*?```|`[^`\n]+`)/g);
+  return segments
+    .map((segment, index) => {
+      if (index % 2 === 1) return segment;
+      return segment
+        .replace(/\\\[([\s\S]+?)\\\]/g, (_m, expr) => `\n$$\n${expr.trim()}\n$$\n`)
+        .replace(/\\\((.+?)\\\)/g, (_m, expr) => `$${expr.trim()}$`);
+    })
+    .join('');
+}
+
 const DEFAULT_COMPONENTS = {
   pre: MermaidPre,
   code: MermaidCode,
   p: MermaidParagraph,
+  table: TableWrapper,
 };
 
 export default function MarkdownRenderer({
@@ -96,7 +125,10 @@ export default function MarkdownRenderer({
 }) {
   // Some call sites pass the markdown through `content` instead of children.
   const source = children ?? content ?? '';
-  const normalized = useMemo(() => normalizeMermaidMarkdown(source), [source]);
+  const normalized = useMemo(
+    () => normalizeMathMarkdown(normalizeMermaidMarkdown(source)),
+    [source]
+  );
 
   const mergedComponents = useMemo(
     () => ({ ...DEFAULT_COMPONENTS, ...components }),

@@ -117,7 +117,8 @@
   display: flex;
   align-items: center;
   flex: 0 1 300px;
-  min-width: 200px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .rm-search > svg {
@@ -1542,6 +1543,90 @@
 /* ============================
    RESPONSIVE
    ============================ */
+@container main-pane (max-width: 900px) {
+  .rm-grid {
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  }
+
+  .rd-topbar {
+    padding: 14px 20px 0;
+  }
+
+  .rd-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding: 16px 20px 22px;
+  }
+
+  .rd-title {
+    font-size: 1.85rem;
+  }
+
+  .rd-progress-card {
+    max-width: 420px;
+  }
+
+  .rd-faq {
+    width: calc(100% - 40px);
+    margin-bottom: 20px;
+  }
+
+  .rd-legend {
+    width: calc(100% - 40px);
+  }
+
+  .rd-node-panel {
+    position: static;
+    width: 100%;
+    max-height: none;
+  }
+}
+
+@container main-pane (max-width: 768px) {
+  .skill-roadmap-page { padding: 12px 8px; }
+  .skill-roadmap-content { padding: 16px 0 48px 0; }
+  .rd-topbar { padding: 12px 16px 0; }
+  .rd-hero { padding: 14px 16px 20px; }
+  .rd-faq { width: calc(100% - 32px); }
+  .rd-legend { width: calc(100% - 32px); }
+  .rm-head { flex-direction: column; align-items: stretch; }
+  .rm-create { justify-content: center; }
+  .rm-toolbar { gap: 10px; }
+  .rm-search { flex-basis: 100%; max-width: none; }
+  .rm-chips {
+    flex-basis: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .rm-chips::-webkit-scrollbar { display: none; }
+  .rm-chip { flex-shrink: 0; }
+  .rm-grid { grid-template-columns: minmax(0, 1fr); }
+  .rm-card:hover { transform: none; }
+  .roadmap-canvas { overflow-x: auto; overflow-y: hidden; }
+}
+
+@container main-pane (max-width: 600px) {
+  .profile-setup {
+    padding: 24px;
+  }
+  .form-row {
+    flex-direction: column;
+  }
+  .timeline-connector {
+    width: 24px;
+  }
+  .timeline-dot {
+    width: 24px;
+    height: 24px;
+  }
+  .roadmap-timeline {
+    padding: 0 16px;
+  }
+}
+
 @media (max-width: 900px) {
   .rm-grid {
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));

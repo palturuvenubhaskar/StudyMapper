@@ -1,7 +1,8 @@
 .premium-custom-select {
   position: relative;
   width: 100%;
-  min-width: 150px;
+  min-width: 0;
+  max-width: 100%;
   user-select: none;
 }
 
@@ -9,6 +10,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
   padding: 10px 14px;
   background: var(--input);
   border: 1px solid var(--border-strong);
@@ -19,6 +23,14 @@
   transition: border-color var(--transition-fast), background-color var(--transition-fast);
 }
 
+.premium-select-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .premium-select-trigger:hover,
 .premium-select-trigger.open {
   background: var(--raised);
@@ -26,6 +38,7 @@
 }
 
 .premium-select-trigger .chevron {
+  flex-shrink: 0;
   color: var(--muted-foreground);
   transition: transform 0.2s var(--ease-calm), color var(--transition-fast);
 }

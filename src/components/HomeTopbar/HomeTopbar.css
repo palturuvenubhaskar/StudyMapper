@@ -1,5 +1,5 @@
 /* ============================================================
-   StudyFetch-Parity HomeTopbar (home-topbar-module)
+   StudyFetch-Parity HomeTopbar (home-topbar-module + Breadcrumb)
    ============================================================ */
 
 .sf-topbar {
@@ -12,7 +12,7 @@
   gap: 12px;
   padding: 12px 24px;
   background: var(--background);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-subtle);
   container: home-topbar / inline-size;
 }
 
@@ -22,6 +22,80 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
+}
+
+.sf-topbar-left {
+  flex: 1;
+}
+
+/* StudyFetch Breadcrumb (My First Study Set > [icon] AI Fundamentals) */
+.sf-topbar-crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 0.84rem;
+}
+
+.sf-crumb-link {
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 0.84rem;
+  font-weight: 500;
+  padding: 4px 7px;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 180px;
+  transition: color 130ms ease, background-color 130ms ease;
+}
+
+.sf-crumb-link:hover {
+  color: var(--foreground);
+  background: var(--transparent-hover);
+}
+
+.sf-crumb-sep {
+  color: var(--muted-foreground);
+  opacity: 0.6;
+  flex-shrink: 0;
+}
+
+.sf-crumb-current {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.sf-crumb-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--brand-sf-lemon-300);
+  color: #7c6400;
+  border: 1px solid rgba(25, 25, 25, 0.12);
+  flex-shrink: 0;
+}
+
+.sf-crumb-badge.is-subject {
+  background: var(--brand-sf-blue-300);
+  color: #005b62;
+}
+
+.sf-crumb-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sf-topbar-btn {
@@ -39,7 +113,10 @@
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 140ms ease-out, border-color 140ms ease-out;
+  transition:
+    background-color 140ms var(--ease-standard),
+    border-color 140ms var(--ease-standard),
+    transform var(--duration-press-in) var(--ease-standard);
 }
 
 .sf-topbar-btn:hover {
@@ -47,10 +124,26 @@
   border-color: var(--border-strong);
 }
 
+.sf-topbar-btn:active {
+  transform: scale(0.975);
+}
+
 .sf-topbar-btn.is-icon {
   width: 34px;
   padding: 0;
   justify-content: center;
+}
+
+.sf-topbar-sidebar-toggle {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted-foreground);
+}
+
+.sf-topbar-sidebar-toggle:hover {
+  background: var(--transparent-hover);
+  border-color: transparent;
+  color: var(--foreground);
 }
 
 .sf-topbar-btn.is-plan-active {
@@ -72,7 +165,7 @@
 }
 
 .sf-topbar-search {
-  min-width: 190px;
+  min-width: 176px;
   color: var(--muted-foreground);
   justify-content: space-between;
 }
@@ -114,13 +207,13 @@
   background: var(--card);
   box-shadow: var(--shadow-lg);
   z-index: 80;
-  animation: sf-pop-in 160ms var(--ease-expressive, ease-out);
+  animation: sf-pop-in 180ms var(--ease-expressive, ease-out) both;
 }
 
 @keyframes sf-pop-in {
   from {
     opacity: 0;
-    transform: translateY(-6px) scale(0.97);
+    transform: translateY(-6px) scale(0.96);
   }
   to {
     opacity: 1;
@@ -191,10 +284,27 @@
   text-align: center;
 }
 
-@container home-topbar (max-width: 720px) {
+@container home-topbar (max-width: 820px) {
   .sf-topbar-search,
   .sf-topbar-hide-sm {
     display: none;
+  }
+}
+
+@container home-topbar (max-width: 520px) {
+  .sf-topbar-crumb {
+    display: none;
+  }
+}
+
+@container home-topbar (max-width: 460px) {
+  .sf-topbar {
+    padding: 10px 14px;
+    gap: 8px;
+  }
+
+  .sf-topbar-popover {
+    width: min(310px, calc(100cqw - 24px));
   }
 }
 

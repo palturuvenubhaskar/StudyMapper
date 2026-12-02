@@ -223,6 +223,18 @@
   color: var(--accent-primary-fg);
 }
 
+@container main-pane (max-width: 768px) {
+  .ep-visual-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container main-pane (max-width: 420px) {
+  .ep-shell {
+    padding: 12px;
+  }
+}
+
 @media (max-width: 768px) {
   .ep-visual-grid {
     grid-template-columns: minmax(0, 1fr);

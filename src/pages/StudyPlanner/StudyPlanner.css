@@ -1455,6 +1455,123 @@
 
 /* ---------- Responsive ---------- */
 
+@container main-pane (max-width: 1100px) {
+  .sp-layout,
+  .sp-loading-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sp-setup {
+    position: static;
+  }
+
+  .sp-layout--empty .sp-sidebar {
+    order: -1;
+  }
+
+  .sp-week-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container main-pane (max-width: 768px) {
+  .study-planner-container {
+    padding: 24px 16px 48px;
+  }
+
+  .sp-head {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .sp-head-actions {
+    width: 100%;
+  }
+
+  .sp-head-actions .btn {
+    flex: 1 1 160px;
+  }
+
+  .sp-status {
+    gap: 10px 16px;
+  }
+
+  .sp-status-divider {
+    display: none;
+  }
+
+  .sp-panel {
+    padding: 20px;
+    border-radius: 16px;
+  }
+
+  .sp-schedule {
+    padding: 20px 14px 18px;
+  }
+
+  .sp-nl-form {
+    flex-wrap: wrap;
+  }
+
+  .sp-nl-submit {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .sp-cal-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sp-cal-nav {
+    flex-wrap: wrap;
+  }
+
+  .sp-view-switch {
+    align-self: flex-start;
+  }
+
+  .sp-week-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sp-month-weekdays {
+    font-size: 0.68rem;
+  }
+
+  .sp-month-grid {
+    gap: 4px;
+  }
+
+  .sp-month-cell {
+    min-height: 82px;
+    padding: 5px;
+  }
+
+  .sp-modal-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sp-gate {
+    margin-top: 4vh;
+    padding: 28px 20px;
+  }
+}
+
+@container main-pane (max-width: 480px) {
+  .sp-title {
+    font-size: 1.8rem;
+  }
+
+  .sp-custom-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sp-month-cell {
+    min-height: 68px;
+  }
+}
+
 @media (max-width: 1100px) {
   .sp-layout,
   .sp-loading-grid {

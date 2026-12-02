@@ -33,6 +33,7 @@ import {
 } from '../../core/api/aiService';
 import { findBestMatchingPage } from '../../core/ocr/fileParserService';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { useMainPaneCompact } from '../../hooks/useMainPaneCompact';
 import SourceViewer from '../../components/SourceViewer/SourceViewer';
 import { openAICoach } from '../../components/AIAssistant/coachBridge';
 import { useToast } from '../../components/ToastProvider/ToastProvider';
@@ -192,7 +193,9 @@ export default function TopicStudy() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const toast = useToast();
-  const isDesktop = useMediaQuery('(min-width: 769px)');
+  const isViewportDesktop = useMediaQuery('(min-width: 769px)');
+  const isPaneNarrow = useMainPaneCompact(900);
+  const isDesktop = isViewportDesktop && !isPaneNarrow;
 
   const [topic, setTopic] = useState(null);
   const [subject, setSubject] = useState(null);
@@ -617,8 +620,11 @@ export default function TopicStudy() {
       const range = sel.getRangeAt(0);
       const rect = range.getBoundingClientRect();
       const vw = typeof window !== 'undefined' ? window.innerWidth || 1024 : 1024;
-      const centerX = rect.width > 0 ? rect.left + rect.width / 2 : vw / 2;
-      const clampedX = Math.max(150, Math.min(vw - 150, centerX));
+      const paneRect = document.getElementById('main-content')?.getBoundingClientRect();
+      const minX = paneRect && paneRect.width > 0 ? paneRect.left + 140 : 150;
+      const maxX = paneRect && paneRect.width > 0 ? paneRect.right - 140 : vw - 150;
+      const centerX = rect.width > 0 ? rect.left + rect.width / 2 : (minX + maxX) / 2;
+      const clampedX = minX <= maxX ? Math.max(minX, Math.min(maxX, centerX)) : centerX;
       const placement = rect.top > 82 ? 'above' : 'below';
       const y = placement === 'above' ? Math.max(12, rect.top - 10) : (rect.bottom || 120) + 10;
 

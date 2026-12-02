@@ -42,16 +42,19 @@
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  min-width: 280px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .ll-title-input {
-  min-width: 220px;
+  min-width: 0;
+  flex: 1 1 200px;
   background: var(--bg-glass);
 }
 
 .ll-subject-select {
-  min-width: 180px;
+  min-width: 0;
+  flex: 1 1 160px;
   background: var(--bg-glass);
 }
 
@@ -439,6 +442,22 @@
 
 .ll-history-del:hover {
   color: var(--error-foreground, var(--danger));
+}
+
+@container main-pane (max-width: 960px) {
+  .ll-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container main-pane (max-width: 640px) {
+  .ll-page {
+    padding: 20px 14px 48px;
+  }
+
+  .ll-flag-input {
+    width: 100%;
+  }
 }
 
 @media (max-width: 960px) {
