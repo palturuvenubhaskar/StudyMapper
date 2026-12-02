@@ -183,8 +183,8 @@
   flex-direction: column;
 }
 
-.exam-content::-webkit-scrollbar { width: 6px; }
-.exam-content::-webkit-scrollbar-thumb { background: var(--bg-surface-active); border-radius: 4px; }
+.exam-content::-webkit-scrollbar { width: 5px; }
+.exam-content::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: var(--radius-full); }
 
 .question-header {
   display: flex;

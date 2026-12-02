@@ -355,9 +355,13 @@
   overflow-y: auto;
   overflow-x: hidden;
   gap: 14px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 .sidebar-nav-scrollable::-webkit-scrollbar {
+  width: 0;
+  height: 0;
   display: none;
 }
 

@@ -810,9 +810,8 @@ body:has(.lesson-workspace) .ai-fab {
   overflow-y: auto;
   padding: 14px 16px 16px;
   border-top: 1px solid var(--border-light);
-  /* Keep the scrollbar visible so a longer review reads as scrollable. */
   scrollbar-width: thin;
-  scrollbar-color: var(--border-strong) transparent;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 
 .lesson-review-prose {

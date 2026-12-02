@@ -82,7 +82,7 @@
 }
 
 .card-content::-webkit-scrollbar {
-  width: 6px;
+  width: 4px;
 }
 
 .card-content::-webkit-scrollbar-track {
@@ -90,8 +90,8 @@
 }
 
 .card-content::-webkit-scrollbar-thumb {
-  background: var(--border-strong);
-  border-radius: 4px;
+  background: var(--scrollbar-thumb);
+  border-radius: var(--radius-full);
 }
 
 .card-viewport:hover .flashcard {
