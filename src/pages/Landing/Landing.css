@@ -291,11 +291,18 @@
   top: 0;
   z-index: 40;
   padding: 20px 24px 0;
-  transition: padding 0.42s cubic-bezier(0.33, 1, 0.68, 1);
+  transition:
+    padding 0.42s cubic-bezier(0.33, 1, 0.68, 1),
+    transform 0.34s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .lp-header.is-scrolled {
   padding: 0;
+}
+
+.lp-header.is-retracted {
+  transform: translateY(-108%);
+  pointer-events: none;
 }
 
 .lp-header-inner {
@@ -508,27 +515,87 @@
   display: none;
   width: 100%;
   max-width: 1400px;
+  max-height: min(76dvh, 560px);
+  overflow-y: auto;
   margin: 8px auto 0;
   padding: 14px;
   border: 1px solid var(--lp-line);
   border-radius: 22px;
   background: var(--lp-surface);
-  box-shadow: var(--lp-shadow-soft);
+  box-shadow: var(--lp-shadow);
+  animation: sf-mode-enter 200ms var(--ease-calm, ease) both;
 }
 
-.lp-mobile-menu > button {
-  display: block;
+.lp-mobile-cat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lp-mobile-cat-btn,
+.lp-mobile-direct-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   width: 100%;
-  padding: 13px 12px;
+  padding: 11px 12px;
   border-radius: 12px;
   color: var(--lp-ink);
-  font-size: 0.98rem;
-  font-weight: 500;
+  font-size: 0.96rem;
+  font-weight: 550;
   text-align: left;
 }
 
-.lp-mobile-menu > button:hover {
+.lp-mobile-cat-btn:hover,
+.lp-mobile-direct-link:hover,
+.lp-mobile-cat-btn.is-open {
   background: rgba(25, 25, 23, 0.05);
+}
+
+.lp-mobile-cat-btn svg {
+  transition: transform 0.2s ease;
+}
+
+.lp-mobile-cat-btn.is-open svg {
+  transform: rotate(180deg);
+}
+
+.lp-mobile-cat-items {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px;
+  padding: 6px 4px 10px;
+}
+
+.lp-mobile-subitem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 12px;
+  text-align: left;
+}
+
+.lp-mobile-subitem:hover {
+  background: var(--lp-bg);
+}
+
+.lp-mobile-subitem > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.lp-mobile-subitem strong {
+  color: var(--lp-ink);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.lp-mobile-subitem small {
+  color: var(--lp-muted);
+  font-size: 0.72rem;
 }
 
 .lp-mobile-menu-actions {
@@ -876,7 +943,8 @@
 
 [data-theme='dark'] .lp-btn-outline:hover,
 [data-theme='dark'] .lp-nav button:hover,
-[data-theme='dark'] .lp-mobile-menu > button:hover,
+[data-theme='dark'] .lp-mobile-cat-btn:hover,
+[data-theme='dark'] .lp-mobile-direct-link:hover,
 [data-theme='dark'] .lp-btn-ghost:hover {
   background: rgba(245, 241, 230, 0.07);
 }

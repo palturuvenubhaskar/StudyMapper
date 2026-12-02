@@ -705,11 +705,13 @@ export default function Landing() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [mobileMenuCat, setMobileMenuCat] = useState('features');
   const [bannerOpen, setBannerOpen] = useState(true);
   const [openNavPanel, setOpenNavPanel] = useState(null); // 'features' | 'modes' | 'resources' | null
   const [activeFeature, setActiveFeature] = useState(FEATURES[0].id);
   const [openFaq, setOpenFaq] = useState(0);
   const [scrolled, setScrolled] = useState(false);
+  const [retracted, setRetracted] = useState(false);
 
   const featureIndex = Math.max(
     0,
@@ -725,6 +727,7 @@ export default function Landing() {
   useEffect(() => {
     const scroller = document.querySelector('.landing-scroll');
     const container = document.querySelector('.content-container');
+    let lastTop = 0;
     const onScroll = () => {
       const top = Math.max(
         scroller?.scrollTop ?? 0,
@@ -732,14 +735,25 @@ export default function Landing() {
         window.scrollY || 0,
       );
       setScrolled(top > 24);
+      if (top > 180 && top > lastTop + 6) {
+        setRetracted(true);
+        setOpenNavPanel(null);
+      } else if (top < lastTop - 6 || top <= 120) {
+        setRetracted(false);
+      }
+      lastTop = top;
     };
     onScroll();
     const targets = [scroller, container].filter(Boolean);
     targets.forEach((target) => target.addEventListener('scroll', onScroll, { passive: true }));
     window.addEventListener('scroll', onScroll, { passive: true });
+    const mq = window.matchMedia?.('(min-width: 901px)');
+    const onBpChange = (e) => { if (e.matches) setMenuOpen(false); };
+    mq?.addEventListener?.('change', onBpChange);
     return () => {
       targets.forEach((target) => target.removeEventListener('scroll', onScroll));
       window.removeEventListener('scroll', onScroll);
+      mq?.removeEventListener?.('change', onBpChange);
     };
   }, []);
 
@@ -798,7 +812,7 @@ export default function Landing() {
         )}
 
         <header
-          className={`lp-header ${scrolled ? 'is-scrolled' : ''}`}
+          className={`lp-header ${scrolled ? 'is-scrolled' : ''} ${retracted && !menuOpen ? 'is-retracted' : ''}`}
           onMouseLeave={() => setOpenNavPanel(null)}
         >
           <div className="lp-header-inner">
@@ -894,19 +908,49 @@ export default function Landing() {
           </div>
 
           {menuOpen && (
-            <div className="lp-mobile-menu">
-              <button type="button" onClick={() => scrollTo('features')}>
-                Features
-              </button>
-              <button type="button" onClick={() => scrollTo('how')}>
-                How it works
-              </button>
-              <button type="button" onClick={() => scrollTo('offline')}>
-                Offline
-              </button>
-              <button type="button" onClick={() => scrollTo('faq')}>
-                FAQ
-              </button>
+            <div className="lp-mobile-menu" role="dialog" aria-label="Mobile navigation menu">
+              <div className="lp-mobile-cat-list">
+                {Object.entries(NAV_MENUS).map(([key, cfg]) => {
+                  const isExpanded = mobileMenuCat === key;
+                  return (
+                    <div key={key} className="lp-mobile-cat">
+                      <button
+                        type="button"
+                        className={`lp-mobile-cat-btn ${isExpanded ? 'is-open' : ''}`}
+                        aria-expanded={isExpanded}
+                        onClick={() => setMobileMenuCat(isExpanded ? null : key)}
+                      >
+                        <span>{cfg.label}</span>
+                        <ChevronDown size={16} />
+                      </button>
+                      {isExpanded && (
+                        <div className="lp-mobile-cat-items">
+                          {cfg.sections.flatMap((s) => s.items).map((item) => (
+                            <button
+                              key={item.title}
+                              type="button"
+                              className="lp-mobile-subitem"
+                              onClick={() => {
+                                if (item.scroll) scrollTo(item.scroll);
+                                else go(item.path);
+                              }}
+                            >
+                              <ModalityTileIcon kind={item.kind} size={28} />
+                              <span>
+                                <strong>{item.title}</strong>
+                                <small>{item.desc}</small>
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+                <button type="button" className="lp-mobile-direct-link" onClick={() => scrollTo('how')}>
+                  How it works
+                </button>
+              </div>
               <div className="lp-mobile-menu-actions">
                 <button type="button" className="lp-btn lp-btn-outline" onClick={() => go('/login')}>
                   Log in
