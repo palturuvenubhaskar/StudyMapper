@@ -80,4 +80,99 @@
     height: 100%;
     object-fit: cover;
   }
+
+  .mobile-icon-btn.is-open {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    border-color: var(--primary);
+  }
+
+  /* Responsive Categorized Popup Menu */
+  .mobile-nav-popup {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 12px;
+    right: 12px;
+    max-height: min(74dvh, 540px);
+    overflow-y: auto;
+    padding: 14px;
+    border-radius: 22px;
+    border: 1px solid var(--border-strong);
+    background: var(--card);
+    box-shadow: var(--shadow-xl);
+    z-index: 200;
+    animation: sf-mode-enter 200ms var(--ease-calm) both;
+  }
+
+  .mobile-popup-quick {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .mobile-popup-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 38px;
+    border-radius: var(--radius-full);
+    border: 1px solid var(--border);
+    background: var(--raised);
+    color: var(--foreground);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .mobile-popup-cta.is-primary {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--primary-foreground);
+  }
+
+  .mobile-popup-categories {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .mobile-popup-cat-title {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted-foreground);
+    margin-bottom: 6px;
+    padding-left: 4px;
+  }
+
+  .mobile-popup-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .mobile-popup-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 11px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--raised);
+    color: var(--foreground);
+    font-size: 0.82rem;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .mobile-popup-item.is-active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--primary-foreground);
+    font-weight: 600;
+  }
 }

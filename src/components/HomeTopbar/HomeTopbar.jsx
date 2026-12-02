@@ -7,6 +7,7 @@ import {
   FileText,
   Flame,
   FolderOpen,
+  MoreHorizontal,
   PanelLeft,
   Plus,
   Search,
@@ -43,7 +44,7 @@ export default function HomeTopbar({
 }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const [openPopover, setOpenPopover] = useState(null); // 'timer' | 'library' | null
+  const [openPopover, setOpenPopover] = useState(null); // 'timer' | 'library' | 'more' | null
   const [subjects, setSubjects] = useState([]);
   const [qbanks, setQbanks] = useState([]);
   const [streak, setStreak] = useState(0);
@@ -141,18 +142,103 @@ export default function HomeTopbar({
   );
   const fallbackTitle = matchedRoute ? matchedRoute[1] : 'Workspace';
 
+  const renderLibraryPopoverContent = () => (
+    <>
+      <div className="sf-pop-section-head">
+        <span>Your Subjects</span>
+        <button
+          type="button"
+          onClick={() => {
+            setOpenPopover(null);
+            navigate('/create');
+          }}
+        >
+          + New
+        </button>
+      </div>
+      <div className="sf-pop-list">
+        {subjects.length === 0 ? (
+          <div className="sf-pop-empty">No subjects yet. Create your first map.</div>
+        ) : (
+          subjects.slice(0, 6).map((sub) => (
+            <button
+              key={sub.id}
+              type="button"
+              className="sf-pop-item"
+              onClick={() => {
+                setOpenPopover(null);
+                navigate(`/subject/${sub.id}`);
+              }}
+            >
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  minWidth: 0,
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                }}
+              >
+                <BookOpen size={14} />
+                {sub.title}
+              </span>
+              <ChevronRight size={14} />
+            </button>
+          ))
+        )}
+      </div>
+
+      <div className="sf-pop-section-head">
+        <span>Question Banks</span>
+        <button
+          type="button"
+          onClick={() => {
+            setOpenPopover(null);
+            navigate('/qb/create');
+          }}
+        >
+          + Upload
+        </button>
+      </div>
+      <div className="sf-pop-list">
+        {qbanks.length === 0 ? (
+          <div className="sf-pop-empty">No question banks yet.</div>
+        ) : (
+          qbanks.slice(0, 5).map((qb) => (
+            <button
+              key={qb.id}
+              type="button"
+              className="sf-pop-item"
+              onClick={() => {
+                setOpenPopover(null);
+                navigate(`/qb/${qb.id}`);
+              }}
+            >
+              <span>{qb.title}</span>
+              <ChevronRight size={14} />
+            </button>
+          ))
+        )}
+      </div>
+    </>
+  );
+
   return (
     <header className="sf-topbar" ref={wrapRef} aria-label="Workspace controls">
       <div className="sf-topbar-left">
-        <button
-          type="button"
-          className="sf-topbar-btn is-icon sf-topbar-sidebar-toggle"
-          onClick={onToggleSidebar}
-          aria-label={isSidebarCollapsed ? 'Dock sidebar open' : 'Collapse to icon rail'}
-          title={isSidebarCollapsed ? 'Dock sidebar open' : 'Collapse to icon rail'}
-        >
-          <PanelLeft size={16} strokeWidth={1.7} />
-        </button>
+        {/* Only show expand button when Level 2 drawer is retracted (no extra duplicate button when docked) */}
+        {isSidebarCollapsed && (
+          <button
+            type="button"
+            className="sf-topbar-btn is-icon sf-topbar-sidebar-toggle"
+            onClick={onToggleSidebar}
+            aria-label="Open workspace sidebar"
+            title="Open workspace sidebar"
+          >
+            <PanelLeft size={16} strokeWidth={1.7} />
+          </button>
+        )}
 
         <nav className="sf-topbar-crumb" aria-label="Breadcrumb">
           {crumbContext ? (
@@ -224,10 +310,10 @@ export default function HomeTopbar({
         </button>
 
         {/* Subjects & Banks Library Popover */}
-        <div className="sf-topbar-pop-wrap">
+        <div className="sf-topbar-pop-wrap sf-topbar-hide-sm">
           <button
             type="button"
-            className="sf-topbar-btn sf-topbar-hide-sm"
+            className="sf-topbar-btn"
             aria-expanded={openPopover === 'library'}
             onClick={() => setOpenPopover((p) => (p === 'library' ? null : 'library'))}
           >
@@ -237,83 +323,7 @@ export default function HomeTopbar({
 
           {openPopover === 'library' && (
             <div className="sf-topbar-popover" role="dialog" aria-label="Library quick drawer">
-              <div className="sf-pop-section-head">
-                <span>Your Subjects</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOpenPopover(null);
-                    navigate('/create');
-                  }}
-                >
-                  + New
-                </button>
-              </div>
-              <div className="sf-pop-list">
-                {subjects.length === 0 ? (
-                  <div className="sf-pop-empty">No subjects yet. Create your first map.</div>
-                ) : (
-                  subjects.slice(0, 6).map((sub) => (
-                    <button
-                      key={sub.id}
-                      type="button"
-                      className="sf-pop-item"
-                      onClick={() => {
-                        setOpenPopover(null);
-                        navigate(`/subject/${sub.id}`);
-                      }}
-                    >
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '8px',
-                          minWidth: 0,
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                        }}
-                      >
-                        <BookOpen size={14} />
-                        {sub.title}
-                      </span>
-                      <ChevronRight size={14} />
-                    </button>
-                  ))
-                )}
-              </div>
-
-              <div className="sf-pop-section-head">
-                <span>Question Banks</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOpenPopover(null);
-                    navigate('/qb/create');
-                  }}
-                >
-                  + Upload
-                </button>
-              </div>
-              <div className="sf-pop-list">
-                {qbanks.length === 0 ? (
-                  <div className="sf-pop-empty">No question banks yet.</div>
-                ) : (
-                  qbanks.slice(0, 5).map((qb) => (
-                    <button
-                      key={qb.id}
-                      type="button"
-                      className="sf-pop-item"
-                      onClick={() => {
-                        setOpenPopover(null);
-                        navigate(`/qb/${qb.id}`);
-                      }}
-                    >
-                      <span>{qb.title}</span>
-                      <ChevronRight size={14} />
-                    </button>
-                  ))
-                )}
-              </div>
+              {renderLibraryPopoverContent()}
             </div>
           )}
         </div>
@@ -333,6 +343,56 @@ export default function HomeTopbar({
           {openPopover === 'timer' && (
             <div className="sf-topbar-popover" role="dialog" aria-label="Focus Timer">
               <PomodoroTimer compact />
+            </div>
+          )}
+        </div>
+
+        {/* Responsive Overflow Popup when Topbar is Narrow */}
+        <div className="sf-topbar-pop-wrap sf-topbar-more-wrap">
+          <button
+            type="button"
+            className="sf-topbar-btn is-icon sf-topbar-more-btn"
+            aria-label="More workspace controls"
+            aria-expanded={openPopover === 'more'}
+            onClick={() => setOpenPopover((p) => (p === 'more' ? null : 'more'))}
+          >
+            <MoreHorizontal size={16} />
+          </button>
+
+          {openPopover === 'more' && (
+            <div className="sf-topbar-popover" role="dialog" aria-label="Quick navigation popup">
+              <div className="sf-pop-section-head">
+                <span>Quick Actions</span>
+              </div>
+              <div className="sf-pop-list">
+                <button
+                  type="button"
+                  className="sf-pop-item"
+                  onClick={() => {
+                    setOpenPopover(null);
+                    onSearchClick();
+                  }}
+                >
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                    <Search size={14} /> Quick jump
+                  </span>
+                  <kbd style={{ fontSize: '0.68rem', color: 'var(--muted-foreground)' }}>{shortcutLabel}</kbd>
+                </button>
+                <button
+                  type="button"
+                  className="sf-pop-item"
+                  onClick={() => {
+                    setOpenPopover(null);
+                    navigate('/planner');
+                  }}
+                >
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                    <Calendar size={14} /> Study Plan
+                  </span>
+                  <ChevronRight size={14} />
+                </button>
+              </div>
+              {renderLibraryPopoverContent()}
             </div>
           )}
         </div>

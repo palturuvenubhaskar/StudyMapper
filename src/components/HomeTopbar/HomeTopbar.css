@@ -284,10 +284,18 @@
   text-align: center;
 }
 
+.sf-topbar-more-wrap {
+  display: none;
+}
+
 @container home-topbar (max-width: 820px) {
   .sf-topbar-search,
   .sf-topbar-hide-sm {
     display: none;
+  }
+
+  .sf-topbar-more-wrap {
+    display: block;
   }
 }
 

@@ -1,26 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
-  LayoutDashboard,
-  Layers,
-  MapPin,
-  TrendingUp,
-  Code2,
-  Calendar,
-  Mic,
-  Gamepad2,
-  FileText,
-  MessageSquare,
-  Bookmark,
-  Settings,
   Search,
   Sun,
   Moon,
   PanelLeft,
   PanelLeftClose,
   Folder,
-  FolderOpen,
-  ChevronRight,
   Plus,
   Sparkles,
   Info,
@@ -32,25 +18,8 @@ import { getAllSubjects } from '../../data/repository';
 import { prefetchPath } from '../../utils/prefetch';
 import { openAICoach } from '../AIAssistant/coachBridge';
 import { StudyMapperAvatarSvg } from '../StudyFetchArt/StudyFetchArt';
+import { NAV_CATEGORIES, isNavPathActive } from '../../config/navCatalog';
 import './Sidebar.css';
-
-const PRIMARY_NAV = [
-  { name: 'Home', path: '/dashboard', icon: LayoutDashboard, tone: 'lemon' },
-  { name: 'Study Plan', path: '/planner', icon: Calendar, tone: 'pink', isPlan: true },
-  { name: 'Live Lecture', path: '/live-lecture', icon: Mic, tone: 'teal' },
-  { name: 'Study Arcade', path: '/arcade', icon: Gamepad2, tone: 'pink' },
-  { name: 'Essay Grader', path: '/essay-grader', icon: FileText, tone: 'lime' },
-  { name: 'Oral Viva', path: '/roleplay', icon: MessageSquare, tone: 'teal' },
-];
-
-const PRACTICE_NAV = [
-  { name: 'Flashcards', path: '/flashcards', icon: Layers, tone: 'peach' },
-  { name: 'Skill Roadmap', path: '/roadmap', icon: MapPin, tone: 'teal' },
-  { name: 'Placement Prep', path: '/placement', icon: TrendingUp, tone: 'teal' },
-  { name: 'Coding Lab', path: '/coding', icon: Code2, tone: 'lime' },
-  { name: 'Bookmarks', path: '/bookmarks', icon: Bookmark, tone: 'peach' },
-  { name: 'Settings', path: '/settings', icon: Settings, tone: 'neutral' },
-];
 
 const FOLDER_TONES = ['#f9f284', '#bcf887', '#bbeef0', '#f5d5ff', '#ffca98'];
 
@@ -71,9 +40,10 @@ export default function Sidebar({
   const [isResizing, setIsResizing] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isClickPinned, setIsClickPinned] = useState(false);
-  const [practiceOpen, setPracticeOpen] = useState(false);
+  const [activeCategory, setActiveCategory] = useState('all'); // 'all' | category.id
   const shellRef = useRef(null);
   const leaveTimerRef = useRef(null);
+  const suppressHoverUntilRef = useRef(0);
 
   const isDark =
     theme === 'dark' ||
@@ -101,13 +71,6 @@ export default function Sidebar({
       active = false;
       window.removeEventListener('studymapper:xp', onRefresh);
     };
-  }, [location.pathname]);
-
-  useEffect(() => {
-    const inPractice = PRACTICE_NAV.some(
-      (item) => location.pathname === item.path || location.pathname.startsWith(item.path + '/'),
-    );
-    if (inPractice) setPracticeOpen(true);
   }, [location.pathname]);
 
   useEffect(() => {
@@ -142,7 +105,6 @@ export default function Sidebar({
   useEffect(() => {
     if (!isResizing) return undefined;
     const onMove = (e) => {
-      // Subtract Level-1 56px rail width so drag tracks pointer accurately
       const clamped = Math.max(208, Math.min(320, e.clientX - 56));
       setWidth(clamped);
     };
@@ -168,18 +130,6 @@ export default function Sidebar({
     };
   }, []);
 
-  const isActive = (itemPath, currentPath) => {
-    if (itemPath === '/dashboard') {
-      return (
-        currentPath === '/dashboard' ||
-        currentPath.startsWith('/qb') ||
-        currentPath.startsWith('/mock-exam') ||
-        currentPath === '/create'
-      );
-    }
-    return currentPath === itemPath || currentPath.startsWith(itemPath + '/');
-  };
-
   const activeSubject = subjects.find((s) => location.pathname.startsWith(`/subject/${s.id}`));
   const userName = user?.name || 'Student';
   const initials = userName
@@ -189,28 +139,68 @@ export default function Sidebar({
     .map((part) => part[0].toUpperCase())
     .join('');
 
-  const handleShellEnter = () => {
+  const handleRailEnter = () => {
     if (!isCollapsed) return;
+    if (Date.now() < suppressHoverUntilRef.current) return;
     if (leaveTimerRef.current) {
       window.clearTimeout(leaveTimerRef.current);
       leaveTimerRef.current = null;
     }
-    setIsPreviewOpen(true);
+    if (!isPreviewOpen) setIsPreviewOpen(true);
+  };
+
+  const handleShellEnter = () => {
+    if (!isCollapsed) return;
+    if (Date.now() < suppressHoverUntilRef.current) return;
+    if (leaveTimerRef.current) {
+      window.clearTimeout(leaveTimerRef.current);
+      leaveTimerRef.current = null;
+    }
   };
 
   const handleShellLeave = () => {
+    suppressHoverUntilRef.current = 0;
     if (!isCollapsed || isClickPinned) return;
     if (leaveTimerRef.current) window.clearTimeout(leaveTimerRef.current);
     leaveTimerRef.current = window.setTimeout(() => {
       setIsPreviewOpen(false);
-    }, 150);
+    }, 110);
+  };
+
+  const handleRetract = () => {
+    suppressHoverUntilRef.current = Date.now() + 200;
+    setIsPreviewOpen(false);
+    setIsClickPinned(false);
+    if (onToggleCollapse) onToggleCollapse();
+  };
+
+  const handleCategoryRailClick = (catId) => {
+    suppressHoverUntilRef.current = 0;
+    if (isCollapsed) {
+      if (isClickPinned && activeCategory === catId) {
+        setIsClickPinned(false);
+        setIsPreviewOpen(false);
+      } else {
+        setActiveCategory(catId);
+        setIsClickPinned(true);
+        setIsPreviewOpen(true);
+      }
+    } else {
+      setActiveCategory((prev) => (prev === catId ? 'all' : catId));
+    }
   };
 
   const goTo = (path) => {
+    suppressHoverUntilRef.current = Date.now() + 180;
     setIsPreviewOpen(false);
     setIsClickPinned(false);
     navigate(path);
   };
+
+  const visibleCategories =
+    activeCategory === 'all'
+      ? NAV_CATEGORIES
+      : NAV_CATEGORIES.filter((c) => c.id === activeCategory);
 
   return (
     <div
@@ -221,15 +211,23 @@ export default function Sidebar({
       onMouseEnter={handleShellEnter}
       onMouseLeave={handleShellLeave}
     >
-      {/* LEVEL 1: Permanent Compact Icon Rail (56px) */}
-      <aside className="sf-icon-rail" aria-label="Primary icon rail">
+      {/* LEVEL 1: Permanent Category & Utility Icon Rail (56px) */}
+      <aside
+        className="sf-icon-rail"
+        aria-label="Primary category rail"
+        onMouseEnter={handleRailEnter}
+        onMouseMove={handleRailEnter}
+      >
         <div className="sf-rail-top">
           <button
             type="button"
             className="sf-rail-avatar-btn"
-            onClick={() => goTo('/dashboard')}
+            onClick={() => {
+              setActiveCategory('all');
+              goTo('/dashboard');
+            }}
             aria-label="StudyMapper Home"
-            title="StudyMapper Home"
+            data-tooltip="StudyMapper Home"
           >
             <StudyMapperAvatarSvg size={34} />
           </button>
@@ -240,68 +238,41 @@ export default function Sidebar({
               className="sf-rail-btn"
               onClick={onSearchClick}
               aria-label="Quick jump search"
-              title={`Quick jump (${shortcutLabel})`}
+              data-tooltip={`Quick jump (${shortcutLabel})`}
             >
               <Search size={18} strokeWidth={1.6} />
             </button>
           )}
 
-          <button
-            type="button"
-            className={`sf-rail-btn ${!isCollapsed || isPreviewOpen || location.pathname.startsWith('/subject') ? 'is-active' : ''}`}
-            onClick={() => {
-              if (!isCollapsed && onToggleCollapse) {
-                onToggleCollapse();
-              } else if (isClickPinned) {
-                setIsClickPinned(false);
-                setIsPreviewOpen(false);
-              } else {
-                setIsClickPinned(true);
-                setIsPreviewOpen(true);
-              }
-            }}
-            aria-label={isCollapsed ? 'Open workspace drawer' : 'Retract workspace drawer'}
-            title={isCollapsed ? 'Open workspace drawer' : 'Retract workspace drawer'}
-          >
-            <FolderOpen size={18} strokeWidth={1.6} />
-          </button>
+          <span className="sf-rail-divider" aria-hidden="true" />
 
-          <button
-            type="button"
-            className={`sf-rail-btn ${isActive('/planner', location.pathname) ? 'is-plan-active' : ''}`}
-            onClick={() => goTo('/planner')}
-            aria-label="Study Plan"
-            title="Study Plan"
-          >
-            <Calendar size={18} strokeWidth={1.6} />
-          </button>
-
-          <button
-            type="button"
-            className={`sf-rail-btn ${isActive('/flashcards', location.pathname) ? 'is-active' : ''}`}
-            onClick={() => goTo('/flashcards')}
-            aria-label="Flashcards"
-            title="Flashcards"
-          >
-            <Layers size={18} strokeWidth={1.6} />
-          </button>
-
-          <button
-            type="button"
-            className={`sf-rail-btn ${isActive('/coding', location.pathname) ? 'is-active' : ''}`}
-            onClick={() => goTo('/coding')}
-            aria-label="Coding Lab"
-            title="Coding Lab"
-          >
-            <Code2 size={18} strokeWidth={1.6} />
-          </button>
+          {NAV_CATEGORIES.map((cat) => {
+            const hasActiveRoute = cat.items.some((item) =>
+              isNavPathActive(item.path, location.pathname),
+            );
+            const isCatSelected = activeCategory === cat.id;
+            const isPlanActive = cat.id === 'workspace' && location.pathname === '/planner';
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                className={`sf-rail-btn ${isCatSelected || (activeCategory === 'all' && hasActiveRoute) ? 'is-active' : ''} ${isPlanActive ? 'is-plan-active' : ''}`}
+                onClick={() => handleCategoryRailClick(cat.id)}
+                aria-label={cat.railTitle}
+                data-tooltip={cat.railTitle}
+                aria-pressed={isCatSelected}
+              >
+                <cat.icon size={18} strokeWidth={1.6} />
+              </button>
+            );
+          })}
 
           <button
             type="button"
             className="sf-rail-btn"
             onClick={() => openAICoach()}
             aria-label="Ask AI Coach"
-            title="Ask AI Coach"
+            data-tooltip="Ask AI Coach"
           >
             <Sparkles size={18} strokeWidth={1.6} />
           </button>
@@ -314,7 +285,7 @@ export default function Sidebar({
             className="sf-rail-btn"
             onClick={() => goTo('/help')}
             aria-label="Help center"
-            title="Help center"
+            data-tooltip="Help center"
           >
             <Info size={17} strokeWidth={1.6} />
           </button>
@@ -323,7 +294,7 @@ export default function Sidebar({
             className="sf-rail-btn"
             onClick={() => setTheme(isDark ? 'light' : 'dark')}
             aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-            title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+            data-tooltip={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
           >
             {isDark ? <Sun size={17} strokeWidth={1.6} /> : <Moon size={17} strokeWidth={1.6} />}
           </button>
@@ -332,7 +303,7 @@ export default function Sidebar({
             className="sf-rail-user-badge"
             onClick={() => goTo('/settings')}
             aria-label="Account settings"
-            title={`${userName} — Settings`}
+            data-tooltip={`${userName} — Settings`}
           >
             {user?.avatar ? (
               <img src={user.avatar} alt="" />
@@ -343,7 +314,7 @@ export default function Sidebar({
         </div>
       </aside>
 
-      {/* LEVEL 2: Retractable Context Drawer (Docked rounded-20px panel OR Floating hover-peek overlay) */}
+      {/* LEVEL 2: Retractable Categorized Drawer */}
       <div
         className={`sf-drawer-holder ${isCollapsed ? 'is-retracted' : ''} ${isCollapsed && isPreviewOpen ? 'is-peeking' : ''}`}
         data-resizing={isResizing ? 'true' : undefined}
@@ -351,7 +322,7 @@ export default function Sidebar({
       >
         <div
           className="sf-drawer-panel"
-          style={{ width: `${isCollapsed ? 254 : width}px` }}
+          style={{ width: `${isCollapsed ? 256 : width}px` }}
           aria-hidden={isCollapsed && !isPreviewOpen}
         >
           <div className="sf-drawer-clip">
@@ -384,11 +355,7 @@ export default function Sidebar({
                     <button
                       type="button"
                       className="sidebar-collapse-btn"
-                      onClick={() => {
-                        setIsPreviewOpen(false);
-                        setIsClickPinned(false);
-                        onToggleCollapse();
-                      }}
+                      onClick={handleRetract}
                       aria-label={isCollapsed ? 'Dock panel open' : 'Retract panel'}
                       title={isCollapsed ? 'Dock panel open' : 'Retract panel'}
                     >
@@ -398,51 +365,33 @@ export default function Sidebar({
                 </div>
               </div>
 
-              <div className="sidebar-nav-scrollable">
-                <nav className="sidebar-nav" aria-label="Primary study tools">
-                  {PRIMARY_NAV.map((item) => {
-                    const active = isActive(item.path, location.pathname);
-                    return (
-                      <button
-                        key={item.path}
-                        type="button"
-                        className={`nav-item ${active ? 'active' : ''} ${active && item.isPlan ? 'is-plan-active' : ''}`}
-                        data-tone={item.tone}
-                        aria-current={active ? 'page' : undefined}
-                        onPointerEnter={() => prefetchPath(item.path)}
-                        onFocus={() => prefetchPath(item.path)}
-                        onClick={() => goTo(item.path)}
-                      >
-                        <span className="nav-item-icon" aria-hidden="true">
-                          <item.icon size={16} strokeWidth={1.75} />
-                        </span>
-                        <span className="nav-item-label">{item.name}</span>
-                      </button>
-                    );
-                  })}
-
+              {activeCategory !== 'all' && (
+                <div className="sf-drawer-filter-bar">
+                  <span className="sf-drawer-filter-label">
+                    {NAV_CATEGORIES.find((c) => c.id === activeCategory)?.label}
+                  </span>
                   <button
                     type="button"
-                    className={`nav-item sf-practice-toggle ${practiceOpen ? 'is-expanded' : ''}`}
-                    aria-expanded={practiceOpen}
-                    onClick={() => setPracticeOpen((v) => !v)}
+                    className="sf-drawer-filter-reset"
+                    onClick={() => setActiveCategory('all')}
                   >
-                    <span className="nav-item-icon" aria-hidden="true">
-                      <Layers size={16} strokeWidth={1.75} />
-                    </span>
-                    <span className="nav-item-label">Practice &amp; Activities</span>
-                    <ChevronRight size={14} className="sf-practice-chevron" aria-hidden="true" />
+                    All categories
                   </button>
+                </div>
+              )}
 
-                  {practiceOpen && (
-                    <div className="sf-practice-submenu">
-                      {PRACTICE_NAV.map((item) => {
-                        const active = isActive(item.path, location.pathname);
+              <div className="sidebar-nav-scrollable">
+                <nav className="sidebar-nav" aria-label="Categorized study tools">
+                  {visibleCategories.map((category) => (
+                    <div key={category.id} className="sf-nav-category">
+                      <div className="sf-nav-category-label">{category.label}</div>
+                      {category.items.map((item) => {
+                        const active = isNavPathActive(item.path, location.pathname);
                         return (
                           <button
                             key={item.path}
                             type="button"
-                            className={`nav-item sf-sub-item ${active ? 'active' : ''}`}
+                            className={`nav-item ${active ? 'active' : ''} ${active && item.isPlan ? 'is-plan-active' : ''}`}
                             data-tone={item.tone}
                             aria-current={active ? 'page' : undefined}
                             onPointerEnter={() => prefetchPath(item.path)}
@@ -457,7 +406,7 @@ export default function Sidebar({
                         );
                       })}
                     </div>
-                  )}
+                  ))}
                 </nav>
 
                 <button
