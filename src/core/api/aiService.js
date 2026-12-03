@@ -109,15 +109,21 @@ const aiFetch = async (payload, signal) => {
 };
 
 // Non-streaming call (used for syllabus extraction and JSON responses)
-export const callOpenRouter = async (messages) => {
+export const callOpenRouter = async (messages, options = {}) => {
   let lastError = null;
 
   for (const model of orderAvailableModels(FREE_MODELS)) {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 25000); // 25s timeout per model
+    const timeoutId = setTimeout(() => controller.abort(), 30000); // 30s timeout per model
 
     try {
-      const response = await aiFetch({ model, messages }, controller.signal);
+      const payload = {
+        model,
+        messages,
+        ...(typeof options.maxTokens === 'number' ? { max_tokens: options.maxTokens } : {}),
+        ...(typeof options.temperature === 'number' ? { temperature: options.temperature } : {}),
+      };
+      const response = await aiFetch(payload, controller.signal);
 
       clearTimeout(timeoutId);
 
@@ -191,18 +197,50 @@ export const callOpenRouterVision = async (base64Image, prompt) => {
 };
 
 // Streaming call — calls onChunk(textSoFar) as each token arrives
-export const callOpenRouterStream = async (messages, onChunk) => {
+export const callOpenRouterStream = async (messages, onChunk, options = {}) => {
   let lastError = null;
+  const connectTimeoutMs = options.connectTimeoutMs ?? 20000;
+  const firstContentTimeoutMs = options.firstContentTimeoutMs ?? 35000;
+  const idleTimeoutMs = options.idleTimeoutMs ?? 25000;
 
   for (const model of orderAvailableModels(FREE_MODELS)) {
     const controller = new AbortController();
-    const firstTokenTimeoutId = setTimeout(() => controller.abort(), 15000);
+    let connectTimeoutId = setTimeout(() => controller.abort(), connectTimeoutMs);
+    let firstContentTimeoutId = setTimeout(() => controller.abort(), firstContentTimeoutMs);
+    let idleTimeoutId = null;
+
+    const clearAllTimeouts = () => {
+      if (connectTimeoutId) {
+        clearTimeout(connectTimeoutId);
+        connectTimeoutId = null;
+      }
+      if (firstContentTimeoutId) {
+        clearTimeout(firstContentTimeoutId);
+        firstContentTimeoutId = null;
+      }
+      if (idleTimeoutId) {
+        clearTimeout(idleTimeoutId);
+        idleTimeoutId = null;
+      }
+    };
+
+    const resetIdleTimeout = () => {
+      if (idleTimeoutId) clearTimeout(idleTimeoutId);
+      idleTimeoutId = setTimeout(() => controller.abort(), idleTimeoutMs);
+    };
 
     try {
-      const response = await aiFetch({ model, messages, stream: true }, controller.signal);
+      const payload = {
+        model,
+        messages,
+        stream: true,
+        ...(typeof options.maxTokens === 'number' ? { max_tokens: options.maxTokens } : {}),
+        ...(typeof options.temperature === 'number' ? { temperature: options.temperature } : {}),
+      };
+      const response = await aiFetch(payload, controller.signal);
 
       if (!response.ok) {
-        clearTimeout(firstTokenTimeoutId);
+        clearAllTimeouts();
         const err = await response.text();
         throw apiError(response.status, err);
       }
@@ -210,11 +248,17 @@ export const callOpenRouterStream = async (messages, onChunk) => {
       // A HTML fallback page (missing proxy) has no readable stream; treat it
       // as a failure so the next model is tried instead of hanging.
       if (!response.body) {
-        clearTimeout(firstTokenTimeoutId);
+        clearAllTimeouts();
         throw new Error('Response has no stream body');
       }
 
-      // If we reach here, connection is successful!
+      // Connection established; switch from connect timeout to per-chunk idle timeout.
+      if (connectTimeoutId) {
+        clearTimeout(connectTimeoutId);
+        connectTimeoutId = null;
+      }
+      resetIdleTimeout();
+
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let fullText = "";
@@ -225,6 +269,8 @@ export const callOpenRouterStream = async (messages, onChunk) => {
         const { done, value } = await reader.read();
         if (done) break;
 
+        // Any incoming bytes (including reasoning deltas or SSE keepalives) keep the stream alive.
+        resetIdleTimeout();
         buffer += decoder.decode(value, { stream: true });
 
         // Process SSE lines
@@ -238,24 +284,34 @@ export const callOpenRouterStream = async (messages, onChunk) => {
           const data = trimmed.slice(5).trim();
           if (data === "[DONE]") continue;
 
+          let parsed;
           try {
-            const parsed = JSON.parse(data);
-            const content = parsed.choices?.[0]?.delta?.content;
-            if (content) {
-              if (!sawFirstContent) {
-                sawFirstContent = true;
-                clearTimeout(firstTokenTimeoutId);
-              }
-              fullText += content;
-              onChunk(fullText);
-            }
+            parsed = JSON.parse(data);
           } catch {
             // skip malformed chunks
+            continue;
+          }
+
+          if (parsed.error && !sawFirstContent) {
+            throw apiError(parsed.error.code || 502, parsed.error.message || 'Upstream stream error');
+          }
+
+          const content = parsed.choices?.[0]?.delta?.content;
+          if (content) {
+            if (!sawFirstContent) {
+              sawFirstContent = true;
+              if (firstContentTimeoutId) {
+                clearTimeout(firstContentTimeoutId);
+                firstContentTimeoutId = null;
+              }
+            }
+            fullText += content;
+            onChunk?.(fullText);
           }
         }
       }
 
-      clearTimeout(firstTokenTimeoutId);
+      clearAllTimeouts();
 
       // An empty stream means the model produced nothing — fall back to the next model.
       // Nothing was emitted through onChunk, so re-streaming cannot duplicate content.
@@ -264,7 +320,7 @@ export const callOpenRouterStream = async (messages, onChunk) => {
       modelCooldownUntil.delete(model);
       return fullText; // Success! Break out of the loop by returning
     } catch (error) {
-      clearTimeout(firstTokenTimeoutId);
+      clearAllTimeouts();
       console.warn(`Streaming model ${model} failed, trying next...`, error);
       if (NON_RETRYABLE_STATUSES.has(error.status)) throw error;
       markModelFailed(model, error.status);
@@ -284,50 +340,91 @@ const cleanAIResponse = (text) => {
     .trim();
 };
 
-// Robust JSON extractor: tries direct parse → substring extraction → jsonrepair
+// Extract the JSON payload slice while preserving markdown fences inside JSON string values
+// (e.g. ```mermaid blocks inside a "diagram" field).
+const extractJsonSlice = (raw) => {
+  if (!raw || typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  const objStart = trimmed.indexOf('{');
+  const arrStart = trimmed.indexOf('[');
+  let start = -1;
+  if (objStart !== -1 && arrStart !== -1) start = Math.min(objStart, arrStart);
+  else start = Math.max(objStart, arrStart);
+  if (start === -1) return '';
+
+  const prefixHadFence = /```/.test(trimmed.slice(0, start));
+  let slice = trimmed.slice(start);
+  if (prefixHadFence) {
+    slice = slice.replace(/([}\]])\s*```+\s*$/, '$1');
+  }
+  return slice.trim();
+};
+
+// Robust JSON extractor: tries direct parse → outer-fence slice → substring extraction → jsonrepair
 const extractJson = (text) => {
   if (!text) return null;
 
-  // Step 1: Clean markdown fences
-  const cleaned = cleanAIResponse(text);
+  // Step 1: Try direct parse (fastest path — preserves inner markdown/mermaid code blocks)
+  const trimmed = text.trim();
+  try { return JSON.parse(trimmed); } catch {}
 
-  // Step 2: Try direct parse (fastest path — works when model outputs clean JSON)
-  try { return JSON.parse(cleaned); } catch {}
+  // Step 2: Strip only outer prose / outer ```json ... ``` fences and parse
+  const slice = extractJsonSlice(trimmed);
+  if (slice) {
+    try { return JSON.parse(slice); } catch {}
 
-  // Step 3: Try extracting { ... } or [ ... ] substring and parsing
-  try {
-    const objStart = cleaned.indexOf('{');
-    const objEnd = cleaned.lastIndexOf('}');
-    if (objStart !== -1 && objEnd > objStart) {
-      return JSON.parse(cleaned.substring(objStart, objEnd + 1));
-    }
-  } catch {}
-  try {
-    const arrStart = cleaned.indexOf('[');
-    const arrEnd = cleaned.lastIndexOf(']');
-    if (arrStart !== -1 && arrEnd > arrStart) {
-      return JSON.parse(cleaned.substring(arrStart, arrEnd + 1));
-    }
-  } catch {}
+    // Step 3: Try extracting { ... } or [ ... ] substring and parsing
+    try {
+      const objStart = slice.indexOf('{');
+      const objEnd = slice.lastIndexOf('}');
+      if (objStart !== -1 && objEnd > objStart) {
+        return JSON.parse(slice.substring(objStart, objEnd + 1));
+      }
+    } catch {}
+    try {
+      const arrStart = slice.indexOf('[');
+      const arrEnd = slice.lastIndexOf(']');
+      if (arrStart !== -1 && arrEnd > arrStart) {
+        return JSON.parse(slice.substring(arrStart, arrEnd + 1));
+      }
+    } catch {}
 
-  // Step 4: Use jsonrepair as a last resort — fixes trailing commas, unescaped quotes, etc.
-  try {
-    // Find the JSON-like portion first
-    const firstBracket = Math.min(
-      cleaned.indexOf('{') === -1 ? Infinity : cleaned.indexOf('{'),
-      cleaned.indexOf('[') === -1 ? Infinity : cleaned.indexOf('[')
-    );
-    if (firstBracket !== Infinity) {
-      const jsonPortion = cleaned.substring(firstBracket);
-      const repaired = jsonrepair(jsonPortion);
+    // Step 4: Use jsonrepair on the extracted slice (preserves inner code fences)
+    try {
+      const repaired = jsonrepair(slice);
       return JSON.parse(repaired);
-    }
-  } catch {}
+    } catch {}
+  }
 
-  // Step 5: Try jsonrepair on completely raw text (handles extreme cases)
+  // Step 5: Fallback with global fence cleanup + jsonrepair
+  const cleaned = cleanAIResponse(text);
+  try { return JSON.parse(cleaned); } catch {}
   try {
     const repaired = jsonrepair(cleaned);
     return JSON.parse(repaired);
+  } catch {}
+
+  return null;
+};
+
+// Streaming-safe partial JSON object parser (for progressive UI & truncated fallback recovery)
+export const parsePartialJsonObject = (raw) => {
+  const slice = extractJsonSlice(raw);
+  if (!slice || !slice.startsWith('{')) return null;
+
+  try {
+    const parsed = parsePartialJson(slice);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed;
+    }
+  } catch {}
+
+  try {
+    const repaired = jsonrepair(slice);
+    const parsed = JSON.parse(repaired);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed;
+    }
   } catch {}
 
   return null;
@@ -500,7 +597,7 @@ export const getTopicNotesPrompt = (
   return [
     {
       role: "system",
-      content: "You are an expert professor and instructional designer. Generate structured, engaging educational notes calibrated to the requested depth and audience level. Return ONLY valid JSON, no markdown fences outside the JSON values."
+      content: "You are an expert professor and instructional designer. Generate structured, engaging educational notes calibrated to the requested depth and audience level. Return ONLY valid JSON starting directly with { and ending with }, with no markdown fences wrapping the JSON."
     },
     {
       role: "user",
@@ -510,6 +607,7 @@ ${levelRule}
 
 # AI Generation Rules
 * Follow the requested DEPTH and AUDIENCE LEVEL strictly.
+* Keep each field crisp, high-signal, and non-repetitive so the response stays well-paced and complete.
 * Use markdown formatting (headings, bullet points, and tables) inside the JSON string values where appropriate.
 * Highlight important keywords using markdown **bold**.
 * Keep paragraphs readable and technically accurate.

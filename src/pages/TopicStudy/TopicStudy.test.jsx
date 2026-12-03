@@ -170,4 +170,48 @@ describe('TopicStudy Depth/Level, Turn Into, and Selection Popover', () => {
       expect(screen.queryByRole('toolbar', { name: /Actions for selected text/i })).not.toBeInTheDocument();
     });
   });
+
+  it('parses and saves topic notes wrapped in ```json fences with embedded mermaid diagrams', async () => {
+    const fencedNotes = [
+      '```json',
+      JSON.stringify({
+        topic_header: { topic_name: 'Virtual Memory', subject: 'Operating Systems' },
+        introduction: 'Virtual memory decouples logical addresses from physical RAM.',
+        diagram: '```mermaid\nflowchart TD\n  A["CPU"] --> B["MMU"]\n```',
+        summary: ['Enables isolation and larger address spaces'],
+      }),
+      '```',
+    ].join('\n');
+
+    vi.spyOn(aiService, 'callOpenRouterStream').mockImplementation(async (_msgs, onChunk) => {
+      onChunk?.(fencedNotes);
+      return fencedNotes;
+    });
+
+    render(
+      <ToastProvider>
+        <MemoryRouter initialEntries={['/topic/t-vm']}>
+          <Routes>
+            <Route path="/topic/:topicId" element={<TopicStudy />} />
+          </Routes>
+        </MemoryRouter>
+      </ToastProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Virtual Memory')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Generate notes/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Turn these notes into practice/i)).toBeInTheDocument();
+    }, { timeout: 5000 });
+
+    expect(screen.getByText(/decouples logical addresses from physical RAM/i)).toBeInTheDocument();
+    const stored = await db.topic_contents.where('topic_id').equals('t-vm').first();
+    expect(stored).toBeTruthy();
+    const parsed = JSON.parse(stored.generated_json);
+    expect(parsed.diagram).toContain('```mermaid');
+  });
 });

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getCodingProblem, updateCodingProblem } from '../../data/repository';
-import { generateCodeReviewPrompt, generateCodingProblemPrompt, extractJson, callOpenRouterStream } from '../../core/api/aiService';
+import { generateCodeReviewPrompt, generateCodingProblemPrompt, extractJson, parsePartialJsonObject, callOpenRouterStream } from '../../core/api/aiService';
 import { useToast } from '../../components/ToastProvider/ToastProvider';
 import { ArrowLeft, ChevronRight, CheckCircle2, FileText, Code2, Terminal, Loader } from 'lucide-react';
 import { awardXP } from '../../core/gamification/xpEngine';
@@ -91,38 +91,26 @@ export default function CodingWorkspace() {
         lastStreamUpdate = now;
         setGeneratingStream(textSoFar);
         // Try to parse partial JSON to update problem progressively
-        try {
-          let partial = extractJson(textSoFar);
-          if (!partial) {
-            partial = {};
-            const parseField = (field) => {
-              const regex = new RegExp(`"${field}"\\s*:\\s*"([^]*?)(?:"|$)`);
-              const match = textSoFar.match(regex);
-              return match ? match[1].replace(/\\\\n/g, '\\n').replace(/\\\\"/g, '"') : null;
-            };
-            const fields = ['title', 'statement', 'constraints', 'sample_input', 'sample_output', 'explanation', 'hints'];
-            fields.forEach(f => {
-              const val = parseField(f);
-              if (val) partial[f] = val;
-            });
-          }
-          if (partial && Object.keys(partial).length > 0) {
-            setProblem(prev => ({
-              ...prev,
-              title: partial.title || prev.title,
-              statement: partial.statement || prev.statement,
-              constraints: partial.constraints || prev.constraints,
-              sample_input: partial.sample_input || prev.sample_input,
-              sample_output: partial.sample_output || prev.sample_output,
-              explanation: partial.explanation || prev.explanation,
-              hints: partial.hints || prev.hints,
-            }));
-          }
-        } catch { /* partial JSON not ready yet */ }
+        const partial = parsePartialJsonObject(textSoFar);
+        if (partial && Object.keys(partial).length > 0) {
+          setProblem(prev => ({
+            ...prev,
+            title: partial.title || prev.title,
+            statement: partial.statement || prev.statement,
+            constraints: partial.constraints || prev.constraints,
+            sample_input: partial.sample_input || prev.sample_input,
+            sample_output: partial.sample_output || prev.sample_output,
+            explanation: partial.explanation || prev.explanation,
+            hints: partial.hints || prev.hints,
+          }));
+        }
       });
 
-      // Final parse
-      const parsed = extractJson(fullText);
+      // Final parse (with partial salvage if response hit a length limit right before closing)
+      let parsed = extractJson(fullText);
+      if (!parsed || !parsed.title) {
+        parsed = parsePartialJsonObject(fullText);
+      }
       if (parsed && parsed.title) {
         const updates = {
           title: parsed.title,

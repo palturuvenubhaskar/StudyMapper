@@ -39,13 +39,21 @@ export default async function handler(req, res) {
     }
   }
 
-  const { model, messages, stream = false } = payload || {};
+  const { model, messages, stream = false, max_tokens, temperature } = payload || {};
   if (!model || !Array.isArray(messages) || messages.length === 0) {
     sendJson(res, 400, { error: 'model and messages are required' });
     return;
   }
 
   try {
+    const upstreamBody = {
+      model,
+      messages,
+      ...(stream ? { stream: true } : {}),
+      ...(typeof max_tokens === 'number' ? { max_tokens } : {}),
+      ...(typeof temperature === 'number' ? { temperature } : {}),
+    };
+
     const upstream = await fetch(OPENROUTER_URL, {
       method: 'POST',
       headers: {
@@ -54,7 +62,7 @@ export default async function handler(req, res) {
         'HTTP-Referer': req.headers.origin || 'https://study-mapper.vercel.app',
         'X-Title': 'StudyMapper',
       },
-      body: JSON.stringify({ model, messages, ...(stream ? { stream: true } : {}) }),
+      body: JSON.stringify(upstreamBody),
     });
 
     if (!upstream.ok) {

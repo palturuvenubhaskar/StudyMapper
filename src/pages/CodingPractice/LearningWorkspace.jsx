@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getLearningLessonById, updateLearningLesson } from '../../data/repository';
-import { reviewLearningSolutionPrompt, callOpenRouterStream, generateLearningLessonPrompt, extractJson } from '../../core/api/aiService';
+import { reviewLearningSolutionPrompt, callOpenRouterStream, generateLearningLessonPrompt, extractJson, parsePartialJsonObject } from '../../core/api/aiService';
 import { useToast } from '../../components/ToastProvider/ToastProvider';
 import GeneratingState from '../../components/GeneratingState/GeneratingState';
 import GenerationError from '../../components/GenerationError/GenerationError';
@@ -102,15 +102,16 @@ export default function LearningWorkspace() {
       const messages = generateLearningLessonPrompt(l.language, l.topic);
       const finalResponse = await callOpenRouterStream(messages, (chunkText) => {
         // Show the theory field while the rest of the JSON is still arriving.
-        const theoryMatch = chunkText.match(/"theory":\s*"([\s\S]*?)(?:",\s*"problem_statement"|"$)/);
-        if (theoryMatch && theoryMatch[1]) {
-          setStreamedTheory(theoryMatch[1].replace(/\\n/g, '\n').replace(/\\"/g, '"'));
-        } else {
-          setStreamedTheory('');
+        const partial = parsePartialJsonObject(chunkText);
+        if (typeof partial?.theory === 'string') {
+          setStreamedTheory(partial.theory);
         }
       });
 
-      const parsed = extractJson(finalResponse);
+      let parsed = extractJson(finalResponse);
+      if (!parsed || !parsed.title || !parsed.theory) {
+        parsed = parsePartialJsonObject(finalResponse);
+      }
       if (parsed && parsed.title && parsed.theory) {
         const updated = {
           title: parsed.title,
