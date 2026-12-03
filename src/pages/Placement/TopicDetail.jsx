@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { db } from '../../data/db';
-import { callOpenRouterStream, extractJson, parsePartialJsonObject } from '../../core/api/aiService';
+import { callOpenRouterStream, extractJson, formatAIError, parsePartialJsonObject } from '../../core/api/aiService';
 import MarkdownRenderer from '../../components/MarkdownRenderer/MarkdownRenderer';
 import GeneratingState, { GeneratingDots } from '../../components/GeneratingState/GeneratingState';
 import './LearnMode.css';
@@ -89,7 +89,7 @@ export function TopicDetail({ categoryId, topic, config: _config, onBack, onComp
       setContent(contentRecord);
     } catch (err) {
       console.error('Failed to generate content:', err);
-      setError(err.message || 'Unknown error during generation');
+      setError(formatAIError(err, 'Unknown error during generation'));
     } finally {
       isGeneratingRef.current = false;
       setIsGenerating(false);

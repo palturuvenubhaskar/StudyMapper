@@ -1,5 +1,21 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { extractPptxSlidesFromBuffer, extractSourceFromFile } from './fileParserService';
+
+const mockGetDocument = vi.fn();
+const mockExtractTextFromImage = vi.fn();
+
+vi.mock('pdfjs-dist', () => ({
+  GlobalWorkerOptions: { workerSrc: '' },
+  getDocument: (...args) => mockGetDocument(...args),
+}));
+
+vi.mock('pdfjs-dist/build/pdf.worker.min.mjs?url', () => ({
+  default: '/mock-pdf-worker.mjs',
+}));
+
+vi.mock('./ocrService', () => ({
+  extractTextFromImage: (...args) => mockExtractTextFromImage(...args),
+}));
 
 /**
  * Build a minimal valid uncompressed (STORE) ZIP buffer from `{ name, data }[]`
@@ -100,5 +116,110 @@ describe('PPTX slide extraction in fileParserService', () => {
     expect(extracted.pages).toHaveLength(3);
     expect(extracted.fullText).toContain('--- Slide 2 ---');
     expect(extracted.fullText).toContain('Round Robin quantum');
+  });
+});
+
+describe('PDF extraction & scanned PDF OCR fallback in fileParserService', () => {
+  beforeEach(() => {
+    mockGetDocument.mockReset();
+    mockExtractTextFromImage.mockReset();
+  });
+
+  it('extracts multi-page text from selectable PDFs in reading order', async () => {
+    mockGetDocument.mockReturnValue({
+      promise: Promise.resolve({
+        numPages: 2,
+        getPage: async (pageNum) => ({
+          getTextContent: async () => ({
+            items:
+              pageNum === 1
+                ? [
+                    { str: 'Unit 1:', transform: [1, 0, 0, 12, 10, 700], width: 40, height: 12 },
+                    { str: 'Operating Systems', transform: [1, 0, 0, 12, 55, 700], width: 100, height: 12 },
+                  ]
+                : [
+                    { str: 'Q1. Explain Paging (10M)', transform: [1, 0, 0, 12, 10, 680], width: 120, height: 12 },
+                  ],
+          }),
+        }),
+        destroy: async () => {},
+      }),
+    });
+
+    const pdfFile = {
+      name: 'syllabus.pdf',
+      type: 'application/pdf',
+      arrayBuffer: async () => new ArrayBuffer(16),
+    };
+
+    const result = await extractSourceFromFile(pdfFile);
+    expect(result.pages).toHaveLength(2);
+    expect(result.pages[0].text).toContain('Unit 1: Operating Systems');
+    expect(result.pages[1].text).toContain('Q1. Explain Paging (10M)');
+    expect(result.fullText).toContain('Unit 1: Operating Systems');
+    expect(mockExtractTextFromImage).not.toHaveBeenCalled();
+  });
+
+  it('falls back to OCR when a PDF has no embedded text layer (scanned PDF)', async () => {
+    const originalCreateElement = document.createElement.bind(document);
+    const createElementSpy = vi.spyOn(document, 'createElement').mockImplementation((tag) => {
+      if (tag === 'canvas') {
+        return {
+          width: 0,
+          height: 0,
+          getContext: () => ({}),
+          toBlob: (cb) => cb(new Blob(['png-bytes'], { type: 'image/png' })),
+        };
+      }
+      return originalCreateElement(tag);
+    });
+
+    mockGetDocument.mockReturnValue({
+      promise: Promise.resolve({
+        numPages: 1,
+        getPage: async () => ({
+          getTextContent: async () => ({ items: [] }),
+          getViewport: () => ({ width: 400, height: 600 }),
+          render: () => ({ promise: Promise.resolve() }),
+        }),
+        destroy: async () => {},
+      }),
+    });
+    mockExtractTextFromImage.mockResolvedValueOnce('Unit 1: Scanned Syllabus Topic A, Topic B');
+
+    try {
+      const pdfFile = {
+        name: 'scanned.pdf',
+        type: 'application/pdf',
+        arrayBuffer: async () => new ArrayBuffer(16),
+      };
+
+      const progressLabels = [];
+      const result = await extractSourceFromFile(pdfFile, {
+        onProgress: (_pct, label) => progressLabels.push(label),
+      });
+
+      expect(mockExtractTextFromImage).toHaveBeenCalledTimes(1);
+      expect(result.fullText).toContain('Scanned Syllabus Topic A');
+      expect(result.pages[0].text).toContain('Scanned Syllabus Topic A');
+      expect(progressLabels.some((l) => /Scanned PDF detected/i.test(l))).toBe(true);
+    } finally {
+      createElementSpy.mockRestore();
+    }
+  });
+
+  it('throws a clear message for password-protected PDFs', async () => {
+    const pwErr = Object.assign(new Error('No password given'), { name: 'PasswordException' });
+    mockGetDocument.mockReturnValue({
+      promise: Promise.reject(pwErr),
+    });
+
+    const pdfFile = {
+      name: 'locked.pdf',
+      type: 'application/pdf',
+      arrayBuffer: async () => new ArrayBuffer(8),
+    };
+
+    await expect(extractSourceFromFile(pdfFile)).rejects.toThrow(/password-protected/i);
   });
 });

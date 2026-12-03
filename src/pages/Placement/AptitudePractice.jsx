@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getStudentProfile, createPlacementSession, savePlacementQuestions, updatePlacementQuestion } from '../../data/repository';
 import { db } from '../../data/db';
-import { generateAptitudeQuestionsPrompt, extractJson, callOpenRouter } from '../../core/api/aiService';
+import { generateAptitudeQuestionsPrompt, extractJson, callOpenRouter, formatAIError } from '../../core/api/aiService';
 import { useToast } from '../../components/ToastProvider/toastContext';
 import GenerationError from '../../components/GenerationError/GenerationError';
 import { ArrowLeft, Clock, Loader, RefreshCw, BookOpen, Target, Sparkles } from 'lucide-react';
@@ -117,7 +117,7 @@ export default function AptitudePractice() {
       }
     } catch (err) {
       console.error(err);
-      setGenerateError('The AI service did not respond. This is usually temporary.');
+      setGenerateError(formatAIError(err));
     }
     setGenerating(false);
   };

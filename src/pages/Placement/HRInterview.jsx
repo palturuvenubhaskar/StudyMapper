@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getStudentProfile, createPlacementSession, savePlacementQuestions, updatePlacementQuestion } from '../../data/repository';
-import { generateHRInterviewPrompt, evaluateHRAnswerPrompt, callOpenRouterStream, callOpenRouter, extractJson } from '../../core/api/aiService';
+import { generateHRInterviewPrompt, evaluateHRAnswerPrompt, callOpenRouterStream, callOpenRouter, extractJson, formatAIError } from '../../core/api/aiService';
 import { useToast } from '../../components/ToastProvider/toastContext';
 import GenerationError from '../../components/GenerationError/GenerationError';
 import MarkdownRenderer from '../../components/MarkdownRenderer/MarkdownRenderer';
@@ -73,7 +73,7 @@ export default function HRInterview() {
       }
     } catch (err) {
       console.error(err);
-      setGenerateError('The AI service did not respond. This is usually temporary.');
+      setGenerateError(formatAIError(err));
     }
     setGenerating(false);
   };
@@ -94,7 +94,7 @@ export default function HRInterview() {
       await updatePlacementQuestion(q.id, { user_answer: answer });
     } catch (err) {
       console.error(err);
-      setFeedbackErrors(prev => ({ ...prev, [q.id]: 'The AI service did not respond. Your answer is saved — try the feedback again.' }));
+      setFeedbackErrors(prev => ({ ...prev, [q.id]: `${formatAIError(err)} Your answer is saved — try the feedback again.` }));
     }
     setStreamingId(null);
   };

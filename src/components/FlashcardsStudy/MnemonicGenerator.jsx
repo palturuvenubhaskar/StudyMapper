@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { generateFlashcardMnemonic } from '../../core/api/aiService';
+import { formatAIError, generateFlashcardMnemonic } from '../../core/api/aiService';
 import { Lightbulb } from 'lucide-react';
 import GeneratingState from '../GeneratingState/GeneratingState';
 import GenerationError from '../GenerationError/GenerationError';
@@ -18,7 +18,7 @@ const MnemonicGenerator = ({ flashcard }) => {
       setMnemonic(generated);
     } catch (err) {
       console.error(err);
-      setError("The AI service did not respond. This is usually temporary.");
+      setError(formatAIError(err));
     } finally {
       setLoading(false);
     }

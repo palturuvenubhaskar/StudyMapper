@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getQuestionBankById, getQuestionsForBank, updateQuestionAnswer, updateQuestionBank } from '../../data/repository';
-import { callOpenRouterStream, getQuestionAnswerPrompt } from '../../core/api/aiService';
+import { callOpenRouterStream, formatAIError, getQuestionAnswerPrompt } from '../../core/api/aiService';
 import { db } from '../../data/db';
 import { useToast } from '../../components/ToastProvider/toastContext';
 import GeneratingState, { GeneratingDots } from '../../components/GeneratingState/GeneratingState';
@@ -221,7 +221,7 @@ export default function QuestionBankView() {
       toast('Answer generated successfully', 'success');
     } catch (err) {
       console.error(err);
-      setAnswerErrors(prev => ({ ...prev, [question.id]: 'The AI service did not respond. This is usually temporary.' }));
+      setAnswerErrors(prev => ({ ...prev, [question.id]: formatAIError(err) }));
     }
 
     setIsStreaming(false);

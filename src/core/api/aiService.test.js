@@ -3,6 +3,9 @@ import {
   callOpenRouter,
   callOpenRouterStream,
   extractJson,
+  extractQuestionsFromText,
+  extractSyllabusFromText,
+  formatAIError,
   parsePartialJsonObject,
 } from './aiService';
 
@@ -186,5 +189,144 @@ describe('AI Service Streaming & JSON Parsing Tests', () => {
     const result = await callOpenRouterStream([{ role: 'user', content: 'test' }], () => {});
     expect(result).toBe('Recovered output');
     expect(global.fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('formats specific OpenRouter, timeout, proxy, and network errors cleanly', () => {
+    const rateLimitErr = Object.assign(
+      new Error('API error (429): {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"gemma-4 is rate-limited upstream"}}}'),
+      { status: 429 },
+    );
+    expect(formatAIError(rateLimitErr)).toBe('Rate limited (429): gemma-4 is rate-limited upstream');
+
+    const authErr = Object.assign(
+      new Error('API error (401): {"error":{"message":"No auth credentials found","code":401}}'),
+      { status: 401 },
+    );
+    expect(formatAIError(authErr)).toBe('Authentication failed (401): No auth credentials found');
+
+    const proxyErr = Object.assign(
+      new Error('API error (503): The AI proxy is not deployed. Set OPENROUTER_API_KEY on the server.'),
+      { status: 503 },
+    );
+    expect(formatAIError(proxyErr)).toBe('The AI proxy is not deployed. Set OPENROUTER_API_KEY on the server.');
+
+    const abortErr = Object.assign(new Error('signal is aborted without reason'), { name: 'AbortError' });
+    expect(formatAIError(abortErr)).toContain('timed out');
+
+    const netErr = new TypeError('Failed to fetch');
+    expect(formatAIError(netErr)).toContain('Network error');
+  });
+
+  it('normalizes object-wrapped question responses and chunks large PDFs in extractQuestionsFromText', async () => {
+    const chunk1Text = 'Question 1: Explain paging.\n'.repeat(650); // > 13,000 chars
+    const chunk2Text = 'Question 2: Explain segmentation.\n'.repeat(200);
+
+    global.fetch
+      .mockResolvedValueOnce({
+        ok: true,
+        body: makeSseStream([
+          {
+            choices: [
+              {
+                delta: {
+                  content: JSON.stringify({
+                    questions: [{ text: 'Explain paging.', marks: '10M' }],
+                  }),
+                },
+              },
+            ],
+          },
+          '[DONE]',
+        ]),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        body: makeSseStream([
+          {
+            choices: [
+              {
+                delta: {
+                  content: JSON.stringify([
+                    { text: 'Explain paging.', marks: '10M' },
+                    { text: 'Explain segmentation.', marks: '5M' },
+                  ]),
+                },
+              },
+            ],
+          },
+          '[DONE]',
+        ]),
+      });
+
+    const progress = [];
+    const result = await extractQuestionsFromText(`${chunk1Text}\n\n${chunk2Text}`, (qs) => {
+      progress.push(qs.length);
+    });
+
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+    expect(result).toEqual([
+      { text: 'Explain paging.', marks: '10M' },
+      { text: 'Explain segmentation.', marks: '5M' },
+    ]);
+    expect(progress.at(-1)).toBe(2);
+  });
+
+  it('chunks large PDFs and merges units/topics in extractSyllabusFromText', async () => {
+    const longUnit1 = 'UNIT 1: CPU Scheduling and Processes.\n'.repeat(420); // > 14,000 chars
+    const longUnit2 = 'UNIT 2: Virtual Memory and Paging.\n'.repeat(100);
+
+    global.fetch
+      .mockResolvedValueOnce({
+        ok: true,
+        body: makeSseStream([
+          {
+            choices: [
+              {
+                delta: {
+                  content: JSON.stringify({
+                    subject: 'Operating Systems',
+                    units: [{ title: 'Unit 1: Process Management', topics: [{ title: 'CPU Scheduling', prereq_titles: [] }] }],
+                  }),
+                },
+              },
+            ],
+          },
+          '[DONE]',
+        ]),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        body: makeSseStream([
+          {
+            choices: [
+              {
+                delta: {
+                  content: JSON.stringify({
+                    subject: 'Operating Systems',
+                    units: [
+                      { title: 'Unit 1: Process Management', topics: [{ title: 'CPU Scheduling', prereq_titles: [] }, { title: 'Threads', prereq_titles: [] }] },
+                      { title: 'Unit 2: Memory', topics: [{ title: 'Paging', prereq_titles: [] }] },
+                    ],
+                  }),
+                },
+              },
+            ],
+          },
+          '[DONE]',
+        ]),
+      });
+
+    const result = await extractSyllabusFromText(`${longUnit1}\n\n${longUnit2}`, () => {});
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+    expect(result.subject).toBe('Operating Systems');
+    expect(result.units).toHaveLength(2);
+    expect(result.units[0].topics.map((t) => t.title)).toEqual(['CPU Scheduling', 'Threads']);
+    expect(result.units[1].topics.map((t) => t.title)).toEqual(['Paging']);
+  });
+
+  it('rejects empty document text before calling AI', async () => {
+    await expect(extractSyllabusFromText('   \n  ')).rejects.toThrow(/No readable text/i);
+    await expect(extractQuestionsFromText('   \n  ')).rejects.toThrow(/No readable text/i);
+    expect(global.fetch).not.toHaveBeenCalled();
   });
 });
