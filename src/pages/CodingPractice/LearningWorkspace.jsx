@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getLearningLessonById, updateLearningLesson } from '../../data/repository';
-import { reviewLearningSolutionPrompt, callOpenRouterStream, generateLearningLessonPrompt, extractJson, parsePartialJsonObject } from '../../core/api/aiService';
+import { reviewLearningSolutionPrompt, callOpenRouterStream, generateLearningLessonPrompt, extractJson, parsePartialJsonObject, formatAIError } from '../../core/api/aiService';
 import { useToast } from '../../components/ToastProvider/toastContext';
 import GeneratingState from '../../components/GeneratingState/GeneratingState';
 import GenerationError from '../../components/GenerationError/GenerationError';
@@ -132,7 +132,7 @@ export default function LearningWorkspace() {
       }
     } catch (err) {
       console.error(err);
-      setLessonError('The AI service did not respond. This is usually temporary.');
+      setLessonError(formatAIError(err));
       await updateLearningLesson(lessonId, { status: 'attempted' });
       setLesson(prev => prev ? { ...prev, status: 'attempted' } : prev);
     } finally {
@@ -208,7 +208,7 @@ export default function LearningWorkspace() {
       toast(isSolved ? 'Lesson complete — nice work!' : 'Feedback ready', isSolved ? 'success' : 'info');
     } catch (err) {
       console.error(err);
-      setAnalysisError('The AI service did not respond. Your code is saved — try the review again.');
+      setAnalysisError(`${formatAIError(err)} Your code is saved — try the review again.`);
     }
     setAnalyzing(false);
   };

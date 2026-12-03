@@ -46,6 +46,127 @@ const orderAvailableModels = (models) => {
 const NON_RETRYABLE_STATUSES = new Set([401, 403]);
 const apiError = (status, body) => Object.assign(new Error(`API error (${status}): ${body}`), { status });
 
+const extractApiErrorDetail = (raw) => {
+  const text = String(raw || '').trim();
+  if (!text) return '';
+
+  // Try parsing JSON error bodies returned by OpenRouter or /api/chat
+  const jsonStart = text.indexOf('{');
+  if (jsonStart !== -1) {
+    try {
+      const parsed = JSON.parse(text.slice(jsonStart));
+      const detail =
+        parsed?.error?.metadata?.raw ||
+        parsed?.error?.message ||
+        (typeof parsed?.error === 'string' ? parsed.error : '') ||
+        parsed?.message;
+      if (detail && String(detail).trim()) {
+        return String(detail).trim().replace(/\s+/g, ' ').slice(0, 220);
+      }
+    } catch {
+      // fall through to plain text cleanup
+    }
+  }
+
+  // Strip HTML tags if a host returned an HTML error page
+  if (/<[a-z][\s\S]*>/i.test(text)) {
+    return text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 180);
+  }
+
+  return text.replace(/\s+/g, ' ').slice(0, 220);
+};
+
+const describeSingleFailure = (error, fallback = 'Unknown error') => {
+  if (!error) return fallback;
+  if (typeof error === 'string') return error.trim() || fallback;
+  if (error.userMessage) return error.userMessage;
+
+  const rawMessage = String(error.message || '').trim();
+  if (error.name === 'AbortError' || /\babort(ed)?\b/i.test(rawMessage)) {
+    if (rawMessage && !/signal is aborted without reason|the operation was aborted/i.test(rawMessage)) {
+      return rawMessage;
+    }
+    return 'Request timed out waiting for the AI model to respond.';
+  }
+
+  if (
+    error.name === 'TypeError' &&
+    /failed to fetch|networkerror|load failed|fetch/i.test(rawMessage)
+  ) {
+    return 'Network error: could not reach the AI service. Check your internet connection.';
+  }
+
+  let status = error.status;
+  let detailRaw = rawMessage;
+  const apiMatch = /^API error \((\d+)\):\s*([\s\S]*)$/i.exec(rawMessage);
+  if (apiMatch) {
+    status = status || Number(apiMatch[1]);
+    detailRaw = apiMatch[2];
+  }
+
+  const detail = extractApiErrorDetail(detailRaw);
+
+  if (status === 401) {
+    return `Authentication failed (401): ${detail || 'Invalid or missing OpenRouter API key.'}`;
+  }
+  if (status === 402) {
+    return `Insufficient OpenRouter credits (402): ${detail || 'Account credits or spending limit reached.'}`;
+  }
+  if (status === 403) {
+    return `Access denied (403): ${detail || 'Check your OpenRouter API key permissions or privacy settings.'}`;
+  }
+  if (status === 400 || status === 413) {
+    return `Request rejected (${status}): ${detail || 'The document may exceed the model context limit.'}`;
+  }
+  if (status === 404) {
+    return `Model unavailable (404): ${detail || 'Model not found on OpenRouter.'}`;
+  }
+  if (status === 429) {
+    return `Rate limited (429): ${detail || 'Free AI models are temporarily rate-limited. Wait a moment and try again.'}`;
+  }
+  if (status === 502 || status === 503 || status === 504) {
+    if (/not configured|not deployed|could not be reached/i.test(detail)) {
+      return detail;
+    }
+    return `AI service unavailable (${status}): ${detail || 'Upstream AI provider failed to respond.'}`;
+  }
+  if (status) {
+    return `AI error (${status}): ${detail || 'Unexpected response from AI service.'}`;
+  }
+
+  return detail || rawMessage || fallback;
+};
+
+const summarizeModelFailures = (prefix, failures) => {
+  if (!failures || failures.length === 0) {
+    return `${prefix}: Unknown error`;
+  }
+  const reasons = failures.map((f) => f.reason).filter(Boolean);
+  const uniqueReasons = [...new Set(reasons)];
+  if (uniqueReasons.length === 1) {
+    return `${prefix}: ${uniqueReasons[0]}`;
+  }
+  const last = failures[failures.length - 1];
+  const earlier = uniqueReasons.filter((r) => r !== last.reason).slice(0, 2);
+  const earlierText = earlier.length > 0 ? ` (earlier: ${earlier.join('; ')})` : '';
+  return `${prefix} (${failures.length} models tried). Last [${last.model}]: ${last.reason}${earlierText}`;
+};
+
+/**
+ * Turn any thrown AI / PDF / network error into a clear, specific UI message.
+ */
+export const formatAIError = (error, fallbackMessage = 'The AI request failed.') => {
+  if (!error) return fallbackMessage;
+  if (typeof error === 'string') return error.trim() || fallbackMessage;
+  if (error.userMessage) return error.userMessage;
+
+  const msg = String(error.message || '').trim();
+  if (/^All (?:AI|vision) models failed/i.test(msg)) {
+    return msg;
+  }
+  return describeSingleFailure(error, fallbackMessage);
+};
+
 // Local development talks to OpenRouter directly so the Vite dev server does
 // not need to run the serverless function.
 const preferDirect = import.meta.env.DEV && Boolean(OPENROUTER_API_KEY);
@@ -85,7 +206,8 @@ const aiFetch = async (payload, signal) => {
       body,
       signal,
     });
-  } catch {
+  } catch (err) {
+    if (err?.name === 'AbortError' || signal?.aborted) throw err;
     if (OPENROUTER_API_KEY) return directRequest(body, signal);
     throw apiError(503, "The AI proxy could not be reached.");
   }
@@ -111,10 +233,14 @@ const aiFetch = async (payload, signal) => {
 // Non-streaming call (used for syllabus extraction and JSON responses)
 export const callOpenRouter = async (messages, options = {}) => {
   let lastError = null;
+  const failures = [];
 
   for (const model of orderAvailableModels(FREE_MODELS)) {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 30000); // 30s timeout per model
+    const timeoutId = setTimeout(
+      () => controller.abort(new Error(`Request timed out after 30s waiting for ${model}.`)),
+      30000,
+    );
 
     try {
       const payload = {
@@ -133,6 +259,9 @@ export const callOpenRouter = async (messages, options = {}) => {
       }
 
       const data = await response.json();
+      if (data?.error) {
+        throw apiError(data.error.code || 502, JSON.stringify(data));
+      }
       const content = data.choices?.[0]?.message?.content;
       // A 200 with no text is a silent failure — treat it as a model failure so we fall back.
       if (!content || !content.trim()) throw new Error('Model returned an empty response');
@@ -141,22 +270,31 @@ export const callOpenRouter = async (messages, options = {}) => {
     } catch (error) {
       clearTimeout(timeoutId);
       console.warn(`Model ${model} failed, trying next...`, error);
-      if (NON_RETRYABLE_STATUSES.has(error.status)) throw error;
+      if (NON_RETRYABLE_STATUSES.has(error.status)) {
+        const formatted = describeSingleFailure(error);
+        throw Object.assign(new Error(formatted), { status: error.status, userMessage: formatted });
+      }
       markModelFailed(model, error.status);
       lastError = error;
+      failures.push({ model, reason: describeSingleFailure(error) });
       // continue to the next model in the array
     }
   }
 
-  throw new Error(`All AI models failed. Last error: ${lastError?.message || 'Unknown error'}`);
+  const summary = summarizeModelFailures('All AI models failed', failures);
+  throw Object.assign(new Error(summary), { cause: lastError, details: failures, userMessage: summary });
 };
 
 export const callOpenRouterVision = async (base64Image, prompt) => {
   let lastError = null;
+  const failures = [];
 
   for (const model of orderAvailableModels(VISION_MODELS)) {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 20000); // 20s for vision
+    const timeoutId = setTimeout(
+      () => controller.abort(new Error(`Vision request timed out after 25s waiting for ${model}.`)),
+      25000,
+    );
 
     try {
       const messages = [
@@ -179,6 +317,9 @@ export const callOpenRouterVision = async (base64Image, prompt) => {
       }
 
       const data = await response.json();
+      if (data?.error) {
+        throw apiError(data.error.code || 502, JSON.stringify(data));
+      }
       const content = data.choices?.[0]?.message?.content;
       // A 200 with no text is a silent failure — treat it as a model failure so we fall back.
       if (!content || !content.trim()) throw new Error('Vision model returned an empty response');
@@ -187,27 +328,43 @@ export const callOpenRouterVision = async (base64Image, prompt) => {
     } catch (error) {
       clearTimeout(timeoutId);
       console.warn(`Vision model ${model} failed, trying next...`, error);
-      if (NON_RETRYABLE_STATUSES.has(error.status)) throw error;
+      if (NON_RETRYABLE_STATUSES.has(error.status)) {
+        const formatted = describeSingleFailure(error);
+        throw Object.assign(new Error(formatted), { status: error.status, userMessage: formatted });
+      }
       markModelFailed(model, error.status);
       lastError = error;
+      failures.push({ model, reason: describeSingleFailure(error) });
     }
   }
 
-  throw new Error(`All vision models failed. Last error: ${lastError?.message || 'Unknown error'}`);
+  const summary = summarizeModelFailures('All vision models failed', failures);
+  throw Object.assign(new Error(summary), { cause: lastError, details: failures, userMessage: summary });
 };
 
 // Streaming call — calls onChunk(textSoFar) as each token arrives
 export const callOpenRouterStream = async (messages, onChunk, options = {}) => {
   let lastError = null;
+  const failures = [];
   const connectTimeoutMs = options.connectTimeoutMs ?? 20000;
-  const firstContentTimeoutMs = options.firstContentTimeoutMs ?? 35000;
+  const hasExplicitFirstContentTimeout = options.firstContentTimeoutMs != null;
+  const firstContentTimeoutMs = options.firstContentTimeoutMs ?? 45000;
   const idleTimeoutMs = options.idleTimeoutMs ?? 25000;
+  const reasoningMaxMs = hasExplicitFirstContentTimeout ? firstContentTimeoutMs : 90000;
 
   for (const model of orderAvailableModels(FREE_MODELS)) {
     const controller = new AbortController();
-    let connectTimeoutId = setTimeout(() => controller.abort(), connectTimeoutMs);
-    let firstContentTimeoutId = setTimeout(() => controller.abort(), firstContentTimeoutMs);
+    const startedAt = Date.now();
+    let connectTimeoutId = setTimeout(
+      () => controller.abort(new Error(`Connection timed out after ${Math.round(connectTimeoutMs / 1000)}s waiting for ${model}.`)),
+      connectTimeoutMs,
+    );
+    let firstContentTimeoutId = setTimeout(
+      () => controller.abort(new Error(`Model ${model} timed out before generating response text.`)),
+      firstContentTimeoutMs,
+    );
     let idleTimeoutId = null;
+    let extendedForReasoning = false;
 
     const clearAllTimeouts = () => {
       if (connectTimeoutId) {
@@ -226,7 +383,10 @@ export const callOpenRouterStream = async (messages, onChunk, options = {}) => {
 
     const resetIdleTimeout = () => {
       if (idleTimeoutId) clearTimeout(idleTimeoutId);
-      idleTimeoutId = setTimeout(() => controller.abort(), idleTimeoutMs);
+      idleTimeoutId = setTimeout(
+        () => controller.abort(new Error(`Stream from ${model} stalled with no data for ${Math.round(idleTimeoutMs / 1000)}s.`)),
+        idleTimeoutMs,
+      );
     };
 
     try {
@@ -293,10 +453,23 @@ export const callOpenRouterStream = async (messages, onChunk, options = {}) => {
           }
 
           if (parsed.error && !sawFirstContent) {
-            throw apiError(parsed.error.code || 502, parsed.error.message || 'Upstream stream error');
+            throw apiError(parsed.error.code || 502, JSON.stringify(parsed));
           }
 
-          const content = parsed.choices?.[0]?.delta?.content;
+          const delta = parsed.choices?.[0]?.delta;
+          if (!sawFirstContent && !extendedForReasoning && !hasExplicitFirstContentTimeout && (delta?.reasoning || delta?.reasoning_content)) {
+            extendedForReasoning = true;
+            if (firstContentTimeoutId) {
+              clearTimeout(firstContentTimeoutId);
+              const remainingMs = Math.max(5000, reasoningMaxMs - (Date.now() - startedAt));
+              firstContentTimeoutId = setTimeout(
+                () => controller.abort(new Error(`Model ${model} spent too long reasoning without producing output.`)),
+                remainingMs,
+              );
+            }
+          }
+
+          const content = delta?.content;
           if (content) {
             if (!sawFirstContent) {
               sawFirstContent = true;
@@ -322,13 +495,18 @@ export const callOpenRouterStream = async (messages, onChunk, options = {}) => {
     } catch (error) {
       clearAllTimeouts();
       console.warn(`Streaming model ${model} failed, trying next...`, error);
-      if (NON_RETRYABLE_STATUSES.has(error.status)) throw error;
+      if (NON_RETRYABLE_STATUSES.has(error.status)) {
+        const formatted = describeSingleFailure(error);
+        throw Object.assign(new Error(formatted), { status: error.status, userMessage: formatted });
+      }
       markModelFailed(model, error.status);
       lastError = error;
+      failures.push({ model, reason: describeSingleFailure(error) });
     }
   }
 
-  throw new Error(`All AI models failed to stream. Last error: ${lastError?.message || 'Unknown error'}`);
+  const summary = summarizeModelFailures('All AI models failed to stream', failures);
+  throw Object.assign(new Error(summary), { cause: lastError, details: failures, userMessage: summary });
 };
 
 // Strip markdown code fences and preamble text that free-tier models commonly add
@@ -496,23 +674,122 @@ ${ocrText}`
   }
 ];
 
-export const extractSyllabusFromText = async (ocrText, onChunk) => {
-  const messages = SYLLABUS_EXTRACTION_PROMPT(ocrText);
+const splitTextIntoChunks = (text, maxChunkChars = 14000, maxChunks = 8) => {
+  const clean = String(text || '').trim();
+  if (!clean) return [];
+  if (clean.length <= maxChunkChars) return [clean];
+
+  const chunks = [];
+  let cursor = 0;
+  while (cursor < clean.length && chunks.length < maxChunks) {
+    let end = Math.min(clean.length, cursor + maxChunkChars);
+    if (end < clean.length) {
+      const paraBreak = clean.lastIndexOf('\n\n', end);
+      const lineBreak = clean.lastIndexOf('\n', end);
+      const spaceBreak = clean.lastIndexOf(' ', end);
+      if (paraBreak > cursor + maxChunkChars * 0.5) {
+        end = paraBreak;
+      } else if (lineBreak > cursor + maxChunkChars * 0.5) {
+        end = lineBreak;
+      } else if (spaceBreak > cursor + maxChunkChars * 0.5) {
+        end = spaceBreak;
+      }
+    }
+    const piece = clean.slice(cursor, end).trim();
+    if (piece) chunks.push(piece);
+    cursor = end;
+    while (cursor < clean.length && /\s/.test(clean[cursor])) cursor++;
+  }
+  return chunks;
+};
+
+const normalizeSyllabusResult = (parsed) => {
+  if (!parsed) return null;
+  const rawUnits = Array.isArray(parsed)
+    ? parsed
+    : Array.isArray(parsed.units)
+      ? parsed.units
+      : Array.isArray(parsed.modules)
+        ? parsed.modules
+        : null;
+  if (!rawUnits) return null;
+
+  const units = rawUnits
+    .map((u, idx) => {
+      if (!u || typeof u !== 'object') return null;
+      const topics = (Array.isArray(u.topics) ? u.topics : [])
+        .map((t) => {
+          if (typeof t === 'string') return { title: t.trim(), prereq_titles: [] };
+          if (t && typeof t === 'object' && t.title) {
+            return {
+              title: String(t.title).trim(),
+              prereq_titles: Array.isArray(t.prereq_titles) ? t.prereq_titles : [],
+            };
+          }
+          return null;
+        })
+        .filter((t) => t && t.title);
+      return {
+        title: String(u.title || u.name || `Unit ${idx + 1}`).trim(),
+        topics,
+      };
+    })
+    .filter((u) => u && (u.title || u.topics.length > 0));
+
+  return {
+    subject: typeof parsed.subject === 'string' ? parsed.subject.trim() : '',
+    units,
+  };
+};
+
+const mergeSyllabusResults = (results) => {
+  let subject = '';
+  const unitMap = new Map();
+  const orderedUnits = [];
+
+  for (const res of results) {
+    if (!res) continue;
+    if (!subject && res.subject && res.subject !== 'Parsing...' && res.subject !== 'Parsing Subject...') {
+      subject = res.subject;
+    }
+    for (const unit of res.units || []) {
+      const key = unit.title.toLowerCase().replace(/\s+/g, ' ').trim();
+      let target = unitMap.get(key);
+      if (!target) {
+        target = { title: unit.title, topics: [], _seenTopics: new Set() };
+        unitMap.set(key, target);
+        orderedUnits.push(target);
+      }
+      for (const topic of unit.topics || []) {
+        const tKey = topic.title.toLowerCase().replace(/\s+/g, ' ').trim();
+        if (!tKey || target._seenTopics.has(tKey)) continue;
+        target._seenTopics.add(tKey);
+        target.topics.push(topic);
+      }
+    }
+  }
+
+  return {
+    subject: subject || 'New Subject',
+    units: orderedUnits.map(({ _seenTopics, ...unit }) => unit),
+  };
+};
+
+const extractSingleSyllabusChunk = async (chunkText, onChunk) => {
+  const messages = SYLLABUS_EXTRACTION_PROMPT(chunkText);
 
   if (onChunk) {
-    const finalResponse = await callOpenRouterStream(messages, (chunkText) => {
-      onChunk(parsePartialSyllabus(chunkText));
+    const finalResponse = await callOpenRouterStream(messages, (rawSoFar) => {
+      onChunk(parsePartialSyllabus(rawSoFar));
     });
 
-    // Try robust final parse first, fall back to partial parser
-    const finalParsed = extractJson(finalResponse);
-    if (finalParsed && finalParsed.units && finalParsed.units.length > 0) {
+    const finalParsed = normalizeSyllabusResult(extractJson(finalResponse));
+    if (finalParsed && finalParsed.units.length > 0) {
       return finalParsed;
     }
 
-    // Fallback: partial parser on the final complete text
-    const partialResult = parsePartialSyllabus(finalResponse);
-    if (partialResult.units.length > 0) {
+    const partialResult = normalizeSyllabusResult(parsePartialSyllabus(finalResponse));
+    if (partialResult && partialResult.units.length > 0) {
       return partialResult;
     }
 
@@ -523,17 +800,47 @@ export const extractSyllabusFromText = async (ocrText, onChunk) => {
         { role: "user", content: finalResponse }
       ];
       const repairedText = await callOpenRouter(repairMessages);
-      const repairedParsed = extractJson(repairedText);
-      if (repairedParsed && repairedParsed.units) return repairedParsed;
+      const repairedParsed = normalizeSyllabusResult(extractJson(repairedText));
+      if (repairedParsed && repairedParsed.units.length > 0) return repairedParsed;
     } catch {
       // Repair attempt failed, return best partial result
     }
 
-    return partialResult;
+    return partialResult || { subject: '', units: [] };
   }
 
   const responseText = await callOpenRouter(messages);
-  return extractJson(responseText);
+  return normalizeSyllabusResult(extractJson(responseText)) || { subject: '', units: [] };
+};
+
+export const extractSyllabusFromText = async (ocrText, onChunk) => {
+  if (!ocrText || !String(ocrText).trim()) {
+    throw new Error('No readable text found in the document to extract topics from.');
+  }
+
+  const chunks = splitTextIntoChunks(ocrText, 14000, 6);
+  if (chunks.length <= 1) {
+    return extractSingleSyllabusChunk(chunks[0], onChunk);
+  }
+
+  const completed = [];
+  for (const chunk of chunks) {
+    const res = await extractSingleSyllabusChunk(
+      chunk,
+      onChunk
+        ? (partial) => {
+            const merged = mergeSyllabusResults([...completed, partial]);
+            onChunk(merged);
+          }
+        : undefined,
+    );
+    if (res && res.units?.length > 0) {
+      completed.push(res);
+      onChunk?.(mergeSyllabusResults(completed));
+    }
+  }
+
+  return mergeSyllabusResults(completed);
 };
 
 export const extractSyllabusFromImage = async (base64Image) => {
@@ -647,15 +954,57 @@ Return ONLY a valid JSON object matching this schema exactly. For any missing/in
   ];
 };
 
-export const extractQuestionsFromText = async (text, onChunk) => {
-  const messages = [
-    {
-      role: "system",
-      content: "You are an expert educational AI. Extract all questions and their allocated marks from the given exam paper or question bank text. Return ONLY a valid JSON array, no markdown, no code fences."
-    },
-    {
-      role: "user",
-      content: `Extract all questions from the text below. Identify the exact question text and the allocated marks (e.g., "10M", "2M", "5 Marks").
+const normalizeExtractedQuestions = (parsed) => {
+  if (!parsed) return [];
+  let list = [];
+  if (Array.isArray(parsed)) {
+    list = parsed;
+  } else if (typeof parsed === 'object') {
+    const candidate = parsed.questions || parsed.items || parsed.data || parsed.results;
+    if (Array.isArray(candidate)) {
+      list = candidate;
+    } else if (typeof parsed.text === 'string' || typeof parsed.question === 'string') {
+      list = [parsed];
+    }
+  }
+
+  return list
+    .map((q) => {
+      if (typeof q === 'string') {
+        const clean = q.trim();
+        return clean ? { text: clean, marks: 'Unknown' } : null;
+      }
+      if (!q || typeof q !== 'object') return null;
+      const qText = String(q.text || q.question || '').trim();
+      if (!qText) return null;
+      const qMarks = String(q.marks || q.mark || 'Unknown').trim() || 'Unknown';
+      return { text: qText, marks: qMarks };
+    })
+    .filter(Boolean);
+};
+
+const mergeQuestionsList = (lists) => {
+  const seen = new Set();
+  const merged = [];
+  for (const list of lists) {
+    for (const q of list || []) {
+      const key = q.text.toLowerCase().replace(/\s+/g, ' ').trim();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      merged.push(q);
+    }
+  }
+  return merged;
+};
+
+const buildQuestionExtractionMessages = (chunkText) => [
+  {
+    role: "system",
+    content: "You are an expert educational AI. Extract all questions and their allocated marks from the given exam paper or question bank text. Return ONLY a valid JSON array, no markdown, no code fences."
+  },
+  {
+    role: "user",
+    content: `Extract all questions from the text below. Identify the exact question text and the allocated marks (e.g., "10M", "2M", "5 Marks").
 If the marks are not explicitly stated next to the question, look for section headers (e.g., "Part A - 2 Marks each") and infer them. If totally unknown, use "Unknown".
 
 Return ONLY a valid JSON array (NO markdown code fences, NO explanation) matching this schema exactly:
@@ -671,12 +1020,14 @@ Return ONLY a valid JSON array (NO markdown code fences, NO explanation) matchin
 ]
 
 Text:
-${text}`
-    }
-  ];
+${chunkText}`
+  }
+];
+
+const extractQuestionsFromSingleChunk = async (chunkText, onChunk) => {
+  const messages = buildQuestionExtractionMessages(chunkText);
 
   if (onChunk) {
-    // Streaming-safe question parser using partial-json
     const parsePartialQuestions = (chunk) => {
       try {
         let cleaned = cleanAIResponse(chunk);
@@ -685,22 +1036,72 @@ ${text}`
         cleaned = cleaned.substring(arrStart);
 
         const partial = parsePartialJson(cleaned);
-        if (!Array.isArray(partial)) return [];
-        return partial.filter(q => q && q.text);
+        return normalizeExtractedQuestions(partial);
       } catch {
         return [];
       }
     };
 
-    const finalResponse = await callOpenRouterStream(messages, (chunkText) => {
-      const partial = parsePartialQuestions(chunkText);
+    const finalResponse = await callOpenRouterStream(messages, (rawSoFar) => {
+      const partial = parsePartialQuestions(rawSoFar);
       if (partial.length > 0) onChunk(partial);
     });
-    return extractJson(finalResponse) || parsePartialQuestions(finalResponse);
+
+    const parsed = normalizeExtractedQuestions(extractJson(finalResponse));
+    if (parsed.length > 0) return parsed;
+
+    const partialFallback = parsePartialQuestions(finalResponse);
+    if (partialFallback.length > 0) return partialFallback;
+
+    // Repair fallback if the model returned non-empty text that failed JSON parsing
+    if (finalResponse && finalResponse.trim()) {
+      try {
+        const repairMessages = [
+          { role: "system", content: "Fix this broken JSON into ONLY a valid JSON array of {\"text\": string, \"marks\": string} objects. No markdown fences or prose." },
+          { role: "user", content: finalResponse }
+        ];
+        const repairedText = await callOpenRouter(repairMessages);
+        const repaired = normalizeExtractedQuestions(extractJson(repairedText));
+        if (repaired.length > 0) return repaired;
+      } catch {
+        // Ignore repair error and fall back to empty array
+      }
+    }
+
+    return [];
   }
 
   const responseText = await callOpenRouter(messages);
-  return extractJson(responseText);
+  return normalizeExtractedQuestions(extractJson(responseText));
+};
+
+export const extractQuestionsFromText = async (text, onChunk) => {
+  if (!text || !String(text).trim()) {
+    throw new Error('No readable text found in the document to extract questions from.');
+  }
+
+  const chunks = splitTextIntoChunks(text, 13000, 8);
+  if (chunks.length <= 1) {
+    return extractQuestionsFromSingleChunk(chunks[0], onChunk);
+  }
+
+  const accumulated = [];
+  for (const chunk of chunks) {
+    const chunkQs = await extractQuestionsFromSingleChunk(
+      chunk,
+      onChunk
+        ? (partialQs) => {
+            onChunk(mergeQuestionsList([accumulated, partialQs]));
+          }
+        : undefined,
+    );
+    if (chunkQs.length > 0) {
+      accumulated.push(...chunkQs);
+      onChunk?.(mergeQuestionsList([accumulated]));
+    }
+  }
+
+  return mergeQuestionsList([accumulated]);
 };
 
 export const getQuestionAnswerPrompt = (questionText, marks, subjectTitle, detailLevel = 'simple') => [

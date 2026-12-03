@@ -24,6 +24,7 @@ import {
 import {
   callOpenRouter,
   callOpenRouterStream,
+  formatAIError,
   getTopicNotesPrompt,
   extractJson,
   parsePartialJsonObject,
@@ -674,7 +675,7 @@ export default function TopicStudy() {
       }
     } catch (err) {
       console.error(err);
-      setGenerateError('The AI service did not respond. This is usually temporary.');
+      setGenerateError(formatAIError(err));
       restorePreviousContent();
     }
     setStreaming(false);
@@ -915,7 +916,7 @@ export default function TopicStudy() {
           ...prev.filter((r) => r.format !== chosenFormat),
         ]);
       } else {
-        setPodcastError('The AI service did not respond. Your notes are safe — try the script again.');
+        setPodcastError(`${formatAIError(err)} Your notes are safe — try the script again.`);
       }
     }
     setIsGeneratingPodcast(false);
@@ -974,7 +975,7 @@ export default function TopicStudy() {
       }
     } catch (err) {
       console.error(err);
-      setQuizError('The AI service did not respond. This is usually temporary.');
+      setQuizError(formatAIError(err));
     }
     setIsGeneratingQuiz(false);
   };
@@ -1082,7 +1083,7 @@ export default function TopicStudy() {
       }
     } catch (err) {
       console.error(err);
-      setConceptWebError('The AI service did not respond. This is usually temporary.');
+      setConceptWebError(formatAIError(err));
     }
     setIsGeneratingConceptWeb(false);
   };

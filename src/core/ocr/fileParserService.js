@@ -120,43 +120,60 @@ export const extractPptxSlidesFromBuffer = async (arrayBuffer) => {
   return pages;
 };
 
-/**
- * Extract page-indexed text chunks ({ fullText, pages: [{ page, text }] })
- * from PDFs, PPTX slide decks, images, DOCX, or text files.
- */
-export const extractSourceFromFile = async (file, { onProgress } = {}) => {
-  const type = file.type || '';
-  const name = (file.name || '').toLowerCase();
+const renderPdfPageToBlob = async (page) => {
+  if (typeof document === 'undefined') return null;
+  const viewport = page.getViewport({ scale: 2.0 });
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.floor(viewport.width));
+  canvas.height = Math.max(1, Math.floor(viewport.height));
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
 
-  if (type.startsWith('image/')) {
-    const { extractTextFromImage } = await import('./ocrService');
-    const text = await extractTextFromImage(file, onProgress);
-    return {
-      fullText: text,
-      pages: [{ page: 1, text: text || '' }],
-    };
-  } else if (
-    type === 'application/vnd.openxmlformats-officedocument.presentationml.presentation' ||
-    name.endsWith('.pptx')
-  ) {
-    const arrayBuffer = await file.arrayBuffer();
-    const pages = await extractPptxSlidesFromBuffer(arrayBuffer);
-    const fullText = pages
-      .map((p) => `--- Slide ${p.page} ---\n${p.text}`)
-      .join('\n\n');
-    return { fullText, pages };
-  } else if (type === 'application/pdf' || name.endsWith('.pdf')) {
-    const [pdfjsLib, { default: pdfWorker }] = await Promise.all([
-      import('pdfjs-dist'),
-      import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
-    ]);
-    pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
-    const arrayBuffer = await file.arrayBuffer();
-    const pdf = await pdfjsLib.getDocument(arrayBuffer).promise;
+  try {
+    await page.render({ canvasContext: ctx, viewport }).promise;
+    return await new Promise((resolve) => {
+      if (typeof canvas.toBlob === 'function') {
+        canvas.toBlob((blob) => resolve(blob), 'image/png');
+      } else {
+        resolve(null);
+      }
+    });
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
+  }
+};
+
+const extractPdfSource = async (file, onProgress) => {
+  const [pdfjsLib, { default: pdfWorker }] = await Promise.all([
+    import('pdfjs-dist'),
+    import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
+  ]);
+  pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
+
+  const arrayBuffer = await file.arrayBuffer();
+  let pdf;
+  try {
+    pdf = await pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer) }).promise;
+  } catch (err) {
+    if (err?.name === 'PasswordException' || /password/i.test(err?.message || '')) {
+      throw new Error('This PDF is password-protected. Please unlock it before uploading.');
+    }
+    if (err?.name === 'InvalidPDFException' || /invalid pdf/i.test(err?.message || '')) {
+      throw new Error('This PDF file appears to be corrupted or invalid.');
+    }
+    throw new Error(`Could not read PDF file: ${err?.message || 'Unknown PDF parsing error'}`);
+  }
+
+  try {
     const pages = [];
     let fullText = '';
 
     for (let i = 1; i <= pdf.numPages; i++) {
+      onProgress?.(
+        Math.round((i / Math.max(1, pdf.numPages)) * 100),
+        `Reading PDF page ${i} of ${pdf.numPages}...`,
+      );
       const page = await pdf.getPage(i);
       const textContent = await page.getTextContent();
 
@@ -239,7 +256,69 @@ export const extractSourceFromFile = async (file, { onProgress } = {}) => {
       fullText += pageText + '\n\n';
     }
 
+    // Scanned / image-based PDFs have no embedded text layer; render pages and run OCR.
+    if (fullText.trim().length < 20 && pdf.numPages > 0 && typeof document !== 'undefined') {
+      const { extractTextFromImage } = await import('./ocrService');
+      const maxOcrPages = Math.min(pdf.numPages, 12);
+      let ocrFullText = '';
+
+      for (let i = 1; i <= maxOcrPages; i++) {
+        onProgress?.(
+          Math.round((i / maxOcrPages) * 100),
+          `Scanned PDF detected — running OCR on page ${i} of ${maxOcrPages}...`,
+        );
+        try {
+          const page = await pdf.getPage(i);
+          const blob = await renderPdfPageToBlob(page);
+          if (!blob) continue;
+          const ocrText = (await extractTextFromImage(blob)) || '';
+          if (ocrText.trim()) {
+            pages[i - 1] = { page: i, text: ocrText };
+            ocrFullText += ocrText + '\n\n';
+          }
+        } catch (ocrErr) {
+          console.warn(`OCR fallback failed on PDF page ${i}:`, ocrErr);
+        }
+      }
+
+      if (ocrFullText.trim().length > fullText.trim().length) {
+        fullText = ocrFullText;
+      }
+    }
+
     return { fullText, pages };
+  } finally {
+    pdf?.destroy?.().catch?.(() => {});
+  }
+};
+
+/**
+ * Extract page-indexed text chunks ({ fullText, pages: [{ page, text }] })
+ * from PDFs, PPTX slide decks, images, DOCX, or text files.
+ */
+export const extractSourceFromFile = async (file, { onProgress } = {}) => {
+  const type = file.type || '';
+  const name = (file.name || '').toLowerCase();
+
+  if (type.startsWith('image/')) {
+    const { extractTextFromImage } = await import('./ocrService');
+    const text = await extractTextFromImage(file, onProgress);
+    return {
+      fullText: text,
+      pages: [{ page: 1, text: text || '' }],
+    };
+  } else if (
+    type === 'application/vnd.openxmlformats-officedocument.presentationml.presentation' ||
+    name.endsWith('.pptx')
+  ) {
+    const arrayBuffer = await file.arrayBuffer();
+    const pages = await extractPptxSlidesFromBuffer(arrayBuffer);
+    const fullText = pages
+      .map((p) => `--- Slide ${p.page} ---\n${p.text}`)
+      .join('\n\n');
+    return { fullText, pages };
+  } else if (type === 'application/pdf' || name.endsWith('.pdf')) {
+    return extractPdfSource(file, onProgress);
   } else if (
     type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
     name.endsWith('.docx')
@@ -263,8 +342,8 @@ export const extractSourceFromFile = async (file, { onProgress } = {}) => {
   }
 };
 
-export const extractTextFromFile = async (file) => {
-  const { fullText } = await extractSourceFromFile(file);
+export const extractTextFromFile = async (file, options = {}) => {
+  const { fullText } = await extractSourceFromFile(file, options);
   return fullText;
 };
 

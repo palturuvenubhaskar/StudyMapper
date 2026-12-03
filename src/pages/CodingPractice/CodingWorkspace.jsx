@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getCodingProblem, updateCodingProblem } from '../../data/repository';
-import { generateCodeReviewPrompt, generateCodingProblemPrompt, extractJson, parsePartialJsonObject, callOpenRouterStream } from '../../core/api/aiService';
+import { generateCodeReviewPrompt, generateCodingProblemPrompt, extractJson, parsePartialJsonObject, callOpenRouterStream, formatAIError } from '../../core/api/aiService';
 import { useToast } from '../../components/ToastProvider/toastContext';
 import { ArrowLeft, ChevronRight, CheckCircle2, FileText, Code2, Terminal, Loader } from 'lucide-react';
 import { awardXP } from '../../core/gamification/xpEngine';
@@ -129,7 +129,7 @@ export default function CodingWorkspace() {
       }
     } catch (err) {
       console.error('Generation failed:', err);
-      setGenerationError('The AI service did not respond. This is usually temporary.');
+      setGenerationError(formatAIError(err));
       await updateCodingProblem(pRecord.id, { status: 'unsolved' });
       setProblem(prev => ({ ...prev, status: 'unsolved' }));
     }
@@ -394,7 +394,7 @@ export default function CodingWorkspace() {
 
     } catch (err) {
       console.error(err);
-      setAiError('The AI service did not respond. This is usually temporary.');
+      setAiError(formatAIError(err));
     }
     setAiAnalyzing(false);
   };

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { extractTextFromFile } from '../../core/ocr/fileParserService';
-import { extractQuestionsFromText } from '../../core/api/aiService';
+import { extractQuestionsFromText, formatAIError } from '../../core/api/aiService';
 import { createQuestionBank } from '../../data/repository';
 import { useToast } from '../../components/ToastProvider/toastContext';
 import GeneratingState from '../../components/GeneratingState/GeneratingState';
@@ -18,6 +18,7 @@ export default function CreateQuestionBank() {
   const [bankTitle, setBankTitle] = useState('Question Bank ' + new Date().toLocaleDateString());
   const [file, setFile] = useState(null);
   const [processing, setProcessing] = useState(false);
+  const [processingLabel, setProcessingLabel] = useState('Extracting questions');
   const [questions, setQuestions] = useState([]);
   const [processError, setProcessError] = useState(null);
   
@@ -31,12 +32,24 @@ export default function CreateQuestionBank() {
   const processFile = async () => {
     if (!file) return;
     setProcessing(true);
+    setProcessingLabel(`Reading ${file.name}...`);
     setProcessError(null);
     let partialCount = 0;
     toast('Extracting text from file...', 'info');
 
     try {
-      const text = await extractTextFromFile(file);
+      const text = await extractTextFromFile(file, {
+        onProgress: (_pct, label) => {
+          if (label) setProcessingLabel(label);
+        },
+      });
+      if (!text || text.trim().length < 10) {
+        throw new Error(
+          'No readable text could be found in this file. If it is a scanned or image-only PDF, the text could not be recognized.',
+        );
+      }
+
+      setProcessingLabel('Extracting questions with AI...');
       toast('Text extracted. Parsing questions via AI...', 'info');
       
       setStep(2); // Show the UI progressively
@@ -49,12 +62,12 @@ export default function CreateQuestionBank() {
         setQuestions(extractedQs);
         toast('Questions extracted successfully!', 'success');
       } else {
-        setProcessError('The AI could not find any questions in that file. Try a clearer file, or add questions manually below.');
+        setProcessError('The AI could not find any questions in that file. Check that the PDF contains exam questions, or add questions manually.');
         setStep(partialCount > 0 ? 2 : 1);
       }
     } catch (err) {
       console.error(err);
-      setProcessError('The AI service did not respond. This is usually temporary.');
+      setProcessError(formatAIError(err, 'Failed to extract questions from the file.'));
       setStep(partialCount > 0 ? 2 : 1);
     }
     
@@ -113,7 +126,7 @@ export default function CreateQuestionBank() {
             onClick={processFile} 
             disabled={!file || !bankTitle.trim() || processing}
           >
-            {processing ? <><Loader size={18} className="spin-icon" /> Processing...</> : 'Extract Questions'}
+            {processing ? <><Loader size={18} className="spin-icon" /> {processingLabel}</> : 'Extract Questions'}
           </button>
 
           {processError && (
@@ -185,7 +198,7 @@ export default function CreateQuestionBank() {
             ))}
             {processing && (
               <div className="glass-card question-item">
-                <GeneratingState inline label="Extracting questions" hint="AI is reading the document and structuring each question." />
+                <GeneratingState inline label={processingLabel} hint="AI is reading the document and structuring each question." />
               </div>
             )}
             

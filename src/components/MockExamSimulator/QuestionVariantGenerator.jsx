@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { generateQuestionVariant } from '../../core/api/aiService';
+import { formatAIError, generateQuestionVariant } from '../../core/api/aiService';
 import * as repository from '../../data/repository';
 import { CopyPlus, Loader2 } from 'lucide-react';
 import GenerationError from '../GenerationError/GenerationError';
@@ -34,7 +34,7 @@ const QuestionVariantGenerator = ({ originalQuestion, onVariantGenerated }) => {
       }
     } catch (err) {
       console.error(err);
-      setError("The AI service did not respond. This is usually temporary.");
+      setError(formatAIError(err));
     } finally {
       setLoading(false);
     }

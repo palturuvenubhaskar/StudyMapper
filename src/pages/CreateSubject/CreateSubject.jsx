@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { extractSyllabusFromText, extractSyllabusFromImage } from '../../core/api/aiService';
+import { extractSyllabusFromText, extractSyllabusFromImage, formatAIError } from '../../core/api/aiService';
 import { ingestExternalUrl } from '../../core/api/ingestService';
 import { extractSourceFromFile } from '../../core/ocr/fileParserService';
 import { saveSyllabus, saveSubjectSource } from '../../data/repository';
@@ -74,6 +74,12 @@ export default function CreateSubject() {
   }, [searchParams]);
 
   const runSyllabusExtractionFromText = async (fullText, { titleHint = '', sourcePayload = null } = {}) => {
+    if (!fullText || !String(fullText).trim()) {
+      setUploadError('No readable text could be extracted from that source. If it is a scanned PDF, try a clearer copy or paste the text.');
+      setStep('choose');
+      return;
+    }
+
     let partialUnits = [];
     setPendingSource(sourcePayload);
     setSubjectTitle(titleHint || 'New Subject...');
@@ -84,8 +90,8 @@ export default function CreateSubject() {
 
     try {
       let currentUnits = [];
-      await extractSyllabusFromText(fullText, (partial) => {
-        if (partial.subject && partial.subject !== 'Parsing Subject...') {
+      const result = await extractSyllabusFromText(fullText, (partial) => {
+        if (partial.subject && partial.subject !== 'Parsing Subject...' && partial.subject !== 'Parsing...') {
           setSubjectTitle(partial.subject);
         }
         if (partial.units) {
@@ -107,9 +113,35 @@ export default function CreateSubject() {
           setUnits(newUnits);
         }
       });
+
+      if (result?.subject && result.subject !== 'Parsing Subject...' && result.subject !== 'Parsing...') {
+        setSubjectTitle(result.subject);
+      }
+      if (result?.units && result.units.length > 0) {
+        const finalUnits = result.units.map((pu, i) => {
+          const existingUnit = currentUnits[i];
+          return {
+            id: existingUnit ? existingUnit.id : uuidv4(),
+            title: pu.title || `Unit ${i + 1}`,
+            topics: (pu.topics || []).map((pt, j) => {
+              const existingTopic = existingUnit && existingUnit.topics[j];
+              return {
+                id: existingTopic ? existingTopic.id : uuidv4(),
+                title: typeof pt === 'string' ? pt : (pt.title || ''),
+                prereq_titles: pt.prereq_titles || [],
+              };
+            }),
+          };
+        });
+        partialUnits = finalUnits;
+        setUnits(finalUnits);
+      } else if (partialUnits.length === 0) {
+        setUploadError('The AI could not find any units or topics in that document. Make sure the file contains readable syllabus or study text.');
+        setStep('choose');
+      }
     } catch (err) {
       console.error(err);
-      setUploadError('The AI service did not respond while structuring topics. Please try again.');
+      setUploadError(formatAIError(err, 'Failed while structuring topics with AI.'));
       setStep(partialUnits.length > 0 ? 'review' : 'choose');
     } finally {
       setAiProcessing(false);
@@ -143,6 +175,7 @@ export default function CreateSubject() {
 
       if (file.type.startsWith('image/')) {
         let result = null;
+        let visionError = null;
         try {
           setProcessingLabel(`Analyzing ${file.name} with Vision AI`);
           const base64Image = await new Promise((resolve, reject) => {
@@ -153,10 +186,12 @@ export default function CreateSubject() {
           });
           result = await extractSyllabusFromImage(base64Image);
         } catch (visionErr) {
+          visionError = visionErr;
           console.warn('Cloud vision failed, falling back to local OCR:', visionErr);
         }
 
         if (!result || !result.units || result.units.length === 0) {
+          let localErrMsg = '';
           try {
             setProcessingLabel(`Running local OCR on ${file.name}`);
             const localExtraction = await extractSourceFromFile(file, {
@@ -172,10 +207,14 @@ export default function CreateSubject() {
               return;
             }
           } catch (localErr) {
+            localErrMsg = localErr?.message || '';
             console.warn('Local image OCR fallback also failed:', localErr);
           }
 
-          setUploadError('The AI could not read a syllabus structure from that file. Try a clearer file or type it manually.');
+          const reason = visionError
+            ? `Vision AI failed (${formatAIError(visionError)})${localErrMsg ? ` and local OCR failed (${localErrMsg})` : ' and local OCR found too little text'}.`
+            : 'The AI could not read a syllabus structure from that image. Try a clearer image or type it manually.';
+          setUploadError(reason);
           setStep('choose');
           return;
         }
@@ -203,14 +242,23 @@ export default function CreateSubject() {
         );
         setStep('review');
       } else {
-        const { fullText, pages } = await extractSourceFromFile(file);
+        const { fullText, pages } = await extractSourceFromFile(file, {
+          onProgress: (_pct, label) => {
+            if (label) setProcessingLabel(label);
+          },
+        });
+        if (!fullText || fullText.trim().length < 10) {
+          throw new Error(
+            'No readable text could be found in this file. If it is a scanned or image-only PDF, the text could not be recognized.',
+          );
+        }
         await runSyllabusExtractionFromText(fullText, {
           sourcePayload: { file, pages },
         });
       }
     } catch (err) {
       console.error(err);
-      setUploadError(err?.message || 'The AI service did not respond. This is usually temporary.');
+      setUploadError(formatAIError(err, 'Failed to process the uploaded file.'));
       setStep('choose');
     } finally {
       setAiProcessing(false);
@@ -250,7 +298,7 @@ export default function CreateSubject() {
       });
     } catch (err) {
       console.error(err);
-      setUploadError(err?.message || 'Could not ingest this URL.');
+      setUploadError(formatAIError(err, 'Could not ingest this URL.'));
       setStep('choose');
       setAiProcessing(false);
     }

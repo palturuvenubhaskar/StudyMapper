@@ -6,6 +6,7 @@ import { ToastProvider } from '../../components/ToastProvider/ToastProvider';
 import { db } from '../../data/db';
 import * as ingestService from '../../core/api/ingestService';
 import * as aiService from '../../core/api/aiService';
+import * as fileParserService from '../../core/ocr/fileParserService';
 
 describe('CreateSubject Multi-Source Import Tabs', () => {
   beforeEach(async () => {
@@ -97,5 +98,63 @@ describe('CreateSubject Multi-Source Import Tabs', () => {
       expect(sources).toHaveLength(1);
       expect(sources[0].file_name).toContain('Distributed Systems Notes');
     });
+  });
+
+  it('extracts topics from an uploaded PDF and displays exact AI failure reasons in the UI', async () => {
+    vi.spyOn(fileParserService, 'extractSourceFromFile').mockResolvedValueOnce({
+      fullText: 'Unit 1: Process Scheduling, Deadlocks',
+      pages: [{ page: 1, text: 'Unit 1: Process Scheduling, Deadlocks' }],
+    });
+    vi.spyOn(aiService, 'extractSyllabusFromText').mockRejectedValueOnce(
+      Object.assign(
+        new Error('All AI models failed to stream: Rate limited (429): Free models are rate-limited.'),
+        { status: 429 },
+      ),
+    );
+
+    render(
+      <ToastProvider>
+        <MemoryRouter initialEntries={['/create']}>
+          <Routes>
+            <Route path="/create" element={<CreateSubject />} />
+          </Routes>
+        </MemoryRouter>
+      </ToastProvider>,
+    );
+
+    const fileInput = document.getElementById('file-upload');
+    const pdfFile = new File(['%PDF-1.4 sample'], 'syllabus.pdf', { type: 'application/pdf' });
+    fireEvent.change(fileInput, { target: { files: [pdfFile] } });
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(/Rate limited \(429\): Free models are rate-limited/i);
+    });
+  });
+
+  it('shows a clear message when an uploaded PDF contains no readable text', async () => {
+    vi.spyOn(fileParserService, 'extractSourceFromFile').mockResolvedValueOnce({
+      fullText: '\n\n',
+      pages: [{ page: 1, text: '' }],
+    });
+    const aiSpy = vi.spyOn(aiService, 'extractSyllabusFromText');
+
+    render(
+      <ToastProvider>
+        <MemoryRouter initialEntries={['/create']}>
+          <Routes>
+            <Route path="/create" element={<CreateSubject />} />
+          </Routes>
+        </MemoryRouter>
+      </ToastProvider>,
+    );
+
+    const fileInput = document.getElementById('file-upload');
+    const pdfFile = new File(['%PDF-1.4 scan'], 'scan.pdf', { type: 'application/pdf' });
+    fireEvent.change(fileInput, { target: { files: [pdfFile] } });
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(/No readable text could be found/i);
+    });
+    expect(aiSpy).not.toHaveBeenCalled();
   });
 });

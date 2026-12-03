@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { getStudentProfile, saveStudentProfile, getRoadmapForProfile, createRoadmap, getSkillsForRoadmap, updateRoadmapSkill, deleteRoadmapSkill, addRoadmapSkill, deleteRoadmap } from '../../data/repository';
-import { callOpenRouter, generateRoadmapPrompt, extractJson } from '../../core/api/aiService';
+import { callOpenRouter, generateRoadmapPrompt, extractJson, formatAIError } from '../../core/api/aiService';
 import { ALL_ROADMAPS } from './data/roadmapCatalog';
 import { useToast } from '../../components/ToastProvider/toastContext';
 import GeneratingState from '../../components/GeneratingState/GeneratingState';
@@ -104,7 +104,7 @@ export default function SkillRoadmap() {
       }
     } catch (err) {
       console.error(err);
-      setGenerateError('The AI service did not respond. This is usually temporary.');
+      setGenerateError(formatAIError(err));
     }
     setGenerating(false);
   };

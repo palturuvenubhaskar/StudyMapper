@@ -9,7 +9,7 @@ import {
   getFlashcardsForDeck,
   deleteFlashcardDeck
 } from '../../data/repository';
-import { callOpenRouter, generateFlashcardsPrompt } from '../../core/api/aiService';
+import { callOpenRouter, formatAIError, generateFlashcardsPrompt } from '../../core/api/aiService';
 import { useToast } from '../../components/ToastProvider/toastContext';
 import GeneratingState from '../../components/GeneratingState/GeneratingState';
 import GenerationError from '../../components/GenerationError/GenerationError';
@@ -101,7 +101,7 @@ export default function FlashcardsStudy() {
       }
     } catch (err) {
       console.error(err);
-      setGenerateError('The AI service did not respond. This is usually temporary.');
+      setGenerateError(formatAIError(err));
     }
     setIsGenerating(false);
   };

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { analyzeMockExamPerformance } from '../../core/api/aiService';
+import { analyzeMockExamPerformance, formatAIError } from '../../core/api/aiService';
 import {
   getExamPreset,
   gradeQuizSession,
@@ -108,7 +108,7 @@ const MockExamResults = () => {
       }
     } catch (err) {
       console.error('Analysis failed', err);
-      setError('AI summary unavailable right now, but itemized grading below is complete.');
+      setError(`${formatAIError(err)} Itemized grading below is complete.`);
     } finally {
       setLoading(false);
     }

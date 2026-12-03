@@ -42,6 +42,7 @@ import {
   callAIAssistantStream,
   callOpenRouter,
   extractJson,
+  formatAIError,
   generateFlashcardsPrompt,
 } from '../../core/api/aiService';
 import { buildGroundedAIContext } from '../../core/api/aiContextHelper';
@@ -489,7 +490,7 @@ export default function AIChatPanel({
       setMessages((prev) => [...prev, newAsstMsg]);
     } catch (err) {
       console.error(err);
-      setSendError('The AI service did not respond. Your message is saved — try again.');
+      setSendError(`${formatAIError(err)} Your message is saved — try again.`);
     }
 
     setIsGenerating(false);
