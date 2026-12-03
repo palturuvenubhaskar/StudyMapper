@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { db } from '../../data/db';
-import { callOpenRouterStream } from '../../core/api/aiService';
+import { callOpenRouterStream, extractJson, parsePartialJsonObject } from '../../core/api/aiService';
 import MarkdownRenderer from '../../components/MarkdownRenderer/MarkdownRenderer';
 import GeneratingState, { GeneratingDots } from '../../components/GeneratingState/GeneratingState';
 import './LearnMode.css';
@@ -88,13 +88,14 @@ export function TopicDetail({ categoryId, topic, config, onBack, onComplete }) {
     
     try {
       const finalGeneratedText = await callOpenRouterStream(messages, (fullTextSoFar) => {
-        const parsed = parseStreamingJSON(fullTextSoFar);
+        const parsed = parsePartialJsonObject(fullTextSoFar);
+        if (!parsed) return;
         setContent(prev => ({
           ...prev,
-          content_markdown: parsed.explanation,
-          formulas_json: parsed.formulas,
-          examples_json: parsed.examples,
-          tips_json: parsed.tips,
+          content_markdown: typeof parsed.explanation === 'string' ? parsed.explanation : prev.content_markdown,
+          formulas_json: Array.isArray(parsed.formulas) ? JSON.stringify(parsed.formulas) : prev.formulas_json,
+          examples_json: Array.isArray(parsed.examples) ? JSON.stringify(parsed.examples) : prev.examples_json,
+          tips_json: Array.isArray(parsed.tips) ? JSON.stringify(parsed.tips) : prev.tips_json,
         }));
       });
       
@@ -102,14 +103,17 @@ export function TopicDetail({ categoryId, topic, config, onBack, onComplete }) {
         throw new Error("AI returned empty response");
       }
       
-      const parsed = parseStreamingJSON(finalGeneratedText);
+      let parsed = extractJson(finalGeneratedText);
+      if (!parsed || typeof parsed !== 'object') {
+        parsed = parsePartialJsonObject(finalGeneratedText) || {};
+      }
       const contentRecord = {
         id: fullTopicId,
         topic_id: fullTopicId,
-        content_markdown: parsed.explanation,
-        formulas_json: parsed.formulas,
-        examples_json: parsed.examples,
-        tips_json: parsed.tips,
+        content_markdown: typeof parsed.explanation === 'string' ? parsed.explanation : '',
+        formulas_json: JSON.stringify(Array.isArray(parsed.formulas) ? parsed.formulas : []),
+        examples_json: JSON.stringify(Array.isArray(parsed.examples) ? parsed.examples : []),
+        tips_json: JSON.stringify(Array.isArray(parsed.tips) ? parsed.tips : []),
         is_ai_generated: true,
         created_at: new Date().toISOString(),
       };
@@ -339,88 +343,4 @@ Include sample answers that sound natural, not robotic. Focus on authenticity.`
   };
 
   return categoryPrompts[categoryId] || categoryPrompts.aptitude;
-}
-
-function parseStreamingJSON(text) {
-  let cleanText = text.replace(/```json\n?/g, '').replace(/```/g, '').trim();
-  if (!cleanText) return { explanation: '', formulas: '[]', examples: '[]', tips: '[]' };
-  
-  try {
-    const parsed = JSON.parse(cleanText);
-    return {
-      explanation: parsed.explanation || '',
-      formulas: JSON.stringify(parsed.formulas || []),
-      examples: JSON.stringify(parsed.examples || []),
-      tips: JSON.stringify(parsed.tips || [])
-    };
-  } catch (e) {
-    let explanation = '';
-    const expRegex = /"explanation"\s*:\s*"([\s\S]*?)(?="\s*,\s*"(?:formulas|examples|tips)"|$)/;
-    const expMatch = cleanText.match(expRegex);
-    
-    if (expMatch) {
-        let rawExp = expMatch[1];
-        if (rawExp.endsWith('"')) rawExp = rawExp.slice(0, -1);
-        explanation = rawExp.replace(/\\n/g, '\n').replace(/\\"/g, '"').replace(/\\\\/g, '\\');
-    } else {
-        const startMatch = cleanText.match(/"explanation"\s*:\s*"([\s\S]*)/);
-        if (startMatch) {
-            let rawExp = startMatch[1];
-            explanation = rawExp.replace(/\\n/g, '\n').replace(/\\"/g, '"').replace(/\\\\/g, '\\');
-        } else if (!cleanText.includes('{"')) {
-            explanation = cleanText;
-        }
-    }
-
-    const extractPartialArray = (key) => {
-        const regex = new RegExp(`"${key}"\\s*:\\s*(\\[[\\s\\S]*)`);
-        const match = cleanText.match(regex);
-        if (match) {
-            let arrStr = match[1];
-            const nextKeyRegex = /,\s*"(?:formulas|examples|tips)"\s*:/;
-            const nextKeyMatch = arrStr.match(nextKeyRegex);
-            if (nextKeyMatch) {
-                arrStr = arrStr.substring(0, nextKeyMatch.index);
-            }
-            
-            let inString = false;
-            let escape = false;
-            let openBraces = 0;
-            let openBrackets = 0;
-            
-            for (let i = 0; i < arrStr.length; i++) {
-                const char = arrStr[i];
-                if (escape) { escape = false; continue; }
-                if (char === '\\') { escape = true; continue; }
-                if (char === '"') { inString = !inString; continue; }
-                if (!inString) {
-                    if (char === '{') openBraces++;
-                    if (char === '}') openBraces--;
-                    if (char === '[') openBrackets++;
-                    if (char === ']') openBrackets--;
-                }
-            }
-            
-            let fixed = arrStr;
-            if (inString) fixed += '"';
-            while (openBraces > 0) { fixed += '}'; openBraces--; }
-            while (openBrackets > 0) { fixed += ']'; openBrackets--; }
-            
-            try {
-                JSON.parse(fixed);
-                return fixed;
-            } catch (err) {
-                return '[]';
-            }
-        }
-        return '[]';
-    };
-
-    return {
-      explanation: explanation,
-      formulas: extractPartialArray('formulas'),
-      examples: extractPartialArray('examples'),
-      tips: extractPartialArray('tips')
-    };
-  }
 }

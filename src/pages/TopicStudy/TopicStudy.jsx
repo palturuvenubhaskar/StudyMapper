@@ -26,6 +26,7 @@ import {
   callOpenRouterStream,
   getTopicNotesPrompt,
   extractJson,
+  parsePartialJsonObject,
   generateFlashcardsPrompt,
   generatePodcastScriptPrompt,
   generateQuickQuizPrompt,
@@ -125,68 +126,8 @@ const countWords = (value) => {
   return 0;
 };
 
-// Try to parse partial JSON by closing open brackets/braces
-const tryParsePartialJson = (raw) => {
-  if (!raw) return null;
-  // Clean trailing markdown backticks that AI models often append
-  let cleanedRaw = raw.replace(/```[\s\S]*$/, '').replace(/`+$/, '');
-  
-  const start = cleanedRaw.indexOf('{');
-  if (start === -1) return null;
-
-  let text = cleanedRaw.substring(start);
-
-  // Count open brackets and braces, close them
-  let openBraces = 0, openBrackets = 0;
-  let inString = false, escape = false;
-  for (const ch of text) {
-    if (escape) { escape = false; continue; }
-    if (ch === '\\') { escape = true; continue; }
-    if (ch === '"') { inString = !inString; continue; }
-    if (inString) continue;
-    if (ch === '{') openBraces++;
-    if (ch === '}') openBraces--;
-    if (ch === '[') openBrackets++;
-    if (ch === ']') openBrackets--;
-  }
-
-  // Remove a trailing incomplete string value (after last complete key-value)
-  // Try to find the last complete value by trimming trailing partial data
-  // Remove trailing comma if present
-  text = text.replace(/,\s*$/, '');
-  // If we're in the middle of a string, try to close it
-  if (inString) text += '"';
-  // Close brackets and braces
-  for (let i = 0; i < openBrackets; i++) text += ']';
-  for (let i = 0; i < openBraces; i++) text += '}';
-
-  try {
-    return JSON.parse(text);
-  } catch {
-    // Try more aggressive cleanup: remove the last incomplete key-value pair
-    const lastComma = text.lastIndexOf(',');
-    if (lastComma > 0) {
-      let trimmed = text.substring(0, lastComma);
-      // Re-close
-      let ob = 0, obrk = 0, inStr = false, esc = false;
-      for (const ch of trimmed) {
-        if (esc) { esc = false; continue; }
-        if (ch === '\\') { esc = true; continue; }
-        if (ch === '"') { inStr = !inStr; continue; }
-        if (inStr) continue;
-        if (ch === '{') ob++;
-        if (ch === '}') ob--;
-        if (ch === '[') obrk++;
-        if (ch === ']') obrk--;
-      }
-      if (inStr) trimmed += '"';
-      for (let i = 0; i < obrk; i++) trimmed += ']';
-      for (let i = 0; i < ob; i++) trimmed += '}';
-      try { return JSON.parse(trimmed); } catch {}
-    }
-    return null;
-  }
-};
+const hasAnyTopicSection = (data) =>
+  Boolean(data && typeof data === 'object' && SECTION_MAP.some(([key]) => hasSectionContent(data[key])));
 
 export default function TopicStudy() {
   const { topicId } = useParams();
@@ -687,7 +628,7 @@ export default function TopicStudy() {
         const now = Date.now();
         if (now - lastStreamUpdate < 150) return;
         lastStreamUpdate = now;
-        const partial = tryParsePartialJson(textSoFar);
+        const partial = parsePartialJsonObject(textSoFar);
         if (partial) {
           lastSuccessfulParse = partial;
           setStreamParsed(partial);
@@ -696,18 +637,17 @@ export default function TopicStudy() {
 
       // Final parse
       let parsed = extractJson(fullText);
-      if (!parsed) {
-        // Fallback: If strict parsing failed (e.g. model hit length limit, or added markdown backticks)
-        // use our robust partial parser to salvage what was generated
-        parsed = tryParsePartialJson(fullText);
+      if (!hasAnyTopicSection(parsed)) {
+        // Fallback: salvage partial/truncated JSON without stripping inner ```mermaid blocks
+        parsed = parsePartialJsonObject(fullText);
       }
-      
+
       // Absolute final fallback: use the last successful parse from the stream
-      if (!parsed && lastSuccessfulParse) {
+      if (!hasAnyTopicSection(parsed) && hasAnyTopicSection(lastSuccessfulParse)) {
         parsed = lastSuccessfulParse;
       }
 
-      if (parsed) {
+      if (hasAnyTopicSection(parsed)) {
         const jsonStr = JSON.stringify(parsed);
         const saved = await saveTopicContent(topicId, jsonStr);
         setContent(saved);
