@@ -22,7 +22,7 @@ import {
   getArcadeHighScores,
   completeArcadeRun,
 } from '../../core/arcade/arcadeEngine';
-import { useToast } from '../../components/ToastProvider/ToastProvider';
+import { useToast } from '../../components/ToastProvider/toastContext';
 import './Arcade.css';
 
 const BLITZ_DURATION_SECONDS = 60;

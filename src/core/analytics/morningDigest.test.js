@@ -17,7 +17,7 @@ describe('Morning Digest Tests', () => {
   });
 
   it('generates a digest only once per day unless forced', async () => {
-    const profile = await getGamificationProfile('test');
+    await getGamificationProfile('test');
 
     let digest = await generateMorningDigest('test');
     expect(digest).toBeDefined();

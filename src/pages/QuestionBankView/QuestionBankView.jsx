@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { getQuestionBankById, getQuestionsForBank, updateQuestionAnswer, updateQuestionBank } from '../../data/repository';
 import { callOpenRouterStream, getQuestionAnswerPrompt } from '../../core/api/aiService';
 import { db } from '../../data/db';
-import { useToast } from '../../components/ToastProvider/ToastProvider';
+import { useToast } from '../../components/ToastProvider/toastContext';
 import GeneratingState, { GeneratingDots } from '../../components/GeneratingState/GeneratingState';
 import GenerationError from '../../components/GenerationError/GenerationError';
 import {

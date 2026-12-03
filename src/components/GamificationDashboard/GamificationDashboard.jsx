@@ -28,7 +28,7 @@ import {
   Code2,
 } from 'lucide-react';
 import { ACHIEVEMENTS } from '../../core/gamification/achievements';
-import { useToast } from '../ToastProvider/ToastProvider';
+import { useToast } from '../ToastProvider/toastContext';
 import GeneratingState from '../GeneratingState/GeneratingState';
 import './GamificationDashboard.css';
 

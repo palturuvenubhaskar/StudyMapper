@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ExternalLink, Loader, Play, Plus } from 'lucide-react';
 import { ingestExternalUrl } from '../../core/api/ingestService';
 import { saveSubjectSource } from '../../data/repository';
-import { useToast } from '../ToastProvider/ToastProvider';
+import { useToast } from '../ToastProvider/toastContext';
 import './YouTubeLinker.css';
 
 export default function YouTubeLinker({ queries = [], subjectId = null, onTranscriptImported }) {

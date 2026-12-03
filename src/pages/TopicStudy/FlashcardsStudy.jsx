@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { db } from '../../data/db';
 import { 
@@ -10,12 +10,10 @@ import {
   deleteFlashcardDeck
 } from '../../data/repository';
 import { callOpenRouter, generateFlashcardsPrompt } from '../../core/api/aiService';
-import { useToast } from '../../components/ToastProvider/ToastProvider';
+import { useToast } from '../../components/ToastProvider/toastContext';
 import GeneratingState from '../../components/GeneratingState/GeneratingState';
 import GenerationError from '../../components/GenerationError/GenerationError';
-import { ArrowLeft, ArrowRight, RotateCcw, Loader, Copy, Trash2, Play, BrainCircuit } from 'lucide-react';
-import MarkdownRenderer from '../../components/MarkdownRenderer/MarkdownRenderer';
-import remarkGfm from 'remark-gfm';
+import { ArrowLeft, RotateCcw, Loader, Copy, Play, BrainCircuit } from 'lucide-react';
 import ReviewSession from '../../components/FlashcardsStudy/ReviewSession';
 import './FlashcardsStudy.css';
 
@@ -34,11 +32,7 @@ export default function FlashcardsStudy() {
   
   const [isReviewing, setIsReviewing] = useState(false);
 
-  useEffect(() => {
-    loadData();
-  }, [topicId]);
-
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true);
     const t = await db.topics.get(topicId);
     if (!t) {
@@ -54,7 +48,11 @@ export default function FlashcardsStudy() {
       setFlashcards(cards);
     }
     setLoading(false);
-  };
+  }, [topicId, navigate]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   const handleGenerate = async () => {
     setIsGenerating(true);
@@ -131,7 +129,6 @@ export default function FlashcardsStudy() {
   const dueCards = flashcards.filter(c => !c.next_review_date || c.next_review_date <= today);
   const masteredCards = flashcards.filter(c => c.interval >= 21); // consider mastered if interval >= 21 days
   const learningCards = flashcards.filter(c => c.interval > 0 && c.interval < 21);
-  const newCards = flashcards.filter(c => c.interval === 0);
 
   const masteryPercentage = flashcards.length > 0 ? Math.round((masteredCards.length / flashcards.length) * 100) : 0;
 

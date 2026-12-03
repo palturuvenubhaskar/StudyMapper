@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { getStudentProfile, getCodingStats, getCodingProblems, saveCodingProblem, getLearningTrack, createLearningTrack, getLearningLesson, saveLearningLesson } from '../../data/repository';
-import { useToast } from '../../components/ToastProvider/ToastProvider';
+import { useToast } from '../../components/ToastProvider/toastContext';
 import {
   Code2, Loader, ChevronRight, Zap, Target, TrendingUp, BookOpen,
   CheckCircle2, Lock, Clock, History, ListOrdered, Check, ArrowRight,
@@ -132,13 +132,7 @@ export default function CodingPractice() {
     if (LANGUAGES.includes(lang)) setLearnLanguage(lang);
   }, [searchParams]);
 
-  useEffect(() => {
-    if (activeTab === 'learn') {
-      loadLearningTrack();
-    }
-  }, [activeTab, learnLanguage, profile]);
-
-  const loadLearningTrack = async () => {
+  const loadLearningTrack = useCallback(async () => {
     setTrackLoading(true);
     const profileId = profile?.id || 'guest';
     let track = await getLearningTrack(profileId, learnLanguage);
@@ -164,7 +158,13 @@ export default function CodingPractice() {
     const nextIdx = lastCompletedIdx + 1 < curriculum.length ? lastCompletedIdx + 1 : lastCompletedIdx;
     setActiveLessonIdx(nextIdx);
     setTrackLoading(false);
-  };
+  }, [learnLanguage, profile?.id]);
+
+  useEffect(() => {
+    if (activeTab === 'learn') {
+      loadLearningTrack();
+    }
+  }, [activeTab, loadLearningTrack]);
 
   const generateProblem = async () => {
     setGenerating(true);

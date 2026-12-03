@@ -32,7 +32,7 @@ export function ResetPassword() {
         const auth = getAuth();
         await verifyPasswordResetCode(auth, oobCode);
         setIsVerifying(false);
-      } catch (err) {
+      } catch {
         setError('This reset link has expired or is invalid. Please request a new one.');
         setIsVerifying(false);
       }

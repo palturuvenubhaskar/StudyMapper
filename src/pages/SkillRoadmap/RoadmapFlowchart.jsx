@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { Sparkles } from 'lucide-react';
 import { NODE_TYPES } from './data/roadmapMeta';
 

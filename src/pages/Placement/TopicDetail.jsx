@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { 
   ArrowLeft, CheckCircle, Sparkles, Lightbulb, 
   Calculator, BookMarked, Play, Bookmark, BookmarkCheck,
@@ -11,7 +11,7 @@ import MarkdownRenderer from '../../components/MarkdownRenderer/MarkdownRenderer
 import GeneratingState, { GeneratingDots } from '../../components/GeneratingState/GeneratingState';
 import './LearnMode.css';
 
-export function TopicDetail({ categoryId, topic, config, onBack, onComplete }) {
+export function TopicDetail({ categoryId, topic, config: _config, onBack, onComplete }) {
   const [content, setContent] = useState(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState(null);
@@ -19,14 +19,9 @@ export function TopicDetail({ categoryId, topic, config, onBack, onComplete }) {
   const [activeSection, setActiveSection] = useState('explanation');
   const [timeSpent, setTimeSpent] = useState(0);
   const timerRef = useRef(null);
+  const isGeneratingRef = useRef(false);
 
   const fullTopicId = `${categoryId}-${topic.id}`;
-
-  useEffect(() => {
-    loadTopicContent();
-    startTimer();
-    return () => clearInterval(timerRef.current);
-  }, [fullTopicId]);
 
   const startTimer = () => {
     timerRef.current = setInterval(() => {
@@ -34,37 +29,9 @@ export function TopicDetail({ categoryId, topic, config, onBack, onComplete }) {
     }, 60000); // Every minute
   };
 
-  const loadTopicContent = async () => {
-    try {
-      const existing = await db.placement_topic_content.where('topic_id').equals(fullTopicId).first();
-      if (existing) {
-        setContent(existing);
-      } else {
-        generateContent();
-      }
-      
-      const bookmark = await db.placement_bookmarks.where({ topic_id: fullTopicId }).first();
-      setIsBookmarked(!!bookmark);
-      
-      const progress = await db.placement_learning_progress.where({ topic_id: fullTopicId }).first();
-      if (!progress) {
-        await db.placement_learning_progress.put({
-          id: fullTopicId,
-          topic_id: fullTopicId,
-          status: 'in_progress',
-          completion_percentage: 0,
-          time_spent_minutes: 0,
-          last_studied_at: new Date().toISOString(),
-        });
-      }
-    } catch (err) {
-      console.error(err);
-      setError('Failed to load topic content: ' + err.message);
-    }
-  };
-
-  const generateContent = async () => {
-    if (isGenerating) return;
+  const generateContent = useCallback(async () => {
+    if (isGeneratingRef.current) return;
+    isGeneratingRef.current = true;
     setIsGenerating(true);
     setError(null);
     
@@ -124,9 +91,45 @@ export function TopicDetail({ categoryId, topic, config, onBack, onComplete }) {
       console.error('Failed to generate content:', err);
       setError(err.message || 'Unknown error during generation');
     } finally {
+      isGeneratingRef.current = false;
       setIsGenerating(false);
     }
-  };
+  }, [categoryId, topic, fullTopicId]);
+
+  const loadTopicContent = useCallback(async () => {
+    try {
+      const existing = await db.placement_topic_content.where('topic_id').equals(fullTopicId).first();
+      if (existing) {
+        setContent(existing);
+      } else {
+        generateContent();
+      }
+      
+      const bookmark = await db.placement_bookmarks.where({ topic_id: fullTopicId }).first();
+      setIsBookmarked(!!bookmark);
+      
+      const progress = await db.placement_learning_progress.where({ topic_id: fullTopicId }).first();
+      if (!progress) {
+        await db.placement_learning_progress.put({
+          id: fullTopicId,
+          topic_id: fullTopicId,
+          status: 'in_progress',
+          completion_percentage: 0,
+          time_spent_minutes: 0,
+          last_studied_at: new Date().toISOString(),
+        });
+      }
+    } catch (err) {
+      console.error(err);
+      setError('Failed to load topic content: ' + err.message);
+    }
+  }, [fullTopicId, generateContent]);
+
+  useEffect(() => {
+    loadTopicContent();
+    startTimer();
+    return () => clearInterval(timerRef.current);
+  }, [loadTopicContent]);
 
   const markComplete = async () => {
     await db.placement_learning_progress.update(fullTopicId, {

@@ -37,7 +37,7 @@ import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useMainPaneCompact } from '../../hooks/useMainPaneCompact';
 import SourceViewer from '../../components/SourceViewer/SourceViewer';
 import { openAICoach } from '../../components/AIAssistant/coachBridge';
-import { useToast } from '../../components/ToastProvider/ToastProvider';
+import { useToast } from '../../components/ToastProvider/toastContext';
 import GeneratingState from '../../components/GeneratingState/GeneratingState';
 import GenerationError from '../../components/GenerationError/GenerationError';
 import { ArrowLeft, RefreshCw, Bookmark, BookmarkCheck, StickyNote, Plus, Trash2, Save, ChevronDown, ChevronRight, Loader, Layers, Copy, Star, Volume2, Mic, CheckSquare, GitBranch, Pause, Square, Play, X, Clock, BookOpen, Sparkles, Wand2, Lightbulb, MessageSquare, FileText, PanelLeft } from 'lucide-react';
@@ -250,6 +250,7 @@ export default function TopicStudy() {
 
   // Reading progress: this page scrolls inside the app shell, not on the window.
   useEffect(() => {
+    const startedAt = studyStartTime.current;
     const measure = () => {
       const nodes = [
         document.scrollingElement,
@@ -276,7 +277,7 @@ export default function TopicStudy() {
       window.removeEventListener('resize', measure);
       // Log duration when leaving the page
       if (topicId) {
-        const durationSeconds = Math.floor((Date.now() - studyStartTime.current) / 1000);
+        const durationSeconds = Math.floor((Date.now() - startedAt) / 1000);
         logEvent('guest', topicId, 'topic_study', durationSeconds, null).catch(console.error);
       }
     };
@@ -319,8 +320,12 @@ export default function TopicStudy() {
   }, [displayData, collapsedSections]);
 
   const loadRequestRef = useRef(0);
+  const podcastFormatRef = useRef(podcastFormat);
+  podcastFormatRef.current = podcastFormat;
+  const requestedSourceId = searchParams.get('sourceId');
+  const requestedPageParam = searchParams.get('page');
 
-  const loadTopicData = async (id = topicId) => {
+  const loadTopicData = useCallback(async (id = topicId) => {
     const requestId = ++loadRequestRef.current;
     const isStale = () => requestId !== loadRequestRef.current;
 
@@ -381,8 +386,7 @@ export default function TopicStudy() {
           if (isStale()) return;
           setSources(subjectSources);
 
-          const requestedSourceId = searchParams.get('sourceId');
-          const requestedPage = parseInt(searchParams.get('page') || '', 10);
+          const requestedPage = parseInt(requestedPageParam || '', 10);
           const chosenSource =
             subjectSources.find((s) => s.id === requestedSourceId) || subjectSources[0] || null;
 
@@ -423,7 +427,7 @@ export default function TopicStudy() {
       setNotes(noteList);
       if (storedRecaps.length > 0) {
         setSavedRecaps(storedRecaps);
-        const matching = storedRecaps.find((r) => r.format === podcastFormat) || storedRecaps[0];
+        const matching = storedRecaps.find((r) => r.format === podcastFormatRef.current) || storedRecaps[0];
         setPodcastData(matching);
         setPodcastFormat(matching.format || 'podcast');
       }
@@ -444,9 +448,9 @@ export default function TopicStudy() {
     } finally {
       if (!isStale()) setLoading(false);
     }
-  };
+  }, [topicId, navigate, toast, requestedSourceId, requestedPageParam]);
 
-  useEffect(() => { loadTopicData(topicId); }, [topicId]);
+  useEffect(() => { loadTopicData(topicId); }, [loadTopicData, topicId]);
 
   // Refresh personal notes when AI Coach saves a message directly to this topic
   useEffect(() => {

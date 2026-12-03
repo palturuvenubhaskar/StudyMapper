@@ -3,10 +3,10 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { extractTextFromFile } from '../../core/ocr/fileParserService';
 import { extractQuestionsFromText } from '../../core/api/aiService';
 import { createQuestionBank } from '../../data/repository';
-import { useToast } from '../../components/ToastProvider/ToastProvider';
+import { useToast } from '../../components/ToastProvider/toastContext';
 import GeneratingState from '../../components/GeneratingState/GeneratingState';
 import GenerationError from '../../components/GenerationError/GenerationError';
-import { ArrowLeft, Upload, FileText, Check, Loader, Plus, Trash2, Edit2 } from 'lucide-react';
+import { ArrowLeft, Upload, FileText, Check, Loader, Plus, Trash2 } from 'lucide-react';
 import './CreateQuestionBank.css';
 
 export default function CreateQuestionBank() {

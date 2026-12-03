@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getCodingProblem, updateCodingProblem } from '../../data/repository';
 import { generateCodeReviewPrompt, generateCodingProblemPrompt, extractJson, parsePartialJsonObject, callOpenRouterStream } from '../../core/api/aiService';
-import { useToast } from '../../components/ToastProvider/ToastProvider';
+import { useToast } from '../../components/ToastProvider/toastContext';
 import { ArrowLeft, ChevronRight, CheckCircle2, FileText, Code2, Terminal, Loader } from 'lucide-react';
 import { awardXP } from '../../core/gamification/xpEngine';
 import { updateQuestProgress } from '../../core/gamification/dailyQuests';
@@ -42,12 +42,10 @@ export default function CodingWorkspace() {
   const toast = useToast();
 
   const [problem, setProblem] = useState(null);
-  const [dbRecord, setDbRecord] = useState(null);
   const [code, setCode] = useState('');
   const [language, setLanguage] = useState('Python');
   const [loading, setLoading] = useState(true);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [generatingStream, setGeneratingStream] = useState('');
   const [generationError, setGenerationError] = useState(null);
   const generationStartedRef = useRef(false);
 
@@ -76,7 +74,6 @@ export default function CodingWorkspace() {
     if (generationStartedRef.current) return;
     generationStartedRef.current = true;
     setIsGenerating(true);
-    setGeneratingStream('');
     setGenerationError(null);
 
     try {
@@ -89,7 +86,6 @@ export default function CodingWorkspace() {
         const now = Date.now();
         if (now - lastStreamUpdate < 200) return;
         lastStreamUpdate = now;
-        setGeneratingStream(textSoFar);
         // Try to parse partial JSON to update problem progressively
         const partial = parsePartialJsonObject(textSoFar);
         if (partial && Object.keys(partial).length > 0) {
@@ -155,7 +151,6 @@ export default function CodingWorkspace() {
     // previous one's generation/run state.
     generationStartedRef.current = false;
     setIsGenerating(false);
-    setGeneratingStream('');
     setGenerationError(null);
     setAiDrawerOpen(false);
     setAiStreamContent('');
@@ -197,7 +192,6 @@ export default function CodingWorkspace() {
       prevLanguageRef.current = loadedLanguage;
 
       setProblem(mergedProblem);
-      setDbRecord(pRecord);
       setLanguage(loadedLanguage);
 
       // Load saved code or starter code
@@ -216,7 +210,7 @@ export default function CodingWorkspace() {
     return () => {
       cancelled = true;
     };
-  }, [problemId, navigate, toast]);
+  }, [problemId, navigate, toast, resetTests]);
 
   // Swap in the new starter template when the user changes language, but keep
   // any edits they made in the previous language.
@@ -252,7 +246,7 @@ export default function CodingWorkspace() {
           if (Array.isArray(tcArr)) {
             tests = tcArr;
           }
-        } catch (e) {}
+        } catch {}
       }
     }
 
@@ -280,7 +274,7 @@ export default function CodingWorkspace() {
     // Save code attempt to DB
     try {
       await updateCodingProblem(problemId, { user_code: code });
-    } catch(err) { /* ignore if record doesn't exist yet */ }
+    } catch { /* ignore if record doesn't exist yet */ }
 
     const publicTests = getTestCases(false);
 
@@ -311,7 +305,7 @@ export default function CodingWorkspace() {
     // Save code attempt to DB
     try {
       await updateCodingProblem(problemId, { user_code: code });
-    } catch(err) { /* ignore if record doesn't exist yet */ }
+    } catch { /* ignore if record doesn't exist yet */ }
 
     const allTests = getTestCases(true);
 

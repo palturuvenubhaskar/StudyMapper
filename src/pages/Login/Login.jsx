@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Phone, ArrowRight, ShieldCheck, Mail, Lock, Eye, EyeOff } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
-import { useToast } from '../../components/ToastProvider/ToastProvider';
+import { useAuth } from '../../context/authState';
+import { useToast } from '../../components/ToastProvider/toastContext';
 import './Login.css';
 
 export default function Login() {

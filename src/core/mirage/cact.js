@@ -14,7 +14,7 @@ import MAP from './cactmap.js';
 import { int8Codebooks } from './cq.js';
 
 export const TAG = 0x05e12a84;
-const FP16 = 1, FP32 = 2, CQ = 3, RAW = 4;
+const FP16 = 1, FP32 = 2, CQ = 3;
 const REC = 44;
 
 // ---- half precision ---------------------------------------------------------

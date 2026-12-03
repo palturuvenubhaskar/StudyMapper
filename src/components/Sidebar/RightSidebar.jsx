@@ -4,7 +4,7 @@ import { ChevronRight, BookOpen, FileText, Trash2 } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../data/db';
 import { deleteSubject, deleteQuestionBank } from '../../data/repository';
-import { useToast } from '../../components/ToastProvider/ToastProvider';
+import { useToast } from '../../components/ToastProvider/toastContext';
 import PomodoroTimer from '../PomodoroTimer/PomodoroTimer';
 import './RightSidebar.css';
 

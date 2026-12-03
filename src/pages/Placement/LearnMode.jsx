@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import {
@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { db } from '../../data/db';
 import { TopicDetail } from './TopicDetail';
-import { usePlacementState } from '../../context/PlacementStateContext';
+import { usePlacementState } from '../../context/navigationState';
 import { TRACKS_BY_ID } from './placementCatalog';
 import './LearnMode.css';
 
@@ -57,20 +57,20 @@ export default function LearnMode() {
     return () => saveState(stateRef.current);
   }, [saveState]);
 
-  useEffect(() => {
-    if (config) {
-      loadProgress();
-    }
-  }, [categoryId, config]);
-
-  const loadProgress = async () => {
+  const loadProgress = useCallback(async () => {
     if (!config) return;
     const topicIds = config.topics.map(t => `${categoryId}-${t.id}`);
     const progress = await db.placement_learning_progress.where('topic_id').anyOf(topicIds).toArray();
     const map = {};
     progress.forEach(p => { map[p.topic_id] = p; });
     setTopicsProgress(map);
-  };
+  }, [categoryId, config]);
+
+  useEffect(() => {
+    if (config) {
+      loadProgress();
+    }
+  }, [config, loadProgress]);
 
   const getTopicStatus = (topicId) => {
     const fullId = `${categoryId}-${topicId}`;

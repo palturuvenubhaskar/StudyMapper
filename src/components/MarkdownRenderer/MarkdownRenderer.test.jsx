@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import MarkdownRenderer, { normalizeMathMarkdown } from './MarkdownRenderer';
+import MarkdownRenderer from './MarkdownRenderer';
+import { normalizeMathMarkdown } from './mathMarkdown';
 
 describe('MarkdownRenderer mermaid integration', () => {
   it('turns a fenced mermaid block into a diagram instead of a code block', async () => {

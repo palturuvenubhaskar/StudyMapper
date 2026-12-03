@@ -3,15 +3,13 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { getStudentProfile, saveStudentProfile, getRoadmapForProfile, createRoadmap, getSkillsForRoadmap, updateRoadmapSkill, deleteRoadmapSkill, addRoadmapSkill, deleteRoadmap } from '../../data/repository';
 import { callOpenRouter, generateRoadmapPrompt, extractJson } from '../../core/api/aiService';
 import { ALL_ROADMAPS } from './data/roadmapCatalog';
-import { useToast } from '../../components/ToastProvider/ToastProvider';
+import { useToast } from '../../components/ToastProvider/toastContext';
 import GeneratingState from '../../components/GeneratingState/GeneratingState';
 import GenerationError from '../../components/GenerationError/GenerationError';
 import ProfileSetup from './ProfileSetup';
 import RoadmapBrowser from './RoadmapBrowser';
 import RoadmapDetail from './RoadmapDetail';
-import MarkdownRenderer from '../../components/MarkdownRenderer/MarkdownRenderer';
-import remarkGfm from 'remark-gfm';
-import { ArrowLeft, MapPin, CheckCircle2, Circle, Clock, ChevronDown, ChevronUp, Trash2, Plus, RefreshCw, Sparkles, Loader, GripVertical, ArrowRight } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Circle, Clock, ChevronDown, ChevronUp, Trash2, Plus, RefreshCw, Sparkles, ArrowRight } from 'lucide-react';
 import './SkillRoadmap.css';
 
 export default function SkillRoadmap() {

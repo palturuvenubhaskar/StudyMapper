@@ -31,7 +31,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { openAICoach } from '../../components/AIAssistant/coachBridge';
-import { useToast } from '../../components/ToastProvider/ToastProvider';
+import { useToast } from '../../components/ToastProvider/toastContext';
 import './SubjectView.css';
 import './SubjectViewNew.css';
 

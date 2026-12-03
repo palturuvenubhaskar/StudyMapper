@@ -1,7 +1,7 @@
 // Mirage image encoder, feature-pyramid neck, proposal / mask heads and the
 // box-reference slots, following the published forward pass.
 import {
-  rmsnorm, linear, dwconv3, conv3, up2, addInPlace, maskGrid, softmaxInPlace,
+  rmsnorm, linear, dwconv3, up2, addInPlace, maskGrid, softmaxInPlace,
   silu, gelu, sigmoid, mapInPlace, EPS,
 } from './ops.js';
 import { fwht } from './cact.js';
