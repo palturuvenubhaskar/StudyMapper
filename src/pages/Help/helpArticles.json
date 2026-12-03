@@ -2,71 +2,259 @@
   {
     "id": "getting-started-1",
     "category": "getting-started",
-    "title": "How to create your first subject",
-    "excerpt": "Learn how to set up a new subject and organize your study materials.",
-    "content": "To create your first subject..."
+    "title": "Create and organize your first subject",
+    "readTime": "2 min read",
+    "excerpt": "Set up a subject workspace, import PDFs or slides, and break your syllabus into studyable topics.",
+    "content": "Every course in StudyMapper starts as a subject workspace where uploaded materials, generated notes, flashcard decks, and question banks live side by side.",
+    "sections": [
+      {
+        "id": "create-subject",
+        "heading": "Add a subject and syllabus",
+        "paragraphs": [
+          "Open New Subject from the sidebar or dashboard toolbar. Give your subject a clear title, pick a folder color, and optionally add a syllabus overview or upcoming exam date so the planner can weight your schedule."
+        ],
+        "steps": [
+          "Select + New Subject from the top bar or sidebar rail.",
+          "Enter the course title, exam date (optional), and upload PDFs, DOCX files, slides, or pasted notes.",
+          "Review the extracted units and topics, then save to open your Subject View."
+        ]
+      },
+      {
+        "id": "manage-sources",
+        "heading": "Attach extra files anytime",
+        "paragraphs": [
+          "You can upload more lecture slides, textbooks, or problem sets inside Subject View under Sources. Attached materials are indexed locally in IndexedDB and grounded automatically when you generate notes or ask AI Coach."
+        ]
+      }
+    ],
+    "tip": "Keep one PDF or chapter per unit when possible — smaller source chunks produce sharper citations and faster topic generation."
   },
   {
     "id": "getting-started-2",
     "category": "getting-started",
-    "title": "Understanding the offline-first approach",
-    "excerpt": "How StudyMapper keeps your data safe and accessible without internet.",
-    "content": "StudyMapper is built as an offline-first application..."
+    "title": "How offline-first storage keeps your work safe",
+    "readTime": "2 min read",
+    "excerpt": "Understand how StudyMapper stores subjects, notes, flashcards, and progress locally in your browser.",
+    "content": "StudyMapper stores all study workspaces directly in your browser using IndexedDB (via Dexie), so opening subjects, reading generated notes, reviewing flashcards, and tracking study streaks work with zero network latency and continue working offline.",
+    "sections": [
+      {
+        "id": "what-is-local",
+        "heading": "What stays on your device",
+        "paragraphs": [
+          "Your subjects, units, generated topic notes, flashcard review history, question banks, Pomodoro sessions, coding workspaces, and study planner schedules live inside your browser's local database."
+        ],
+        "bullets": [
+          "Reading existing notes, flashcards, bookmarks, and planner events works completely offline.",
+          "Only AI generation actions (creating new notes, AI Coach replies, oral roleplay, or code review) require an active internet connection.",
+          "Data stays tied to the browser profile you study in — back it up regularly if you switch devices."
+        ]
+      }
+    ],
+    "tip": "Use Account Settings -> Export Backup whenever you want a portable JSON snapshot before clearing browser site data."
+  },
+  {
+    "id": "getting-started-3",
+    "category": "getting-started",
+    "title": "Workspace shortcuts and split-screen AI Coach",
+    "readTime": "2 min read",
+    "excerpt": "Jump anywhere with Command Palette and keep the AI Coach docked beside notes or coding exercises.",
+    "content": "StudyMapper is designed around fast keyboard jumping and side-by-side coaching so you do not lose your place while studying.",
+    "sections": [
+      {
+        "id": "shortcuts",
+        "heading": "Built-in navigation shortcuts",
+        "bullets": [
+          "Press Ctrl+K (or Cmd+K on macOS) anywhere to search subjects, topics, tools, and guides.",
+          "Click Ask AI Coach in the dark left rail (or Subject/Topic toolbars) to dock the assistant beside your page.",
+          "Drag the resize handle between the main workspace and AI Coach pane, or click Expand for a full-width coaching view."
+        ]
+      }
+    ],
+    "tip": "While reading Topic Notes, highlight any confusing sentence to trigger the inline Ask AI Coach or Explain Simply popover."
   },
   {
     "id": "ai-features-1",
     "category": "ai-features",
-    "title": "How AI note generation works",
-    "excerpt": "Understanding the AI-powered note generation and streaming.",
-    "content": "StudyMapper uses OpenRouter to stream AI-generated notes..."
+    "title": "Generate structured notes, quizzes, and visual explainers",
+    "readTime": "3 min read",
+    "excerpt": "Tune depth and audience level before streaming notes, then convert any topic into practice.",
+    "content": "Inside any Topic Study page, you can choose how deep and technical generated notes should be, watch sections stream live with diagrams, and turn finished notes into practice material in one click.",
+    "sections": [
+      {
+        "id": "tuning-depth",
+        "heading": "Choose depth and audience level",
+        "paragraphs": [
+          "Before generating notes on an empty topic, pick Concise, Balanced, or Comprehensive depth alongside Intro, Exam-ready, or Deep-dive level. Uploaded subject sources are automatically matched to keep examples grounded in your syllabus."
+        ]
+      },
+      {
+        "id": "turn-into",
+        "heading": "Turn notes into active practice",
+        "bullets": [
+          "Quick Quiz creates 5 targeted recall questions from the current topic.",
+          "Concept Web builds a visual Mermaid diagram linking key definitions and relationships.",
+          "Podcast Script generates a conversational audio recap you can play from the persistent mini-player.",
+          "Explain Visually creates step-by-step narrated slides for difficult concepts."
+        ]
+      }
+    ]
   },
   {
     "id": "ai-features-2",
     "category": "ai-features",
-    "title": "Model fallback system",
-    "excerpt": "What happens when an AI model fails or times out.",
-    "content": "When a primary model fails..."
+    "title": "Model fallback chain and Tutor Me modes",
+    "readTime": "3 min read",
+    "excerpt": "How StudyMapper routes around rate-limited models and switches between Direct answers and Socratic coaching.",
+    "content": "AI requests route through a fallback pipeline and let you decide whether the assistant answers directly or guides you step by step.",
+    "sections": [
+      {
+        "id": "fallback-pipeline",
+        "heading": "Automatic model fallback",
+        "paragraphs": [
+          "If a primary free model times out, hits a rate limit, or returns malformed JSON, StudyMapper automatically tries the next available model in the fallback chain before showing an error banner."
+        ]
+      },
+      {
+        "id": "tutor-modes",
+        "heading": "Direct vs. Tutor Me (Socratic) mode",
+        "bullets": [
+          "Direct mode delivers complete explanations, formulas, and worked examples right away.",
+          "Tutor Me mode guides you with hints, questions, and quick checks before revealing full solutions.",
+          "Use the Source selector above the AI Coach input to restrict citations to your current subject materials."
+        ]
+      }
+    ],
+    "tip": "You can also switch between preset teaching styles (Default Coach, Exam Prepper, Concept Builder) or define custom instructions inside AI Coach."
   },
   {
     "id": "study-tools-1",
     "category": "study-tools",
-    "title": "Using the Pomodoro Timer",
-    "excerpt": "Maximize focus with built-in Pomodoro technique.",
-    "content": "The Pomodoro Timer..."
+    "title": "Plan revision blocks with Study Planner and Pomodoro",
+    "readTime": "3 min read",
+    "excerpt": "Build an adaptive exam schedule, edit tasks using plain English, and run focused study timers.",
+    "content": "Combine the Study Planner calendar with the built-in Pomodoro timer to turn syllabus topics into realistic daily blocks.",
+    "sections": [
+      {
+        "id": "adaptive-planner",
+        "heading": "Adaptive plans & natural-language edits",
+        "steps": [
+          "Open Study Planner from the sidebar and pick your exam target date or weekly availability.",
+          "Generate an adaptive plan to balance weak topics, high-weight subjects, and revision intervals.",
+          "Type plain-English edits like \"Move Friday's OS revision to Thursday evening\" in the quick command bar to reschedule tasks."
+        ]
+      },
+      {
+        "id": "export-calendar",
+        "heading": "Export to Google or Apple Calendar",
+        "paragraphs": [
+          "Click Export .ics in the Study Planner header to download your planned sessions as standard calendar events."
+        ]
+      }
+    ]
   },
   {
     "id": "study-tools-2",
     "category": "study-tools",
-    "title": "Creating effective flashcards",
-    "excerpt": "Tips for generating and using flashcards with spaced repetition.",
-    "content": "Flashcards are a powerful tool..."
+    "title": "Flashcards, Spaced Repetition, and Practice Arcade",
+    "readTime": "3 min read",
+    "excerpt": "Master recall with interval scheduling in Spaced Hub and fast timed drills in Practice Arcade.",
+    "content": "StudyMapper pairs spaced-repetition intervals with short arcade drills so you retain material past cramming week.",
+    "sections": [
+      {
+        "id": "spaced-repetition",
+        "heading": "Reviewing in Spaced Hub",
+        "paragraphs": [
+          "Each card you rate (Again, Hard, Good, Easy) updates its next review date automatically. Missed quiz questions can also be converted directly into flashcards from your quiz summary."
+        ]
+      },
+      {
+        "id": "arcade-modes",
+        "heading": "Warm up in Practice Arcade",
+        "bullets": [
+          "Blitz tests rapid recall under a 60-second clock with combo multipliers.",
+          "Survival gives you three hearts to push for a high streak without losing accuracy.",
+          "Filter any Arcade run by specific subjects, decks, or question banks."
+        ]
+      }
+    ]
   },
   {
     "id": "coding-1",
     "category": "coding",
-    "title": "How code evaluation works",
-    "excerpt": "Understanding AI-based code evaluation without a backend server.",
-    "content": "Since StudyMapper is client-side only..."
+    "title": "Using Coding Practice, Learning Tracks, and AI review",
+    "readTime": "3 min read",
+    "excerpt": "Write and test solutions in the built-in editor, follow guided lessons, and inspect failures.",
+    "content": "Coding Practice includes both timed algorithmic challenges with test suites and step-by-step Language Learning Tracks.",
+    "sections": [
+      {
+        "id": "code-runner",
+        "heading": "Running and checking code",
+        "bullets": [
+          "JavaScript runs directly inside a sandboxed worker against visible and hidden test cases.",
+          "Other languages (Python, Java, C++, etc.) and Learning Track exercises use AI-powered evaluation for logical correctness, edge cases, and complexity feedback.",
+          "Click Explain failure on a failing test case or Check my code in a lesson to get targeted hints without spoilers."
+        ]
+      }
+    ]
   },
   {
     "id": "account-1",
     "category": "account",
-    "title": "Exporting your data",
-    "excerpt": "How to download all your study data for backup or portability.",
-    "content": "You can export your data from Account Settings..."
+    "title": "Exporting backups and managing Account Settings",
+    "readTime": "2 min read",
+    "excerpt": "Download a full JSON backup of your subjects, notes, flashcards, and planner history anytime.",
+    "content": "Because StudyMapper keeps your study library locally, exporting periodic backups gives you full portability across browsers or machines.",
+    "sections": [
+      {
+        "id": "export-data",
+        "heading": "Download or restore a backup",
+        "steps": [
+          "Open Settings from the sidebar bottom rail or account menu.",
+          "Navigate to Data & Privacy -> Export All Data.",
+          "Save the generated .json archive to your device or cloud drive."
+        ]
+      }
+    ],
+    "tip": "Account Settings also lets you switch between Light paper mode and Dark charcoal mode or reset UI tour prompts."
   },
   {
     "id": "troubleshooting-1",
     "category": "troubleshooting",
-    "title": "Fixing IndexedDB issues",
-    "excerpt": "What to do when local storage fails or data disappears.",
-    "content": "If you encounter IndexedDB issues..."
+    "title": "Fixing browser storage or missing subject data",
+    "readTime": "2 min read",
+    "excerpt": "Recover from private-window eviction, full browser storage quotas, or IndexedDB lock errors.",
+    "content": "Most missing-data alerts occur when studying inside Private/Incognito tabs or when multiple tabs upgrade the local database simultaneously.",
+    "sections": [
+      {
+        "id": "checklist",
+        "heading": "Quick recovery steps",
+        "steps": [
+          "Confirm you are in the same regular (non-Incognito) browser profile where you created your subjects.",
+          "Close duplicate StudyMapper tabs and reload the page to release any pending IndexedDB schema lock.",
+          "Check browser site permissions so local storage / IndexedDB is allowed for this origin.",
+          "If storage quota is tight, remove large unused source PDFs from old subjects in Subject View."
+        ]
+      }
+    ]
   },
   {
     "id": "troubleshooting-2",
     "category": "troubleshooting",
-    "title": "AI generation errors",
-    "excerpt": "Common AI errors and how to resolve them.",
-    "content": "If AI generation fails..."
+    "title": "Resolving AI generation and PDF parsing errors",
+    "readTime": "3 min read",
+    "excerpt": "Fix stalled streams, upstream model 503/429 errors, and scanned PDFs that need OCR.",
+    "content": "When AI generation or document upload fails, the error card shows the underlying reason and lets you retry without losing typed inputs.",
+    "sections": [
+      {
+        "id": "common-fixes",
+        "heading": "Common causes & fixes",
+        "bullets": [
+          "503 / Proxy unreachable or offline: check your internet connection or verify the AI proxy environment configuration.",
+          "429 Rate limit / Empty fallback: wait 15–30 seconds and click Retry — free upstream providers occasionally throttle bursts.",
+          "Empty or scanned PDF: StudyMapper falls back to local OCR and vision extraction for image-only pages; ensure the PDF is not password-encrypted."
+        ]
+      }
+    ],
+    "tip": "Still stuck? Open Support (/support) to log a ticket with your steps so we can help."
   }
 ]

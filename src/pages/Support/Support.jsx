@@ -104,9 +104,9 @@ export function Support() {
             <MessageSquare size={16} />
             Browse Help Center
           </Link>
-          <a href="mailto:support@studymapper.app" className="support-link">
+          <a href="mailto:palturuvenubhaskar@gmail.com" className="support-link">
             <Mail size={16} />
-            support@studymapper.app
+            palturuvenubhaskar@gmail.com
           </a>
         </div>
       </div>

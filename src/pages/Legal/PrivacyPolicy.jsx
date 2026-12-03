@@ -101,7 +101,7 @@ export function PrivacyPolicy() {
           If you have any questions about this Privacy Policy, please contact us at:
         </p>
         <ul>
-          <li>Email: privacy@studymapper.app</li>
+          <li>Email: <a href="mailto:palturuvenubhaskar@gmail.com">palturuvenubhaskar@gmail.com</a></li>
           <li>Support: <Link to="/support">Submit a ticket</Link></li>
         </ul>
       </section>

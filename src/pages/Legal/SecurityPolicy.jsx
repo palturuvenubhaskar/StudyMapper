@@ -53,7 +53,7 @@ export function SecurityPolicy() {
           please report it to us immediately:
         </p>
         <ul>
-          <li>Email: security@studymapper.app</li>
+          <li>Email: <a href="mailto:palturuvenubhaskar@gmail.com">palturuvenubhaskar@gmail.com</a></li>
           <li>Include detailed steps to reproduce the vulnerability</li>
           <li>Allow us reasonable time to address the issue before public disclosure</li>
           <li>We commit to acknowledging reports within 48 hours</li>

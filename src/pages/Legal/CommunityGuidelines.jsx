@@ -69,7 +69,7 @@ export function CommunityGuidelines() {
         <p>If you encounter content or behavior that violates these guidelines:</p>
         <ul>
           <li>Use the in-app "Report" button on shared content or user profiles</li>
-          <li>Contact us at: support@studymapper.app</li>
+          <li>Contact us at: <a href="mailto:palturuvenubhaskar@gmail.com">palturuvenubhaskar@gmail.com</a></li>
           <li>Include specific details, screenshots, and context</li>
           <li>Reports are confidential and reviewed within 24 hours</li>
         </ul>
