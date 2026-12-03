@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { 
-  ArrowLeft, CheckCircle, Sparkles, Lightbulb, 
+  ArrowLeft, CheckCircle, AlertCircle, RefreshCw, Lightbulb, 
   Calculator, BookMarked, Play, Bookmark, BookmarkCheck,
   Clock, BookOpen
 } from 'lucide-react';
@@ -164,7 +164,7 @@ export function TopicDetail({ categoryId, topic, config: _config, onBack, onComp
     { id: 'explanation', label: 'Concept', icon: BookMarked },
     { id: 'formulas', label: 'Formulas', icon: Calculator },
     { id: 'examples', label: 'Examples', icon: Lightbulb },
-    { id: 'tips', label: 'Tips', icon: Sparkles },
+    { id: 'tips', label: 'Tips', icon: BookOpen },
   ];
 
   if (error) {
@@ -175,7 +175,7 @@ export function TopicDetail({ categoryId, topic, config: _config, onBack, onComp
         </div>
         <div className="topic-content-area" style={{ padding: '2rem', textAlign: 'center', color: 'var(--danger)' }}>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem' }}>
-            <Sparkles size={48} />
+            <AlertCircle size={48} />
             <h2>Generation Failed</h2>
             <p>{error}</p>
             <button onClick={generateContent} className="btn btn-primary">Try Again</button>
@@ -294,7 +294,7 @@ export function TopicDetail({ categoryId, topic, config: _config, onBack, onComp
         </div>
         <div className="footer-actions">
           <button onClick={generateContent} className="btn btn-secondary" disabled={isGenerating}>
-            <Sparkles size={16} />
+            <RefreshCw size={16} />
             {isGenerating ? 'Generating...' : 'Regenerate'}
           </button>
           <Link to={`/placement/${categoryId}/test?topic=${topic.id}`} className="btn btn-primary">

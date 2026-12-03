@@ -18,7 +18,6 @@ import {
   Play,
   RefreshCw,
   Search,
-  Sparkles,
   X,
 } from 'lucide-react';
 import MarkdownRenderer from '../../components/MarkdownRenderer/MarkdownRenderer';
@@ -542,7 +541,7 @@ export default function QuestionBankView() {
 
               {!isActive && !selectedQuestion.answer && !activeError && (
                 <div className="qb-no-answer">
-                  <span className="qb-no-answer-icon"><Sparkles size={18} /></span>
+                  <span className="qb-no-answer-icon"><FileText size={18} /></span>
                   <div className="qb-no-answer-copy">
                     <h3>No answer yet</h3>
                     <p>Generate a clear, exam-ready answer for this question.</p>
@@ -551,7 +550,7 @@ export default function QuestionBankView() {
                     className="btn btn-primary btn-sm"
                     onClick={() => generateAnswer(selectedQuestion, selectedQuestion.detailPreference || 'simple')}
                   >
-                    <Sparkles size={14} /> Generate answer
+                    <RefreshCw size={14} /> Generate answer
                   </button>
                 </div>
               )}

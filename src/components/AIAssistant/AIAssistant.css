@@ -1344,10 +1344,6 @@ body:has(.cookie-banner) .ai-fab {
   gap: 6px;
 }
 
-.coach-spark-icon {
-  color: var(--brand-sf-lemon-700);
-}
-
 .coach-subtitle {
   margin: 0;
   font-size: 0.84rem;

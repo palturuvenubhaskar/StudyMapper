@@ -2,7 +2,7 @@ import MarkdownRenderer from '../../../components/MarkdownRenderer/MarkdownRende
 import { GeneratingDots } from '../../../components/GeneratingState/GeneratingState';
 import GenerationError from '../../../components/GenerationError/GenerationError';
 import remarkGfm from 'remark-gfm';
-import { ChevronDown, ChevronRight, Sparkles, Zap, Clock, Database, FileText } from 'lucide-react';
+import { ChevronDown, ChevronRight, Zap, Clock, Database, FileText } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import { HintsSection } from './HintsSection';
 
@@ -165,7 +165,7 @@ export default function ProblemPanel({ problem, isGenerating = false, generation
         {isGenerating && (
           <div className="generating-banner" role="status" aria-live="polite">
             <div className="generating-banner-icon" aria-hidden="true">
-              <Sparkles size={17} strokeWidth={2.2} />
+              <Zap size={17} strokeWidth={2.2} />
             </div>
 
             <div className="generating-banner-content">

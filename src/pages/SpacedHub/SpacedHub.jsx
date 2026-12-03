@@ -8,7 +8,7 @@ import {
   Play,
   Plus,
   Search,
-  Sparkles,
+  Zap,
   Trophy,
   X,
 } from 'lucide-react';
@@ -221,7 +221,7 @@ export default function SpacedHub() {
           <div className="spaced-stat-card spaced-stat-card--new">
             <div className="spaced-stat-top">
               <span className="spaced-stat-label">New</span>
-              <Sparkles size={16} aria-hidden="true" />
+              <Zap size={16} aria-hidden="true" />
             </div>
             <div className="spaced-stat-value tabular-nums">{globalStats.newCards}</div>
             <div className="spaced-stat-sub">unseen cards</div>

@@ -26,7 +26,7 @@ import {
   Loader,
   Mic,
   Plus,
-  Sparkles,
+  MessageSquare,
   Timer,
   Trash2,
 } from 'lucide-react';
@@ -400,7 +400,7 @@ export default function SubjectView() {
           data-modality="tutor"
           onClick={handleOpenSubjectCoach}
         >
-          <span className="sv-tool-icon" aria-hidden="true"><Sparkles size={15} /></span>
+          <span className="sv-tool-icon" aria-hidden="true"><MessageSquare size={15} /></span>
           <span className="sv-tool-text">
             <strong>AI Coach</strong>
             <small>Scoped to subject</small>

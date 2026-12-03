@@ -6,7 +6,7 @@ import { useToast } from '../../components/ToastProvider/toastContext';
 import GenerationError from '../../components/GenerationError/GenerationError';
 import MarkdownRenderer from '../../components/MarkdownRenderer/MarkdownRenderer';
 import remarkGfm from 'remark-gfm';
-import { ArrowLeft, Loader, RefreshCw, Send, MessageSquare, BookOpen, Target, Sparkles } from 'lucide-react';
+import { ArrowLeft, Loader, RefreshCw, Send, MessageSquare, BookOpen, Target, Layers } from 'lucide-react';
 import './Placement.css';
 import { usePlacementState } from '../../context/navigationState';
 
@@ -151,7 +151,7 @@ export default function HRInterview() {
             onChange={(e) => setTestScope(e.target.value)}
           />
           <div className="scope-card">
-            <Sparkles size={20} />
+            <Layers size={20} />
             <div>
               <strong>Full Test</strong>
               <span>All topics mixed together</span>

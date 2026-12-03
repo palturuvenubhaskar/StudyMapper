@@ -521,13 +521,6 @@
     font-size: clamp(2.1rem, 8vw, 2.8rem);
   }
 
-  .lp-cta-doodle {
-    top: 20px;
-    right: 20px;
-    width: 40px;
-    height: 40px;
-  }
-
   .lp-footer {
     padding: 48px 20px 22px;
   }
@@ -648,10 +641,6 @@
 
   .lp-cta-actions .lp-btn {
     width: 100%;
-  }
-
-  .lp-cta-doodle {
-    display: none;
   }
 }
 

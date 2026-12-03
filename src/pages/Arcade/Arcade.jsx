@@ -9,7 +9,6 @@ import {
   Flame,
   RotateCcw,
   ArrowLeft,
-  Sparkles,
   CheckCircle2,
 } from 'lucide-react';
 import {
@@ -530,7 +529,7 @@ export default function Arcade() {
             <div className="arc-summary" data-testid="arcade-run-summary">
               {runSummary.isNewBest && (
                 <span className="arc-new-best">
-                  <Sparkles size={14} aria-hidden="true" />
+                  <Trophy size={14} aria-hidden="true" />
                   New Personal Best!
                 </span>
               )}

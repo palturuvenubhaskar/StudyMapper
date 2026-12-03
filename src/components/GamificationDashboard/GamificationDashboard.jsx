@@ -11,7 +11,6 @@ import {
   Trophy,
   Share2,
   Calendar,
-  Sparkles,
   Timer,
   Flame,
   TerminalSquare,
@@ -269,7 +268,7 @@ export default function GamificationDashboard({ userId = 'guest' }) {
             <span className={`gamification-panel-meta ${allQuestsComplete ? 'is-complete' : ''}`}>
               {allQuestsComplete ? (
                 <>
-                  <Sparkles size={12} aria-hidden="true" /> All done
+                  <Check size={12} aria-hidden="true" /> All done
                 </>
               ) : (
                 `${questsDone} of ${quests.length} done`

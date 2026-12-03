@@ -25,7 +25,7 @@ import {
   Hourglass,
   ChevronLeft,
   ChevronRight,
-  Sparkles,
+  MessageSquare,
   Send,
   Plus,
   Filter,
@@ -583,7 +583,7 @@ export default function StudyPlanner() {
           <section className="sp-panel sp-nl-card" aria-label="Natural-language scheduler">
             <form className="sp-nl-form" onSubmit={handleNaturalLanguageSubmit}>
               <span className="sp-nl-icon" aria-hidden="true">
-                <Sparkles size={16} />
+                <MessageSquare size={16} />
               </span>
               <input
                 type="text"

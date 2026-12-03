@@ -6,10 +6,10 @@ import {
   Award,
   BookOpen,
   ChevronDown,
+  Compass,
   FileText,
   Play,
   Plus,
-  Sparkles,
   Timer,
   Upload,
 } from 'lucide-react';
@@ -271,7 +271,7 @@ export default function Dashboard() {
                       aria-pressed={guided}
                       onClick={() => setGuided((v) => !v)}
                     >
-                      <Sparkles size={13} />
+                      <Compass size={13} />
                       <span>Guided study</span>
                     </button>
                     <button

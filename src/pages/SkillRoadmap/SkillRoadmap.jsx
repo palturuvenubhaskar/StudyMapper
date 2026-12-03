@@ -9,7 +9,7 @@ import GenerationError from '../../components/GenerationError/GenerationError';
 import ProfileSetup from './ProfileSetup';
 import RoadmapBrowser from './RoadmapBrowser';
 import RoadmapDetail from './RoadmapDetail';
-import { ArrowLeft, CheckCircle2, Circle, Clock, ChevronDown, ChevronUp, Trash2, Plus, RefreshCw, Sparkles, ArrowRight } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Circle, Clock, ChevronDown, ChevronUp, Trash2, Plus, RefreshCw, ArrowRight } from 'lucide-react';
 import './SkillRoadmap.css';
 
 export default function SkillRoadmap() {
@@ -199,10 +199,10 @@ export default function SkillRoadmap() {
 
       <div style={{ marginBottom: '32px' }}>
         <h1 className="roadmap-title" style={{ marginBottom: '8px' }}>
-          <Sparkles size={28} /> Custom AI Roadmap
+          Custom AI Roadmap
         </h1>
         {roadmap && roadmap.career_goal && (
-          <p style={{ color: 'var(--text-secondary)', fontSize: '1.1rem', marginLeft: '36px' }}>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '1.1rem' }}>
             Goal: <strong style={{ color: 'var(--text-primary)' }}>{roadmap.career_goal}</strong>
           </p>
         )}

@@ -13,7 +13,7 @@ import {
   Search,
   ShieldCheck,
   Smartphone,
-  Sparkles,
+  Plus,
   Sprout,
   Wrench,
   X,
@@ -174,7 +174,7 @@ export default function RoadmapBrowser({ onSelectRoadmap, onGenerateCustom }) {
           </p>
         </div>
         <button type="button" className="btn rm-create" onClick={onGenerateCustom}>
-          <Sparkles size={16} aria-hidden="true" />
+          <Plus size={16} aria-hidden="true" />
           Create custom roadmap
         </button>
       </header>
@@ -262,7 +262,7 @@ export default function RoadmapBrowser({ onSelectRoadmap, onGenerateCustom }) {
               {savedOnly ? 'Browse all roadmaps' : 'Clear filters'}
             </button>
             <button type="button" className="btn btn-primary" onClick={onGenerateCustom}>
-              <Sparkles size={16} aria-hidden="true" />
+              <Plus size={16} aria-hidden="true" />
               Create custom roadmap
             </button>
           </div>

@@ -1,4 +1,4 @@
-import { X, Sparkles } from 'lucide-react';
+import { X, MessageSquare } from 'lucide-react';
 import MarkdownRenderer from '../../../components/MarkdownRenderer/MarkdownRenderer';
 import GeneratingState from '../../../components/GeneratingState/GeneratingState';
 import GenerationError from '../../../components/GenerationError/GenerationError';
@@ -19,7 +19,7 @@ export default function AITutorDrawer({ isOpen, onClose, streamContent, isAnalyz
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 20px', borderBottom: '1px solid var(--border-light)' }}>
         <h2 style={{ margin: 0, fontSize: '16px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--accent-brand)' }}>
-          <Sparkles size={18} />
+          <MessageSquare size={18} />
           AI Tutor 
           <span style={{ fontSize: '12px', fontWeight: 'normal', color: 'var(--text-muted)', background: 'var(--bg-panel)', padding: '2px 6px', borderRadius: '4px' }}>
             {mode === 'explain-error' ? 'Debugging' : 'Code Review'}
