@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { User, ShieldCheck, Bell, Database, Palette, ChevronDown } from 'lucide-react';
+import { User, ShieldCheck, Bell, Database, Palette, ChevronDown, Cpu } from 'lucide-react';
 import { useAuth } from '../../context/authState';
 
 const groups = [
@@ -16,6 +16,7 @@ const groups = [
     items: [
       { id: 'notifications', label: 'Notifications', description: 'What reaches you', icon: Bell, path: '/settings/notifications' },
       { id: 'appearance', label: 'Appearance', description: 'Theme, type and spacing', icon: Palette, path: '/settings/appearance' },
+      { id: 'ai', label: 'AI & models', description: 'On-device AI model', icon: Cpu, path: '/settings/ai' },
     ],
   },
   {

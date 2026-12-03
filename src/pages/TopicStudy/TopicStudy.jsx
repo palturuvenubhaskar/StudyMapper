@@ -34,6 +34,7 @@ import {
   generateConceptWebPrompt,
 } from '../../core/api/aiService';
 import { findBestMatchingPage } from '../../core/ocr/fileParserService';
+import { explainWithLocalModel, getLocalModelStatus, subscribeLocalModelStatus } from '../../core/api/localModelService';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useMainPaneCompact } from '../../hooks/useMainPaneCompact';
 import SourceViewer from '../../components/SourceViewer/SourceViewer';
@@ -41,7 +42,7 @@ import { openAICoach } from '../../components/AIAssistant/coachBridge';
 import { useToast } from '../../components/ToastProvider/toastContext';
 import GeneratingState from '../../components/GeneratingState/GeneratingState';
 import GenerationError from '../../components/GenerationError/GenerationError';
-import { ArrowLeft, RefreshCw, Bookmark, BookmarkCheck, StickyNote, Plus, Trash2, Save, ChevronDown, ChevronRight, Loader, Layers, Copy, Star, Volume2, Mic, CheckSquare, GitBranch, Pause, Square, Play, X, Clock, BookOpen, Eye, Wand2, Lightbulb, MessageSquare, FileText, PanelLeft } from 'lucide-react';
+import { ArrowLeft, RefreshCw, Bookmark, BookmarkCheck, StickyNote, Plus, Trash2, Save, ChevronDown, ChevronRight, Loader, Layers, Copy, Star, Volume2, Mic, CheckSquare, GitBranch, Pause, Square, Play, X, Clock, BookOpen, Eye, Wand2, Lightbulb, MessageSquare, FileText, PanelLeft, Cpu } from 'lucide-react';
 import MarkdownRenderer from '../../components/MarkdownRenderer/MarkdownRenderer';
 import MermaidRenderer from '../../components/MarkdownRenderer/MermaidRenderer';
 import YouTubeLinker from '../../components/YouTubeLinker/YouTubeLinker';
@@ -213,6 +214,10 @@ export default function TopicStudy() {
   const [turnIntoScope, setTurnIntoScope] = useState('full');
   const [isGeneratingFlashcards, setIsGeneratingFlashcards] = useState(false);
   const [selectionPopover, setSelectionPopover] = useState(null);
+  const [localExplanation, setLocalExplanation] = useState({ state: 'idle', text: '', error: '' });
+  const [localModelStatus, setLocalModelStatus] = useState(getLocalModelStatus);
+
+  useEffect(() => subscribeLocalModelStatus(setLocalModelStatus), []);
 
   // Split-Screen Persistent Source Viewer state
   const [sources, setSources] = useState([]);
@@ -528,6 +533,7 @@ export default function TopicStudy() {
 
   const clearSelectionPopover = useCallback(() => {
     setSelectionPopover(null);
+    setLocalExplanation({ state: 'idle', text: '', error: '' });
     const sel = window.getSelection?.();
     if (sel && !sel.isCollapsed) {
       try {
@@ -537,6 +543,18 @@ export default function TopicStudy() {
       }
     }
   }, []);
+
+  const explainSelectionLocally = async (snippet) => {
+    setLocalExplanation({ state: 'loading', text: '', error: '' });
+    try {
+      await explainWithLocalModel(topic?.title || 'Topic', snippet, (token) => {
+        setLocalExplanation((current) => ({ ...current, text: current.text + token }));
+      });
+      setLocalExplanation((current) => ({ ...current, state: 'ready' }));
+    } catch (error) {
+      setLocalExplanation({ state: 'error', text: '', error: error.message || 'Local explanation failed.' });
+    }
+  };
 
   // Contextual text selection popover inside .ts-page notes
   useEffect(() => {
@@ -574,6 +592,7 @@ export default function TopicStudy() {
       const placement = rect.top > 82 ? 'above' : 'below';
       const y = placement === 'above' ? Math.max(12, rect.top - 10) : (rect.bottom || 120) + 10;
 
+      setLocalExplanation({ state: 'idle', text: '', error: '' });
       setSelectionPopover({
         text: text.slice(0, 1500),
         x: clampedX,
@@ -1762,6 +1781,17 @@ export default function TopicStudy() {
             <button
               type="button"
               className="ts-sel-btn"
+              onClick={() => explainSelectionLocally(selectionPopover.text)}
+              disabled={localExplanation.state === 'loading'}
+              title="Runs in this browser; the selected text is not sent to the cloud"
+            >
+              {localExplanation.state === 'loading' ? <Loader size={13} className="spin-icon" aria-hidden="true" /> : <Cpu size={13} aria-hidden="true" />}
+              <span>{localExplanation.state === 'loading' ? (localModelStatus.state === 'loading' ? `Loading model ${localModelStatus.progress}%` : 'Explaining locally…') : 'Explain on this device'}</span>
+            </button>
+
+            <button
+              type="button"
+              className="ts-sel-btn"
               onClick={() => {
                 const snippet = selectionPopover.text;
                 clearSelectionPopover();
@@ -1800,6 +1830,18 @@ export default function TopicStudy() {
               <Eye size={13} aria-hidden="true" />
               <span>Explain Visually</span>
             </button>
+            {localExplanation.state !== 'idle' && (
+              <div className="ts-local-explanation" aria-live="polite">
+                <strong>On-device explanation</strong>
+                {localExplanation.state === 'error' ? (
+                  <p>{localExplanation.error}</p>
+                ) : localExplanation.state === 'loading' && !localExplanation.text ? (
+                  <p>{localModelStatus.message || 'Loading the model…'}</p>
+                ) : (
+                  <p>{localExplanation.text || 'Preparing explanation…'}</p>
+                )}
+              </div>
+            )}
           </div>
         )}
 

@@ -14,9 +14,7 @@ const localIngestMiddleware = () => ({
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
-  // Prefer the server-only name; fall back to the legacy VITE_ name so local
-  // development keeps working without extra setup.
-  const aiKey = env.OPENROUTER_API_KEY || env.VITE_OPENROUTER_API_KEY || ''
+  const aiKey = env.OPENROUTER_API_KEY || ''
 
   return {
     plugins: [react(), localIngestMiddleware()],

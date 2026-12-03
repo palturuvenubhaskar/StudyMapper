@@ -658,6 +658,31 @@
   box-shadow: var(--shadow-xl);
 }
 
+.ts-selection-popover:has(.ts-local-explanation) {
+  border-radius: var(--radius-xl);
+  max-width: min(420px, calc(100vw - 24px));
+}
+
+.ts-local-explanation {
+  flex-basis: 100%;
+  max-height: 220px;
+  overflow: auto;
+  padding: 10px 12px;
+  border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.ts-local-explanation strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.ts-local-explanation p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
 .ts-selection-popover.is-below {
   transform: translate(-50%, 0);
 }

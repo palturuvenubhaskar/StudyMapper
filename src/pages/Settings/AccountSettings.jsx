@@ -6,6 +6,7 @@ import { SecurityTab } from './tabs/SecurityTab';
 import { NotificationsTab } from './tabs/NotificationsTab';
 import { DataPrivacyTab } from './tabs/DataPrivacyTab';
 import { AppearanceTab } from './tabs/AppearanceTab';
+import { AISettingsTab } from './tabs/AISettingsTab';
 
 export function AccountSettings() {
   return (
@@ -17,6 +18,7 @@ export function AccountSettings() {
         <Route path="notifications" element={<NotificationsTab />} />
         <Route path="data-privacy" element={<DataPrivacyTab />} />
         <Route path="appearance" element={<AppearanceTab />} />
+        <Route path="ai" element={<AISettingsTab />} />
       </Route>
     </Routes>
   );

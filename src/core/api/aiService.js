@@ -2,8 +2,6 @@
 import { parse as parsePartialJson } from 'partial-json';
 import { jsonrepair } from 'jsonrepair';
 
-const OPENROUTER_API_KEY = import.meta.env.VITE_OPENROUTER_API_KEY || "";
-const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1/chat/completions";
 const AI_PROXY_URL = "/api/chat";
 
 // Free models — ordered by verified live latency & availability on OpenRouter
@@ -167,22 +165,6 @@ export const formatAIError = (error, fallbackMessage = 'The AI request failed.')
   return describeSingleFailure(error, fallbackMessage);
 };
 
-// Local development talks to OpenRouter directly so the Vite dev server does
-// not need to run the serverless function.
-const preferDirect = import.meta.env.DEV && Boolean(OPENROUTER_API_KEY);
-
-const directRequest = (body, signal) => fetch(OPENROUTER_BASE_URL, {
-  method: "POST",
-  headers: {
-    "Content-Type": "application/json",
-    "Authorization": `Bearer ${OPENROUTER_API_KEY}`,
-    "HTTP-Referer": window.location.origin,
-    "X-Title": "StudyMapper",
-  },
-  body,
-  signal,
-});
-
 const isProxyResponse = (response) => {
   if (!response?.headers?.get) return true;
   const type = (response.headers.get("content-type") || "").toLowerCase();
@@ -191,12 +173,8 @@ const isProxyResponse = (response) => {
     || type.includes("text/event-stream");
 };
 
-// All AI traffic goes through the server-side proxy so the key never ships in
-// the browser bundle. A build-time key is only used as a fallback so the app
-// keeps working until OPENROUTER_API_KEY is configured on the deployment.
 const aiFetch = async (payload, signal) => {
   const body = JSON.stringify(payload);
-  if (preferDirect) return directRequest(body, signal);
 
   let response;
   try {
@@ -208,23 +186,13 @@ const aiFetch = async (payload, signal) => {
     });
   } catch (err) {
     if (err?.name === 'AbortError' || signal?.aborted) throw err;
-    if (OPENROUTER_API_KEY) return directRequest(body, signal);
     throw apiError(503, "The AI proxy could not be reached.");
   }
 
   // Static hosts answer unknown /api routes with the app's HTML shell, and a
   // plain 404 means the function is not deployed.
   if (!isProxyResponse(response)) {
-    if (OPENROUTER_API_KEY) return directRequest(body, signal);
     throw apiError(503, "The AI proxy is not deployed. Set OPENROUTER_API_KEY on the server.");
-  }
-
-  if (
-    response.status === 503
-    && response.headers.get("x-ai-proxy-error") === "no-key"
-    && OPENROUTER_API_KEY
-  ) {
-    return directRequest(body, signal);
   }
 
   return response;
