@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { extractSourceFromFile, findBestMatchingPage } from '../../core/ocr/fileParserService';
 import { saveSubjectSource } from '../../data/repository';
-import { useToast } from '../ToastProvider/ToastProvider';
+import { useToast } from '../ToastProvider/toastContext';
 import './SourceViewer.css';
 
 const parsePages = (source) => {

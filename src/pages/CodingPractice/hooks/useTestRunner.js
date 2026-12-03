@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { compareOutputs } from '../utils/testCaseValidator';
 
 export function useTestRunner(pyodideConfig) {
@@ -7,11 +7,11 @@ export function useTestRunner(pyodideConfig) {
   const [status, setStatus] = useState('idle'); // 'idle', 'running', 'passed', 'failed'
   const [runTime, setRunTime] = useState(0);
 
-  const reset = () => {
+  const reset = useCallback(() => {
     setResults([]);
     setStatus('idle');
     setRunTime(0);
-  };
+  }, []);
 
   /** Safe base64 encoding that handles Unicode */
   const toBase64 = (str) => {

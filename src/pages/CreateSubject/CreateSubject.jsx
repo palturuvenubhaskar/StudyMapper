@@ -4,7 +4,7 @@ import { extractSyllabusFromText, extractSyllabusFromImage } from '../../core/ap
 import { ingestExternalUrl } from '../../core/api/ingestService';
 import { extractSourceFromFile } from '../../core/ocr/fileParserService';
 import { saveSyllabus, saveSubjectSource } from '../../data/repository';
-import { useToast } from '../../components/ToastProvider/ToastProvider';
+import { useToast } from '../../components/ToastProvider/toastContext';
 import GeneratingState from '../../components/GeneratingState/GeneratingState';
 import GenerationError from '../../components/GenerationError/GenerationError';
 import { v4 as uuidv4 } from 'uuid';

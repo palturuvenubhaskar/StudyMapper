@@ -8,7 +8,7 @@
 //
 // Reference tokens are mapped to "\u0001<index>\u0002" before parsing.
 
-const REF = /\u0001(\d+)\u0002/g;
+const REF = new RegExp(`${String.fromCharCode(1)}(\\d+)${String.fromCharCode(2)}`, 'g');
 
 function kv(s) {
   const out = {};

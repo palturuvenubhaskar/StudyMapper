@@ -28,14 +28,14 @@ describe('SM-2 SRS Algorithm', () => {
   });
 
   it('increases EF for perfect responses (rating 5)', () => {
-    const { nextInterval, nextRepetitions, nextEF } = calculateNextReview(5, 6, 2, 2.5);
+    const { nextEF } = calculateNextReview(5, 6, 2, 2.5);
     
     expect(nextEF).toBeGreaterThan(2.5);
     expect(nextEF).toBeCloseTo(2.6);
   });
 
   it('decreases EF for hard responses (rating 3)', () => {
-    const { nextInterval, nextRepetitions, nextEF } = calculateNextReview(3, 6, 2, 2.5);
+    const { nextEF } = calculateNextReview(3, 6, 2, 2.5);
     
     expect(nextEF).toBeLessThan(2.5);
     expect(nextEF).toBeCloseTo(2.36);

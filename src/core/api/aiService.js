@@ -626,7 +626,7 @@ Return ONLY a valid JSON object matching this schema exactly. For any missing/in
   "introduction": "Simple explanation: What it is, why it is important, where it is used.",
   "core_concepts": "Markdown string: Break into logical sections with headings. Explain technical terms when they first appear.",
   "how_it_works": "Markdown string: Step-by-step process using numbered points. Skip if not applicable.",
-  "diagram": "Markdown string: ALWAYS ATTEMPT to generate a Mermaid diagram if the topic has any visual architecture, workflow, hierarchy, or flowchart. Use 'flowchart TD' (or 'flowchart LR' for wide flows) inside a fenced markdown code block labelled 'mermaid'. CRITICAL: Put every node label in double quotes (e.g., A[\"Start\"] --> B[\"Next step\"]) and never use parentheses, square brackets, or unescaped quotes inside a label. Use <br/> instead of newlines inside labels. Do NOT output raw Mermaid without the fence.",
+  "diagram": "Markdown string: ALWAYS ATTEMPT to generate a Mermaid diagram if the topic has any visual architecture, workflow, hierarchy, or flowchart. Use 'flowchart TD' (or 'flowchart LR' for wide flows) inside a fenced markdown code block labelled 'mermaid'. CRITICAL: Put every node label in double quotes (e.g., A["Start"] --> B["Next step"]) and never use parentheses, square brackets, or unescaped quotes inside a label. Use <br/> instead of newlines inside labels. Do NOT output raw Mermaid without the fence.",
   "real_life_analogy": "One simple everyday analogy.",
   "real_world_example": "One practical example in real life, industry, or technology.",
   "applications": ["Application 1: one-line explanation", "Application 2: one-line explanation"],

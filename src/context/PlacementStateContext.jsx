@@ -1,5 +1,6 @@
-import { createContext, useContext, useCallback, useRef, useEffect } from 'react';
+import { useCallback, useRef, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { NavigationStateContext } from './navigationState';
 
 /**
  * NavigationStateContext
@@ -11,7 +12,6 @@ import { useLocation, useNavigate } from 'react-router-dom';
  * Also provides per-page state persistence so component state survives
  * route changes within a session.
  */
-const NavigationStateContext = createContext(null);
 
 // Top-level sections that have sub-pages worth tracking.
 const TRACKED_SECTIONS = {
@@ -92,23 +92,8 @@ export function NavigationStateProvider({ children }) {
   );
 }
 
-/**
- * Hook for any page to persist its component state across navigations.
- */
-export function usePageState(pageKey) {
-  const context = useContext(NavigationStateContext);
-  if (!context) {
-    throw new Error('usePageState must be used within NavigationStateProvider');
-  }
-
-  const loadState = useCallback(() => context.getState(pageKey), [context, pageKey]);
-  const saveState = useCallback((state) => context.setState(pageKey, state), [context, pageKey]);
-  const clearSavedState = useCallback(() => context.clearState(pageKey), [context, pageKey]);
-
-  return { saveState, loadState, clearSavedState };
-}
-
 // Backward-compatible alias for Placement
-export const usePlacementState = usePageState;
-export const PlacementStateProvider = NavigationStateProvider;
+export function PlacementStateProvider({ children }) {
+  return <NavigationStateProvider>{children}</NavigationStateProvider>;
+}
 

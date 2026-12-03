@@ -219,7 +219,7 @@ export const formatMirageTextLines = (textItems = [], iouThreshold = 0.45) => {
   }
 
   const valid = kept.map((item) => {
-    const [x1, y1, x2, y2] = item.bbox;
+    const [x1, y1, _x2, y2] = item.bbox;
     return {
       text: item.text,
       x1,

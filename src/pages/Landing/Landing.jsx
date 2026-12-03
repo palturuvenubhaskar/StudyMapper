@@ -26,7 +26,7 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../context/authState';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import {
   HeroBirdsSvg,

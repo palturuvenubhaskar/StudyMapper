@@ -26,7 +26,7 @@ import {
   evaluateAndSaveRoleplayDebrief,
   getRoleplayHistory,
 } from '../../core/roleplay/roleplayEngine';
-import { useToast } from '../../components/ToastProvider/ToastProvider';
+import { useToast } from '../../components/ToastProvider/toastContext';
 import './Roleplay.css';
 
 export default function Roleplay() {

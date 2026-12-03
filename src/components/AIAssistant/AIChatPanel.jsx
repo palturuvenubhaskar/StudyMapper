@@ -46,7 +46,7 @@ import {
 } from '../../core/api/aiService';
 import { buildGroundedAIContext } from '../../core/api/aiContextHelper';
 import { matchPath, useLocation, useNavigate } from 'react-router-dom';
-import { useToast } from '../ToastProvider/ToastProvider';
+import { useToast } from '../ToastProvider/toastContext';
 import GeneratingState from '../GeneratingState/GeneratingState';
 import GenerationError from '../GenerationError/GenerationError';
 import { StudyMapperAvatarSvg } from '../StudyFetchArt/StudyFetchArt';

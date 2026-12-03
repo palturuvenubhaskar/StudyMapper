@@ -3,12 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { getStudentProfile, createPlacementSession, savePlacementQuestions, updatePlacementQuestion } from '../../data/repository';
 import { db } from '../../data/db';
 import { generateAptitudeQuestionsPrompt, extractJson, callOpenRouter } from '../../core/api/aiService';
-import { useToast } from '../../components/ToastProvider/ToastProvider';
+import { useToast } from '../../components/ToastProvider/toastContext';
 import GenerationError from '../../components/GenerationError/GenerationError';
-import { ArrowLeft, Clock, Loader, RefreshCw, CheckCircle2, XCircle, BookOpen, Target, Sparkles } from 'lucide-react';
+import { ArrowLeft, Clock, Loader, RefreshCw, BookOpen, Target, Sparkles } from 'lucide-react';
 import './Placement.css';
 import './AptitudePractice.css';
-import { usePlacementState } from '../../context/PlacementStateContext';
+import { usePlacementState } from '../../context/navigationState';
 
 export default function AptitudePractice() {
   const navigate = useNavigate();
@@ -37,8 +37,8 @@ export default function AptitudePractice() {
   // New scope selector state
   const [testScope, setTestScope] = useState(saved?.testScope || 'all');
   const [questionCount, setQuestionCount] = useState(saved?.questionCount || 5);
-  const [learnedTopicsCount, setLearnedTopicsCount] = useState(0);
-  const [weakTopicsCount, setWeakTopicsCount] = useState(0);
+  const [learnedTopicsCount] = useState(0);
+  const [weakTopicsCount] = useState(0);
   const resultSavedRef = useRef(false);
 
   // Persist the finished attempt so the Placement Prep hub can show real

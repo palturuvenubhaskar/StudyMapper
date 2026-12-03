@@ -12,8 +12,8 @@ import {
   Info,
   Map,
 } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
-import { useTheme } from '../../context/ThemeProvider';
+import { useAuth } from '../../context/authState';
+import { useTheme } from '../../context/themeContext';
 import { getAllSubjects } from '../../data/repository';
 import { prefetchPath } from '../../utils/prefetch';
 import { openAICoach } from '../AIAssistant/coachBridge';

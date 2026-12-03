@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Lightbulb, ChevronRight, Lock } from 'lucide-react';
 import { db } from '../../../data/db';
 import { ConfirmDialog } from '../../../components/ConfirmDialog/ConfirmDialog';
@@ -10,20 +10,20 @@ export function HintsSection({ hints, problemId }) {
   const [expandedHint, setExpandedHint] = useState(null);
   const [showConfirm, setShowConfirm] = useState(null);
 
-  useEffect(() => {
-    if (problemId) {
-      loadUnlockedHints();
-    }
-  }, [problemId]);
-
-  const loadUnlockedHints = async () => {
+  const loadUnlockedHints = useCallback(async () => {
     try {
       const unlocked = await db.coding_hints_unlocked.where('problem_id').equals(problemId).toArray();
       setUnlockedHints(new Set(unlocked.map(h => h.hint_index)));
     } catch (e) {
       console.error("Failed to load unlocked hints", e);
     }
-  };
+  }, [problemId]);
+
+  useEffect(() => {
+    if (problemId) {
+      loadUnlockedHints();
+    }
+  }, [problemId, loadUnlockedHints]);
 
   const handleUnlock = async (index, penalty) => {
     try {

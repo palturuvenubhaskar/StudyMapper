@@ -2,13 +2,13 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getStudentProfile, createPlacementSession, savePlacementQuestions, updatePlacementQuestion } from '../../data/repository';
 import { generateHRInterviewPrompt, evaluateHRAnswerPrompt, callOpenRouterStream, callOpenRouter, extractJson } from '../../core/api/aiService';
-import { useToast } from '../../components/ToastProvider/ToastProvider';
+import { useToast } from '../../components/ToastProvider/toastContext';
 import GenerationError from '../../components/GenerationError/GenerationError';
 import MarkdownRenderer from '../../components/MarkdownRenderer/MarkdownRenderer';
 import remarkGfm from 'remark-gfm';
 import { ArrowLeft, Loader, RefreshCw, Send, MessageSquare, BookOpen, Target, Sparkles } from 'lucide-react';
 import './Placement.css';
-import { usePlacementState } from '../../context/PlacementStateContext';
+import { usePlacementState } from '../../context/navigationState';
 
 
 export default function HRInterview() {
@@ -31,8 +31,8 @@ export default function HRInterview() {
 
   // New scope selector state
   const [testScope, setTestScope] = useState(saved?.testScope || 'all');
-  const [learnedTopicsCount, setLearnedTopicsCount] = useState(0);
-  const [weakTopicsCount, setWeakTopicsCount] = useState(0);
+  const [learnedTopicsCount] = useState(0);
+  const [weakTopicsCount] = useState(0);
 
   // Keep a ref of current state for cleanup
   const stateRef = useRef({});

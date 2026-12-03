@@ -32,7 +32,7 @@ import {
   askAboutLiveLecture,
   convertLectureToNotesAndFlashcards,
 } from '../../core/audio/liveLectureEngine';
-import { useToast } from '../../components/ToastProvider/ToastProvider';
+import { useToast } from '../../components/ToastProvider/toastContext';
 import './LiveLecture.css';
 
 export default function LiveLecture() {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Palette, Sun, Moon, Monitor, Check } from 'lucide-react';
 import { db } from '../../../data/db';
-import { useTheme } from '../../../context/ThemeProvider';
+import { useTheme } from '../../../context/themeContext';
 
 const themes = [
   { id: 'light', name: 'Light', description: 'Bright paper, soft colour', icon: Sun },

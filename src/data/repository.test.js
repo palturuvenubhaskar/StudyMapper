@@ -5,7 +5,6 @@ import {
   addUnit, 
   addTopic, 
   deleteSubject, 
-  getSubjectById,
   saveTopicContent,
   addBookmark,
   getAllBookmarks,
@@ -48,8 +47,8 @@ describe('Database Repository Tests', () => {
     expect(topic.id).toBeDefined();
 
     // 4. Add topic content and a bookmark
-    const content = await saveTopicContent(topic.id, '{"some":"json"}');
-    const bookmark = await addBookmark(topic.id, null);
+    await saveTopicContent(topic.id, '{"some":"json"}');
+    await addBookmark(topic.id, null);
 
     // Verify they exist
     expect(await db.subjects.count()).toBe(1);

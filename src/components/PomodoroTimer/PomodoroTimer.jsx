@@ -5,7 +5,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { db } from '../../data/db';
 import { calculatePomodoroXP, getLevelTitle } from '../../core/gamification/xpEngine';
 import { completePomodoroSession, getTodayFocusStats } from '../../core/gamification/pomodoroSession';
-import { useToast } from '../ToastProvider/ToastProvider';
+import { useToast } from '../ToastProvider/toastContext';
 import './PomodoroTimer.css';
 
 const USER_ID = 'guest';
@@ -125,10 +125,6 @@ export default function PomodoroTimer({ topicId = null, userId = USER_ID }) {
   const remainingMs = state.status === 'running'
     ? Math.max(0, state.endsAt - now)
     : state.remainingMs;
-
-  const totalMs = Math.max(1, minutesToMs(state.durationMinutes));
-  const remainingRatio = Math.min(1, Math.max(0, remainingMs / totalMs));
-  const dashOffset = (1 - remainingRatio) * 2 * Math.PI * 46;
 
   const profile = useLiveQuery(
     () => db.gamification_profiles.where('user_id').equals(userId).first(),

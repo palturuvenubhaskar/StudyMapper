@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import mermaid from 'mermaid';
 import { v4 as uuidv4 } from 'uuid';
-import { useTheme } from '../../context/ThemeProvider';
+import { useTheme } from '../../context/themeContext';
 import { ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
 import { prepareMermaidSource } from './mermaidSource';
 

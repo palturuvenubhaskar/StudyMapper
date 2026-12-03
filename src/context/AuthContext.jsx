@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   onAuthStateChanged, 
   signInWithPopup, 
@@ -10,10 +10,7 @@ import {
   createUserWithEmailAndPassword
 } from 'firebase/auth';
 import { auth } from '../config/firebase';
-
-const AuthContext = createContext();
-
-export const useAuth = () => useContext(AuthContext);
+import { AuthContext } from './authState';
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
-import { useTheme } from '../../context/ThemeProvider';
+import { useAuth } from '../../context/authState';
+import { useTheme } from '../../context/themeContext';
 import { Menu, Moon, Plus, Search, Sparkles, Sun, X } from 'lucide-react';
 import { StudyMapperAvatarSvg } from '../StudyFetchArt/StudyFetchArt';
 import { NAV_CATEGORIES, isNavPathActive } from '../../config/navCatalog';

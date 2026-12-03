@@ -32,7 +32,7 @@ import {
   Flag,
   CheckCircle2,
 } from 'lucide-react';
-import { useToast } from '../../components/ToastProvider/ToastProvider';
+import { useToast } from '../../components/ToastProvider/toastContext';
 import GeneratingState from '../../components/GeneratingState/GeneratingState';
 import {
   DayView,

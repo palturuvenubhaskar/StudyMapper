@@ -18,7 +18,7 @@ import {
   deleteEssayDraft,
 } from '../../core/quiz/essayGraderEngine';
 import { extractTextFromFile } from '../../core/ocr/fileParserService';
-import { useToast } from '../../components/ToastProvider/ToastProvider';
+import { useToast } from '../../components/ToastProvider/toastContext';
 import './EssayGrader.css';
 
 export default function EssayGrader() {

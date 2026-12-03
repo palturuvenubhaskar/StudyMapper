@@ -1,11 +1,10 @@
-import { Loader2, CheckCircle, XCircle, X, Clock, Trophy } from 'lucide-react';
+import { Loader2, CheckCircle, XCircle, X, Trophy } from 'lucide-react';
 
 export default function SubmissionModal({ results, isRunning, totalTests, onClose }) {
   const passedCount = results ? results.filter(r => r.passed).length : 0;
   const completedCount = results ? results.length : 0;
   const allPassed = !isRunning && passedCount === totalTests && totalTests > 0;
   const score = totalTests > 0 ? Math.round((passedCount / totalTests) * 100) : 0;
-  const totalExecutionTime = results ? results.reduce((sum, r) => sum + (r.executionTime || 0), 0) : 0;
 
   return (
     <div className="submission-modal-overlay">
