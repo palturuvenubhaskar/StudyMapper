@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Loader2, CheckCircle2, XCircle, Terminal, ChevronDown, Sparkles } from 'lucide-react';
+import { Loader2, CheckCircle2, XCircle, Terminal, ChevronDown } from 'lucide-react';
 
 const formatValue = (value) => {
   if (value === undefined) return '—';
@@ -58,7 +58,7 @@ export default function TestCasePanel({
           )}
           {hasFailures && onExplain && (
             <button type="button" className="practice-text-btn" onClick={onExplain}>
-              <Sparkles size={13} /> Explain failure
+              <Terminal size={13} /> Explain failure
             </button>
           )}
           {collapsible && (

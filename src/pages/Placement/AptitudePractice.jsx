@@ -5,7 +5,7 @@ import { db } from '../../data/db';
 import { generateAptitudeQuestionsPrompt, extractJson, callOpenRouter, formatAIError } from '../../core/api/aiService';
 import { useToast } from '../../components/ToastProvider/toastContext';
 import GenerationError from '../../components/GenerationError/GenerationError';
-import { ArrowLeft, Clock, Loader, RefreshCw, BookOpen, Target, Sparkles } from 'lucide-react';
+import { ArrowLeft, Clock, Loader, RefreshCw, BookOpen, Target, Layers } from 'lucide-react';
 import './Placement.css';
 import './AptitudePractice.css';
 import { usePlacementState } from '../../context/navigationState';
@@ -240,7 +240,7 @@ export default function AptitudePractice() {
             onChange={(e) => setTestScope(e.target.value)}
           />
           <div className="scope-card">
-            <Sparkles size={20} />
+            <Layers size={20} />
             <div>
               <strong>Full Test</strong>
               <span>All topics mixed together</span>

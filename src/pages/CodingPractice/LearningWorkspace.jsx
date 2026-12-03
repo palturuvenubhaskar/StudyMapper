@@ -9,7 +9,7 @@ import MarkdownRenderer from '../../components/MarkdownRenderer/MarkdownRenderer
 import remarkGfm from 'remark-gfm';
 import {
   ArrowLeft, BookOpen, CheckCircle2, ChevronDown, ChevronRight, Clock,
-  Code2, Lightbulb, Loader, Sparkles,
+  Code2, Lightbulb, Loader,
 } from 'lucide-react';
 import { Group as PanelGroup, Panel, Separator as PanelResizeHandle } from 'react-resizable-panels';
 import CodeEditorPanel from './components/CodeEditorPanel';
@@ -372,7 +372,7 @@ export default function LearningWorkspace() {
     <section className={`lesson-review${reviewCollapsed ? ' is-collapsed' : ''}`} aria-label="AI review">
       <div className="lesson-review-head">
         <span className="lesson-review-icon" aria-hidden="true">
-          <Sparkles size={15} />
+          <Lightbulb size={15} />
         </span>
         <div className="lesson-review-copy">
           <span className="lesson-review-title">AI review</span>
@@ -467,7 +467,7 @@ export default function LearningWorkspace() {
 
   const renderReviewEmpty = () => (
     <div className="lesson-empty">
-      <span className="lesson-empty-icon" aria-hidden="true"><Sparkles size={20} /></span>
+      <span className="lesson-empty-icon" aria-hidden="true"><Lightbulb size={20} /></span>
       <h2>No review yet</h2>
       <p>
         Write your program in the editor, then choose <strong>Check my code</strong>.
@@ -482,7 +482,7 @@ export default function LearningWorkspace() {
   const mobileTabs = [
     { id: 'learn', label: 'Learn', icon: BookOpen },
     { id: 'code', label: 'Code', icon: Code2 },
-    { id: 'review', label: 'Review', icon: Sparkles },
+    { id: 'review', label: 'Review', icon: CheckCircle2 },
   ];
 
   return (

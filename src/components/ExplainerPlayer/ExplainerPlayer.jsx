@@ -9,7 +9,7 @@ import {
   VolumeX,
   RefreshCw,
   X,
-  Sparkles,
+  Layers,
 } from 'lucide-react';
 import remarkMath from 'remark-math';
 import remarkGfm from 'remark-gfm';
@@ -155,7 +155,7 @@ export default function ExplainerPlayer({
     >
       <header className="ep-head">
         <div className="ep-head-title">
-          <Sparkles size={15} className="ep-spark" aria-hidden="true" />
+          <Layers size={15} className="ep-spark" aria-hidden="true" />
           <strong>{topicTitle}</strong>
           <span className="ep-counter tabular-nums">
             Slide {slideIndex + 1} / {slides.length}

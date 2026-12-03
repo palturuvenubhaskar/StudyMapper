@@ -1,5 +1,5 @@
 import Editor from '@monaco-editor/react';
-import { Play, RefreshCw, Sparkles, Send, ChevronDown } from 'lucide-react';
+import { Play, RefreshCw, MessageSquare, CheckCircle2, Send, ChevronDown } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 
 /* Map display language names → Monaco editor language IDs */
@@ -122,7 +122,7 @@ export default function CodeEditorPanel({
             title="Ask the AI coach"
             aria-label="Ask AI"
           >
-            <Sparkles size={14} /> <span className="toolbar-btn-text">Ask AI</span>
+            <MessageSquare size={14} /> <span className="toolbar-btn-text">Ask AI</span>
           </button>
 
           <div className="toolbar-divider" />
@@ -151,7 +151,7 @@ export default function CodeEditorPanel({
             {isSubmitting ? (
               <><RefreshCw size={14} className="spin-icon" /> {mode === 'learn' ? 'Reviewing' : 'Submitting'}</>
             ) : mode === 'learn' ? (
-              <><Sparkles size={14} /> Check my code</>
+              <><CheckCircle2 size={14} /> Check my code</>
             ) : (
               <><Send size={14} /> Submit</>
             )}

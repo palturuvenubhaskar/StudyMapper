@@ -41,7 +41,7 @@ import { openAICoach } from '../../components/AIAssistant/coachBridge';
 import { useToast } from '../../components/ToastProvider/toastContext';
 import GeneratingState from '../../components/GeneratingState/GeneratingState';
 import GenerationError from '../../components/GenerationError/GenerationError';
-import { ArrowLeft, RefreshCw, Bookmark, BookmarkCheck, StickyNote, Plus, Trash2, Save, ChevronDown, ChevronRight, Loader, Layers, Copy, Star, Volume2, Mic, CheckSquare, GitBranch, Pause, Square, Play, X, Clock, BookOpen, Sparkles, Wand2, Lightbulb, MessageSquare, FileText, PanelLeft } from 'lucide-react';
+import { ArrowLeft, RefreshCw, Bookmark, BookmarkCheck, StickyNote, Plus, Trash2, Save, ChevronDown, ChevronRight, Loader, Layers, Copy, Star, Volume2, Mic, CheckSquare, GitBranch, Pause, Square, Play, X, Clock, BookOpen, Eye, Wand2, Lightbulb, MessageSquare, FileText, PanelLeft } from 'lucide-react';
 import MarkdownRenderer from '../../components/MarkdownRenderer/MarkdownRenderer';
 import MermaidRenderer from '../../components/MarkdownRenderer/MermaidRenderer';
 import YouTubeLinker from '../../components/YouTubeLinker/YouTubeLinker';
@@ -1234,7 +1234,7 @@ export default function TopicStudy() {
             <ArrowLeft size={15} aria-hidden="true" />
             <span>Back</span>
           </button>
-          <span className="ts-empty-icon" aria-hidden="true"><Sparkles size={20} /></span>
+          <span className="ts-empty-icon" aria-hidden="true"><BookOpen size={20} /></span>
           {subject?.title && <span className="ts-eyebrow">{subject.title}</span>}
           <h1 className="ts-empty-title">{topic?.title}</h1>
           <p>No notes yet. Choose your preferred depth and audience level, then generate structured AI study notes.</p>
@@ -1603,7 +1603,7 @@ export default function TopicStudy() {
                               onClick={() => handleGenerateExplainer()}
                               disabled={isGeneratingExplainer}
                             >
-                              <Sparkles size={15} aria-hidden="true" />
+                              <Eye size={15} aria-hidden="true" />
                               <span>
                                 <strong>Explain Visually</strong>
                                 <small>Narrated diagram slides</small>
@@ -1797,7 +1797,7 @@ export default function TopicStudy() {
               }}
               disabled={isGeneratingExplainer}
             >
-              <Sparkles size={13} aria-hidden="true" />
+              <Eye size={13} aria-hidden="true" />
               <span>Explain Visually</span>
             </button>
           </div>
@@ -1845,7 +1845,7 @@ export default function TopicStudy() {
 
               <button type="button" className="ts-next-card" onClick={() => handleGenerateExplainer(topic?.title, content?.generated_json || JSON.stringify(displayData || {}))} disabled={isGeneratingExplainer}>
                 <span className="ts-next-icon" aria-hidden="true">
-                  {isGeneratingExplainer ? <Loader size={18} className="spin-icon" /> : <Sparkles size={18} />}
+                  {isGeneratingExplainer ? <Loader size={18} className="spin-icon" /> : <Eye size={18} />}
                 </span>
                 <span className="ts-next-body">
                   <strong>Explain Visually</strong>

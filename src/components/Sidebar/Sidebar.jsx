@@ -8,7 +8,7 @@ import {
   PanelLeftClose,
   Folder,
   Plus,
-  Sparkles,
+  MessageSquare,
   Info,
   Map,
 } from 'lucide-react';
@@ -274,7 +274,7 @@ export default function Sidebar({
             aria-label="Ask AI Coach"
             data-tooltip="Ask AI Coach"
           >
-            <Sparkles size={18} strokeWidth={1.6} />
+            <MessageSquare size={18} strokeWidth={1.6} />
           </button>
         </div>
 

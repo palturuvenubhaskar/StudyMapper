@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import {
   FileText,
-  Sparkles,
   Upload,
   History,
   CheckCircle2,
@@ -252,7 +251,7 @@ export default function EssayGrader() {
             {isEvaluating ? (
               <Loader size={16} className="spin-icon" aria-hidden="true" />
             ) : (
-              <Sparkles size={16} aria-hidden="true" />
+              <CheckCircle2 size={16} aria-hidden="true" />
             )}
             {isEvaluating ? 'Evaluating draft…' : 'Evaluate draft'}
           </button>

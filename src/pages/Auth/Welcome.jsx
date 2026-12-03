@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Calendar, TrendingUp, Sparkles, X, ArrowRight } from 'lucide-react';
+import { Search, Calendar, TrendingUp, BookOpen, MessageSquare, X, ArrowRight } from 'lucide-react';
 import './Welcome.css';
 
 export default function Welcome({ onClose }) {
@@ -65,7 +65,7 @@ export default function Welcome({ onClose }) {
 
         <div className="welcome-header">
           <div className="welcome-badge" aria-hidden="true">
-            <Sparkles size={28} />
+            <BookOpen size={28} />
           </div>
           <h1 id="welcome-title" className="welcome-title">
             Welcome to StudyMapper!
@@ -99,7 +99,7 @@ export default function Welcome({ onClose }) {
 
           <div className="welcome-feature">
             <div className="welcome-feature-icon orange">
-              <Sparkles size={20} />
+              <MessageSquare size={20} />
             </div>
             <span className="welcome-feature-text">AI-powered help</span>
           </div>

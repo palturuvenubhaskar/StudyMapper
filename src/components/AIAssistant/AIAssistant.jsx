@@ -19,7 +19,6 @@ import {
   Minimize2,
   GraduationCap,
   AlertCircle,
-  Sparkles,
   Flame,
   ArrowRight,
   PanelLeftClose,
@@ -569,7 +568,7 @@ export default function AIAssistant({
                   <StudyMapperAvatarSvg size={44} />
                   <div>
                     <h2 className="coach-greeting">
-                      {timeGreeting()} <Sparkles size={18} className="coach-spark-icon" aria-hidden="true" />
+                      {timeGreeting()}
                     </h2>
                     <p className="coach-subtitle">
                       {digest

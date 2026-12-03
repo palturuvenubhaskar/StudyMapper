@@ -19,7 +19,6 @@ import {
   MessageSquare,
   Play,
   Plus,
-  Sparkles,
   Star,
   Timer,
   TrendingUp,
@@ -374,9 +373,6 @@ function HeroPreview() {
       <span className="lp-hero-spark lp-hero-spark-1">
         <Star size={15} />
       </span>
-      <span className="lp-hero-spark lp-hero-spark-2">
-        <Sparkles size={14} />
-      </span>
     </div>
   );
 }
@@ -443,7 +439,7 @@ function FeatureVisual({ type }) {
           <div className="lp-doc-head">
             <span className="lp-doc-label">Unit 3 · Deadlocks</span>
             <span className="lp-doc-chip">
-              <Sparkles size={11} /> AI notes
+              <FileText size={11} /> AI notes
             </span>
           </div>
           <h4>Why deadlocks happen</h4>
@@ -548,7 +544,7 @@ function FeatureVisual({ type }) {
           </p>
           <div className="lp-bank-answer">
             <span className="lp-bank-answer-label">
-              <Sparkles size={11} /> Model answer
+              <CheckCircle2 size={11} /> Model answer
             </span>
             <p>
               Release after use removes one hold-and-wait case, but a circular wait can still form when
@@ -984,7 +980,6 @@ export default function Landing() {
                 <HeroBirdsSvg />
               </div>
               <span className="lp-badge">
-                <Sparkles size={13} />
                 Your AI study companion
                 <ArrowRight size={13} />
               </span>
@@ -1053,7 +1048,7 @@ export default function Landing() {
               </article>
               <article className="lp-trust-card is-lemon">
                 <span className="lp-trust-icon">
-                  <Sparkles size={17} />
+                  <MessageSquare size={17} />
                 </span>
                 <strong>24/7</strong>
                 <span>AI help when you get stuck</span>
@@ -1414,9 +1409,6 @@ export default function Landing() {
 
           <section className="lp-cta lp-reveal" aria-labelledby="lp-cta-title">
             <div className="lp-cta-card">
-              <span className="lp-cta-doodle" aria-hidden="true">
-                <Sparkles size={18} />
-              </span>
               <h2 id="lp-cta-title">
                 Ready to map <em>your semester?</em>
               </h2>

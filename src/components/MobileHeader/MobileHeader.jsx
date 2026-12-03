@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/authState';
 import { useTheme } from '../../context/themeContext';
-import { Menu, Moon, Plus, Search, Sparkles, Sun, X } from 'lucide-react';
+import { Menu, MessageSquare, Moon, Plus, Search, Sun, X } from 'lucide-react';
 import { StudyMapperAvatarSvg } from '../StudyFetchArt/StudyFetchArt';
 import { NAV_CATEGORIES, isNavPathActive } from '../../config/navCatalog';
 import { openAICoach } from '../AIAssistant/coachBridge';
@@ -108,7 +108,7 @@ export default function MobileHeader({ onSearchClick }) {
                 openAICoach();
               }}
             >
-              <Sparkles size={15} /> AI Coach
+              <MessageSquare size={15} /> AI Coach
             </button>
           </div>
 

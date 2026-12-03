@@ -1019,21 +1019,6 @@
   background: rgba(244, 240, 227, 0.08);
 }
 
-.lp-cta-doodle {
-  position: absolute;
-  top: 34px;
-  right: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 52px;
-  height: 52px;
-  border: 1px solid rgba(244, 240, 227, 0.22);
-  border-radius: 50%;
-  color: #f3e6a0;
-  transform: rotate(8deg);
-}
-
 /* Dark theme fixes for pastel surfaces */
 
 [data-theme='dark'] .lp-trust-icon,

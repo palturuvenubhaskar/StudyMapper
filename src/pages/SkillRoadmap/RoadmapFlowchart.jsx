@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback } from 'react';
-import { Sparkles } from 'lucide-react';
+import { MessageSquare } from 'lucide-react';
 import { NODE_TYPES } from './data/roadmapMeta';
 
 // Compute a path between two nodes (right-angle connectors like roadmap.sh)
@@ -425,7 +425,7 @@ export default function RoadmapFlowchart({ roadmap, nodeProgress, onNodeClick, o
           const event = new CustomEvent('open-ai-tutor');
           window.dispatchEvent(event);
         }}>
-          <Sparkles size={16} className="text-yellow" />
+          <MessageSquare size={16} className="text-yellow" />
           <span className="font-semibold text-yellow">AI Tutor</span>
           <span className="text-gray-300">Have a question? Type here</span>
         </button>

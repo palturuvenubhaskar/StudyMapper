@@ -11,7 +11,7 @@ import {
   Flag,
   CheckCircle2,
   AlertTriangle,
-  Sparkles,
+  Play,
   RotateCcw,
   BookOpen,
   Loader,
@@ -380,7 +380,7 @@ export default function Roleplay() {
           </div>
 
           <button type="button" className="btn btn-primary rp-start-btn" onClick={startSession}>
-            <Sparkles size={15} aria-hidden="true" />
+            <Play size={15} aria-hidden="true" />
             {sessionActive ? 'Restart scenario' : 'Start oral session'}
           </button>
 

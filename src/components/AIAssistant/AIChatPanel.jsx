@@ -6,7 +6,6 @@ import {
   Loader,
   X,
   FileText,
-  Sparkles,
   GraduationCap,
   StickyNote,
   Layers,
@@ -19,6 +18,9 @@ import {
   Check,
   Compass,
   Code2,
+  Eye,
+  MessageSquare,
+  Zap,
 } from 'lucide-react';
 import {
   db,
@@ -181,7 +183,7 @@ const ChatMessage = memo(function ChatMessage({
                 onClick={() => onExplainVisually?.(message)}
                 disabled={isBusy}
               >
-                <Sparkles size={12} aria-hidden="true" />
+                <Eye size={12} aria-hidden="true" />
                 <span>Explain Visually</span>
               </button>
               <button
@@ -669,7 +671,7 @@ export default function AIChatPanel({
           hint: 'Improve time or space trade-offs',
           prompt: 'How can we optimize the time and space complexity step-by-step?',
           tone: 'blue',
-          icon: Sparkles,
+          icon: Zap,
         },
         {
           title: 'Dry-Run Example',
@@ -744,7 +746,7 @@ export default function AIChatPanel({
           hint: 'Intuition-first analogy walkthrough',
           prompt: 'Walk me through the hardest concept here using a simple everyday analogy.',
           tone: 'lime',
-          icon: Sparkles,
+          icon: BookOpen,
         },
       ];
     }
@@ -792,7 +794,7 @@ export default function AIChatPanel({
             aria-pressed={tutorMode === 'direct'}
             onClick={() => handleTutorModeChange('direct')}
           >
-            <Sparkles size={12} aria-hidden="true" />
+            <MessageSquare size={12} aria-hidden="true" />
             <span>Direct</span>
           </button>
           <button

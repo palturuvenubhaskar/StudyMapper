@@ -8,7 +8,7 @@ import {
   Play,
   BookmarkPlus,
   Flag,
-  Sparkles,
+  MessageSquare,
   Send,
   Upload,
   FileText,
@@ -674,7 +674,7 @@ export default function LiveLecture() {
               {isConverting ? (
                 <Loader size={15} className="spin-icon" aria-hidden="true" />
               ) : (
-                <Sparkles size={15} aria-hidden="true" />
+                <BookOpen size={15} aria-hidden="true" />
               )}
               Turn into Topic Notes &amp; Flashcards
             </button>
@@ -709,7 +709,7 @@ export default function LiveLecture() {
           <section className="ll-qa-drawer card" aria-label="Ask AI about what was just said">
             <div className="ll-panel-head">
               <h2>
-                <Sparkles size={16} aria-hidden="true" />
+                <MessageSquare size={16} aria-hidden="true" />
                 Ask AI what was just said
               </h2>
               <span className="ll-count-badge">Rolling buffer</span>

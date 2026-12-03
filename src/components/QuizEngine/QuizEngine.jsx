@@ -1,4 +1,4 @@
-import { CheckCircle2, XCircle, AlertCircle, Sparkles, Layers } from 'lucide-react';
+import { CheckCircle2, XCircle, AlertCircle, Layers } from 'lucide-react';
 import { QUESTION_TYPES, EXAM_PRESETS, normalizeQuizQuestion } from '../../core/quiz/quizEngine';
 import './QuizEngine.css';
 
@@ -230,7 +230,7 @@ export function QuizResultSummary({
       {missedCount > 0 && onConvertMissedToFlashcards && (
         <div className="qe-missed-cta">
           <div className="qe-missed-copy">
-            <Sparkles size={15} aria-hidden="true" />
+            <AlertCircle size={15} aria-hidden="true" />
             <span>
               {missedCount} {missedCount === 1 ? 'question needs' : 'questions need'} review and logged
               to your weakness radar.
