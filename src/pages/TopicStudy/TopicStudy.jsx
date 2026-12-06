@@ -42,7 +42,7 @@ import { openAICoach } from '../../components/AIAssistant/coachBridge';
 import { useToast } from '../../components/ToastProvider/toastContext';
 import GeneratingState from '../../components/GeneratingState/GeneratingState';
 import GenerationError from '../../components/GenerationError/GenerationError';
-import { ArrowLeft, RefreshCw, Bookmark, BookmarkCheck, StickyNote, Plus, Trash2, Save, ChevronDown, ChevronRight, Loader, Layers, Copy, Star, Volume2, Mic, CheckSquare, GitBranch, Pause, Square, Play, X, Clock, BookOpen, Eye, Wand2, Lightbulb, MessageSquare, FileText, PanelLeft, Cpu } from 'lucide-react';
+import { ArrowLeft, RefreshCw, Bookmark, BookmarkCheck, StickyNote, Plus, Trash2, Save, ChevronDown, ChevronRight, Loader, Layers, Copy, Star, Volume2, Mic, CheckSquare, GitBranch, Pause, Square, Play, X, Clock, BookOpen, Eye, Zap, Lightbulb, MessageSquare, FileText, PanelLeft, Cpu } from 'lucide-react';
 import MarkdownRenderer from '../../components/MarkdownRenderer/MarkdownRenderer';
 import MermaidRenderer from '../../components/MarkdownRenderer/MermaidRenderer';
 import YouTubeLinker from '../../components/YouTubeLinker/YouTubeLinker';
@@ -1391,7 +1391,6 @@ export default function TopicStudy() {
           </div>
 
           <div className="ts-hero-copy">
-            {subject?.title && <span className="ts-eyebrow">{subject.title}</span>}
             <h1 className="ts-title">{displayData?.topic_title || topic?.title}</h1>
 
             <div className="ts-meta">
@@ -1501,12 +1500,13 @@ export default function TopicStudy() {
 
                   <button
                     type="button"
-                    className="ts-tool is-icon"
+                    className="ts-tool"
                     onClick={handleCopyContent}
                     title="Copy notes to clipboard"
                     aria-label="Copy notes"
                   >
-                    <Copy size={15} aria-hidden="true" />
+                    <Copy size={14} aria-hidden="true" />
+                    <span>Copy</span>
                   </button>
 
                   <button
@@ -1519,133 +1519,135 @@ export default function TopicStudy() {
                     <span>{showSource ? 'Hide Source' : 'Show Source'}</span>
                     {sources.length > 0 && <span className="ts-tool-count">{sources.length}</span>}
                   </button>
-
-                  {displayData && (
-                    <div className="ts-turninto-wrap" ref={turnIntoRef}>
-                      <button
-                        type="button"
-                        className={`ts-tool ts-turninto-trigger ${showTurnInto ? 'is-on' : ''}`}
-                        aria-haspopup="menu"
-                        aria-expanded={showTurnInto}
-                        onClick={() => setShowTurnInto((v) => !v)}
-                        disabled={isGeneratingFlashcards}
-                      >
-                        {isGeneratingFlashcards ? (
-                          <Loader size={14} className="spin-icon" aria-hidden="true" />
-                        ) : (
-                          <Wand2 size={14} aria-hidden="true" />
-                        )}
-                        <span>Turn Into…</span>
-                        <ChevronDown size={13} aria-hidden="true" />
-                      </button>
-
-                      {showTurnInto && (
-                        <div className="ts-turninto-menu" role="menu" aria-label="Turn notes into study material">
-                          <div className="ts-turninto-scope">
-                            <label htmlFor="ts-turninto-scope-select">Source scope</label>
-                            <select
-                              id="ts-turninto-scope-select"
-                              className="ts-turninto-select"
-                              value={turnIntoScope}
-                              onChange={(e) => setTurnIntoScope(e.target.value)}
-                            >
-                              <option value="full">Full Topic ({topic?.title})</option>
-                              {visibleSections.map(([key, title]) => (
-                                <option key={key} value={key}>
-                                  Section: {title}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-
-                          <div className="ts-turninto-items">
-                            <button
-                              type="button"
-                              role="menuitem"
-                              className="ts-turninto-item"
-                              onClick={() => handleGenerateFlashcards()}
-                              disabled={isGeneratingFlashcards}
-                            >
-                              <Layers size={15} aria-hidden="true" />
-                              <span>
-                                <strong>Flashcards</strong>
-                                <small>Generate SRS cards into deck</small>
-                              </span>
-                            </button>
-
-                            <button
-                              type="button"
-                              role="menuitem"
-                              className="ts-turninto-item"
-                              onClick={() => handleGenerateQuickQuiz()}
-                              disabled={isGeneratingQuiz}
-                            >
-                              <CheckSquare size={15} aria-hidden="true" />
-                              <span>
-                                <strong>Quick Quiz</strong>
-                                <small>MCQ check with explanations</small>
-                              </span>
-                            </button>
-
-                            <button
-                              type="button"
-                              role="menuitem"
-                              className="ts-turninto-item"
-                              onClick={() => handleGeneratePodcast()}
-                              disabled={isGeneratingPodcast}
-                            >
-                              <Mic size={15} aria-hidden="true" />
-                              <span>
-                                <strong>Audio Recap</strong>
-                                <small>Two-host conversational script</small>
-                              </span>
-                            </button>
-
-                            <button
-                              type="button"
-                              role="menuitem"
-                              className="ts-turninto-item"
-                              onClick={() => handleGenerateConceptWeb()}
-                              disabled={isGeneratingConceptWeb}
-                            >
-                              <GitBranch size={15} aria-hidden="true" />
-                              <span>
-                                <strong>Concept Web</strong>
-                                <small>Visual mindmap diagram</small>
-                              </span>
-                            </button>
-
-                            <button
-                              type="button"
-                              role="menuitem"
-                              className="ts-turninto-item"
-                              onClick={() => handleGenerateExplainer()}
-                              disabled={isGeneratingExplainer}
-                            >
-                              <Eye size={15} aria-hidden="true" />
-                              <span>
-                                <strong>Explain Visually</strong>
-                                <small>Narrated diagram slides</small>
-                              </span>
-                            </button>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
                 </>
               )}
             </div>
 
-            <button
-              type="button"
-              className="ts-tool is-regenerate"
-              onClick={() => handleGenerate(true)}
-              disabled={streaming}
-            >
-              {streaming ? <Loader size={14} className="spin-icon" /> : <RefreshCw size={14} aria-hidden="true" />}
-              <span>{streaming ? 'Generating…' : 'Regenerate'}</span>
-            </button>
+            <div className="ts-toolbar-actions">
+              {!streaming && displayData && (
+                <div className="ts-turninto-wrap" ref={turnIntoRef}>
+                  <button
+                    type="button"
+                    className={`ts-tool ts-turninto-trigger ${showTurnInto ? 'is-on' : ''}`}
+                    aria-haspopup="menu"
+                    aria-expanded={showTurnInto}
+                    onClick={() => setShowTurnInto((v) => !v)}
+                    disabled={isGeneratingFlashcards}
+                  >
+                    {isGeneratingFlashcards ? (
+                      <Loader size={14} className="spin-icon" aria-hidden="true" />
+                    ) : (
+                      <Zap size={14} aria-hidden="true" />
+                    )}
+                    <span>Turn Into…</span>
+                    <ChevronDown size={13} aria-hidden="true" />
+                  </button>
+
+                  {showTurnInto && (
+                    <div className="ts-turninto-menu" role="menu" aria-label="Turn notes into study material">
+                      <div className="ts-turninto-scope">
+                        <label htmlFor="ts-turninto-scope-select">Source scope</label>
+                        <select
+                          id="ts-turninto-scope-select"
+                          className="ts-turninto-select"
+                          value={turnIntoScope}
+                          onChange={(e) => setTurnIntoScope(e.target.value)}
+                        >
+                          <option value="full">Full Topic ({topic?.title})</option>
+                          {visibleSections.map(([key, title]) => (
+                            <option key={key} value={key}>
+                              Section: {title}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="ts-turninto-items">
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className="ts-turninto-item"
+                          onClick={() => handleGenerateFlashcards()}
+                          disabled={isGeneratingFlashcards}
+                        >
+                          <Layers size={15} aria-hidden="true" />
+                          <span>
+                            <strong>Flashcards</strong>
+                            <small>Generate SRS cards into deck</small>
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className="ts-turninto-item"
+                          onClick={() => handleGenerateQuickQuiz()}
+                          disabled={isGeneratingQuiz}
+                        >
+                          <CheckSquare size={15} aria-hidden="true" />
+                          <span>
+                            <strong>Quick Quiz</strong>
+                            <small>MCQ check with explanations</small>
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className="ts-turninto-item"
+                          onClick={() => handleGeneratePodcast()}
+                          disabled={isGeneratingPodcast}
+                        >
+                          <Mic size={15} aria-hidden="true" />
+                          <span>
+                            <strong>Audio Recap</strong>
+                            <small>Two-host conversational script</small>
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className="ts-turninto-item"
+                          onClick={() => handleGenerateConceptWeb()}
+                          disabled={isGeneratingConceptWeb}
+                        >
+                          <GitBranch size={15} aria-hidden="true" />
+                          <span>
+                            <strong>Concept Web</strong>
+                            <small>Visual mindmap diagram</small>
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className="ts-turninto-item"
+                          onClick={() => handleGenerateExplainer()}
+                          disabled={isGeneratingExplainer}
+                        >
+                          <Eye size={15} aria-hidden="true" />
+                          <span>
+                            <strong>Explain Visually</strong>
+                            <small>Narrated diagram slides</small>
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <button
+                type="button"
+                className="ts-tool is-regenerate"
+                onClick={() => handleGenerate(true)}
+                disabled={streaming}
+              >
+                {streaming ? <Loader size={14} className="spin-icon" /> : <RefreshCw size={14} aria-hidden="true" />}
+                <span>{streaming ? 'Generating…' : 'Regenerate'}</span>
+              </button>
+            </div>
           </div>
 
           {/* Depth & Audience Level Pills */}
