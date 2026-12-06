@@ -181,7 +181,7 @@ function AppContent() {
   return (
     <ErrorBoundary>
       <ScrollToTop />
-      <div className={`app-layout ${isLandingPage ? 'landing-mode' : ''}`}>
+      <div className={`app-layout ${isLandingPage || isLoginPage ? 'landing-mode' : ''}`}>
         <a className="skip-link" href="#main-content">Skip to content</a>
         <OfflineIndicator />
         {isAppPage && (

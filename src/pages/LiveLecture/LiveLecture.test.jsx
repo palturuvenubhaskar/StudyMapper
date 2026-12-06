@@ -5,6 +5,14 @@ import LiveLecture from './LiveLecture';
 import { ToastProvider } from '../../components/ToastProvider/ToastProvider';
 import { db } from '../../data/db';
 
+vi.mock('../../core/api/aiService', async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    callOpenRouter: vi.fn().mockRejectedValue(new Error('Offline test mode')),
+  };
+});
+
 describe('LiveLecture page', () => {
   beforeEach(async () => {
     await db.transaction('rw', db.tables, async () => {

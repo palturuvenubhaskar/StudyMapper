@@ -10,9 +10,9 @@ global.speechSynthesis = {
   resume: vi.fn(),
 };
 
-global.SpeechSynthesisUtterance = vi.fn().mockImplementation(() => ({
-  onend: null,
-}));
+global.SpeechSynthesisUtterance = vi.fn().mockImplementation(function MockSpeechSynthesisUtterance() {
+  return { onend: null };
+});
 
 // Mock canvas-confetti
 vi.mock('canvas-confetti', () => {
