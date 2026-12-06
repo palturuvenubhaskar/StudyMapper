@@ -380,10 +380,10 @@
 .set-ai-progress {
   display: grid;
   gap: 7px;
-  max-width: 420px;
+  max-width: 460px;
   margin: 0 0 14px;
   color: var(--text-secondary);
-  font-size: 0.75rem;
+  font-size: 0.78rem;
 }
 
 .set-ai-progress progress {
@@ -392,11 +392,55 @@
   accent-color: var(--accent-brand);
 }
 
+.set-ai-progress-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.set-ai-progress-stats {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
 .set-ai-error {
   margin: 0 0 14px;
+  max-width: 66ch;
   color: var(--danger);
   font-size: 0.8rem;
   line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.set-ai-error-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 66ch;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--danger) 8%, transparent);
+  color: var(--danger);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.set-ai-error-box svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.set-ai-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .set-panel-foot {
