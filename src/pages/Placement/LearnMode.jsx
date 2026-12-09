@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import {
   ArrowLeft, ArrowRight, CheckCircle2, CircleDot, Clock, Lock, Target,
@@ -34,15 +34,20 @@ function formatDuration(minutes) {
 export default function LearnMode() {
   const { categoryId, topicId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const config = TRACKS_BY_ID[categoryId];
   const { saveState, loadState } = usePlacementState(`learn-${categoryId}`);
 
   useDocumentTitle(config ? config.name : 'Placement Prep');
 
-  // Restore saved state on mount, preferring a topic from the URL
+  // Restore saved state on mount, preferring a topic from the URL unless syllabus was explicitly requested
   const savedState = loadState();
   const urlTopic = topicId ? config?.topics.find(t => t.id === topicId) : null;
-  const [selectedTopic, setSelectedTopic] = useState(urlTopic || savedState?.selectedTopic || null);
+  const [selectedTopic, setSelectedTopic] = useState(() => {
+    if (urlTopic) return urlTopic;
+    if (location.state?.showSyllabus) return null;
+    return savedState?.selectedTopic || null;
+  });
   const [topicsProgress, setTopicsProgress] = useState({});
   const [filter, setFilter] = useState(savedState?.filter || 'all'); // all | easy | medium | hard | completed | pending
 
