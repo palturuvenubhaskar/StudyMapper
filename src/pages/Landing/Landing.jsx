@@ -169,7 +169,6 @@ const NAV_MENUS = {
         items: [
           { kind: 'notes', title: 'Live Lecture', desc: 'Record lectures with instant transcript & Q&A', path: '/live-lecture' },
           { kind: 'flashcards', title: 'Study Arcade', desc: 'Match, Speed Blitz, and Survival drills', path: '/arcade' },
-          { kind: 'banks', title: 'Essay Grader', desc: 'Rubric-based grading & inline coaching', path: '/essay-grader' },
           { kind: 'coach', title: 'Oral Viva & Roleplay', desc: 'Voice & text interview rehearsal personas', path: '/roleplay' },
         ],
       },

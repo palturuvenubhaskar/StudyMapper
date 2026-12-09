@@ -7,7 +7,6 @@ import {
   Calendar,
   Mic,
   Gamepad2,
-  FileText,
   MessageSquare,
   Bookmark,
   Settings,
@@ -47,7 +46,6 @@ export const NAV_CATEGORIES = [
     items: [
       { name: 'Question Banks', path: '/qb/create', icon: ClipboardCheck, tone: 'teal' },
       { name: 'Study Arcade', path: '/arcade', icon: Gamepad2, tone: 'pink' },
-      { name: 'Essay Grader', path: '/essay-grader', icon: FileText, tone: 'lime' },
       { name: 'Oral Viva', path: '/roleplay', icon: MessageSquare, tone: 'teal' },
     ],
   },

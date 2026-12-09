@@ -26,7 +26,6 @@ const ROUTE_LABELS = {
   '/planner': 'Study Plan',
   '/live-lecture': 'Live Lecture',
   '/arcade': 'Study Arcade',
-  '/essay-grader': 'Essay Grader',
   '/roleplay': 'Oral Viva',
   '/roadmap': 'Skill Roadmap',
   '/placement': 'Placement Prep',
