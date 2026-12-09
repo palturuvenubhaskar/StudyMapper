@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Loader2, CheckCircle2, XCircle, Terminal, ChevronDown } from 'lucide-react';
+import { Loader2, CheckCircle2, XCircle, Terminal, ChevronDown, Sparkles } from 'lucide-react';
 
 const formatValue = (value) => {
   if (value === undefined) return '—';
@@ -14,9 +14,18 @@ export default function TestCasePanel({
   totalTests = 0,
   onExplain,
   collapsible = true,
+  collapsed = false,
+  onToggleCollapse,
 }) {
   const [activeTab, setActiveTab] = useState(0);
-  const [collapsed, setCollapsed] = useState(false);
+  const [localCollapsed, setLocalCollapsed] = useState(false);
+
+  const isControlled = typeof onToggleCollapse === 'function';
+  const isCollapsed = isControlled ? collapsed : localCollapsed;
+  const toggleCollapse = () => {
+    if (isControlled) onToggleCollapse();
+    else setLocalCollapsed(v => !v);
+  };
 
   const passedCount = results ? results.filter(r => r.passed).length : 0;
   const totalCount = results ? results.length : 0;
@@ -40,7 +49,7 @@ export default function TestCasePanel({
   const hasFailures = status === 'failed' && results.some(r => !r.passed);
 
   return (
-    <section className={`practice-tests${collapsed ? ' is-collapsed' : ''}`} aria-label="Test results">
+    <section className={`practice-tests${isCollapsed ? ' is-collapsed' : ''}`} aria-label="Test results">
       <div className="practice-tests-head">
         <span className="practice-tests-icon" aria-hidden="true">
           <Terminal size={14} />
@@ -56,46 +65,50 @@ export default function TestCasePanel({
               <CheckCircle2 size={12} /> All passed
             </span>
           )}
+          {status === 'failed' && (
+            <span className="practice-verdict is-fail">
+              <XCircle size={12} /> {totalCount - passedCount} failed
+            </span>
+          )}
           {hasFailures && onExplain && (
             <button type="button" className="practice-text-btn" onClick={onExplain}>
-              <Terminal size={13} /> Explain failure
+              <Sparkles size={13} /> Explain failure
             </button>
           )}
           {collapsible && (
             <button
               type="button"
               className="practice-icon-btn"
-              aria-expanded={!collapsed}
-              aria-label={collapsed ? 'Expand test results' : 'Collapse test results'}
-              title={collapsed ? 'Expand test results' : 'Collapse test results'}
-              onClick={() => setCollapsed(value => !value)}
+              aria-expanded={!isCollapsed}
+              aria-label={isCollapsed ? 'Expand test results' : 'Collapse test results'}
+              title={isCollapsed ? 'Expand test results' : 'Collapse test results'}
+              onClick={toggleCollapse}
             >
-              <ChevronDown size={16} className={collapsed ? 'is-flipped' : ''} />
+              <ChevronDown size={16} className={isCollapsed ? 'is-flipped' : ''} />
             </button>
           )}
         </div>
       </div>
 
-      {!collapsed && (
+      {!isCollapsed && (
         <div className="practice-tests-body">
           {status === 'idle' && (
             <div className="practice-tests-empty">
-              <Terminal size={22} />
               <p>
-                <strong>No results yet.</strong>{' '}
+                <strong>Ready to test.</strong>{' '}
                 {totalTests
-                  ? `Run your code to check it against ${totalTests} visible test${totalTests === 1 ? '' : 's'}.`
-                  : 'Run your code to check it against the visible tests.'}
+                  ? `Run your solution against ${totalTests} visible test${totalTests === 1 ? '' : 's'}.`
+                  : 'Run your solution against the visible tests.'}
               </p>
               <span className="practice-tests-kbd">
-                Press <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> in the editor
+                Press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to run
               </span>
             </div>
           )}
 
           {status === 'running' && (
             <div className="practice-tests-empty">
-              <Loader2 size={22} className="spin-icon" />
+              <Loader2 size={20} className="spin-icon" />
               <p><strong>Running tests…</strong></p>
               <div
                 className="practice-run-track"
@@ -125,9 +138,7 @@ export default function TestCasePanel({
                     className={`practice-case-tab is-${result.passed ? 'pass' : 'fail'}`}
                     onClick={() => setActiveTab(i)}
                   >
-                    {result.passed
-                      ? <CheckCircle2 size={12} />
-                      : <XCircle size={12} />}
+                    {result.passed ? <CheckCircle2 size={12} /> : <XCircle size={12} />}
                     Case {i + 1}
                   </button>
                 ))}

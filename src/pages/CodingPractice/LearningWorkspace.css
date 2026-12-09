@@ -160,7 +160,11 @@ body:has(.lesson-workspace) .ai-fab {
 .lesson-progress-fill {
   height: 100%;
   border-radius: inherit;
-  background: var(--brand-sf-pink-500);
+  background: var(--brand-sf-lime-700);
+}
+
+[data-theme='dark'] .lesson-progress-fill {
+  background: var(--brand-sf-lime-500);
 }
 
 .lesson-status {
@@ -383,9 +387,9 @@ body:has(.lesson-workspace) .ai-fab {
   margin: 0 0 1.25em;
   padding: 14px 16px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  background: #0d1526;
-  color: #e2e8f0;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #181716;
+  color: #f3f2ec;
   font-size: 0.8125rem;
   line-height: 1.65;
   overflow-x: auto;
@@ -606,13 +610,16 @@ body:has(.lesson-workspace) .ai-fab {
   min-height: 190px;
   overflow: hidden;
   border-radius: var(--lesson-radius);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  background: #1e1e1e;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: #181716;
   box-shadow: var(--shadow-lg);
 }
 
 .lesson-editor .code-panel {
   height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #181716;
 }
 
 .lesson-editor .code-toolbar {
@@ -620,12 +627,12 @@ body:has(.lesson-workspace) .ai-fab {
   gap: 8px;
   row-gap: 6px;
   padding: 9px 12px;
-  background: #1b1b20;
-  border-bottom: 1px solid #2b2b31;
+  background: #1f1e1c;
+  border-bottom: 1px solid #2e2c29;
 }
 
 .lesson-editor .code-toolbar-right {
-  gap: 4px;
+  gap: 5px;
   margin-left: auto;
 }
 
@@ -638,10 +645,20 @@ body:has(.lesson-workspace) .ai-fab {
   padding: 6px 9px;
   border-radius: 7px;
   font-size: 0.78rem;
+  color: #b8b4ab;
+}
+
+.lesson-editor .toolbar-btn:hover {
+  background: #2b2926;
+  color: #faf9f5;
+}
+
+.lesson-editor .toolbar-btn-ai {
+  color: var(--brand-sf-pink-500);
 }
 
 .lesson-editor .toolbar-divider {
-  background: #33333a;
+  background: #383530;
 }
 
 .lesson-editor .lang-chip {
@@ -649,10 +666,10 @@ body:has(.lesson-workspace) .ai-fab {
   align-items: center;
   gap: 7px;
   padding: 5px 11px;
-  border-radius: 7px;
-  border: 1px solid #33333a;
-  background: #26262c;
-  color: #e4e4e7;
+  border-radius: 8px;
+  border: 1px solid #383530;
+  background: #272522;
+  color: #f3f2ec;
   font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: 0.01em;
@@ -662,25 +679,27 @@ body:has(.lesson-workspace) .ai-fab {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--brand-sf-lemon-500);
-  box-shadow: 0 0 0 3px rgba(249, 242, 132, 0.22);
+  background: var(--brand-sf-lime-500);
+  box-shadow: 0 0 0 3px rgba(188, 248, 135, 0.2);
 }
 
 .lesson-editor .is-learn-cta {
-  padding: 7px 14px;
+  padding: 6px 15px;
+  border: none;
   border-radius: var(--radius-full);
-  background: var(--lesson-cta);
-  color: var(--primary-foreground);
-  box-shadow: var(--shadow-sm);
+  background: var(--brand-sf-lime-500);
+  color: #191919;
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 
 .lesson-editor .is-learn-cta:hover:not(:disabled) {
-  background: var(--lesson-cta-hover);
-  color: var(--primary-foreground);
+  background: var(--brand-sf-lime-400);
+  color: #191919;
 }
 
 .lesson-editor .is-learn-cta:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   box-shadow: none;
 }
 
@@ -864,9 +883,9 @@ body:has(.lesson-workspace) .ai-fab {
   margin: 0.6em 0 1em;
   padding: 12px;
   border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  background: #0d1526;
-  color: #e2e8f0;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #181716;
+  color: #f3f2ec;
   font-size: 0.78rem;
   overflow-x: auto;
 }
@@ -1063,7 +1082,9 @@ body:has(.lesson-workspace) .ai-fab {
   .lesson-pane-body {
     padding: 22px 22px 32px;
   }
+}
 
+@container main-pane (max-width: 720px) {
   .lesson-editor .toolbar-btn-text {
     display: none;
   }
@@ -1192,8 +1213,9 @@ body:has(.lesson-workspace) .ai-fab {
   .lesson-pane-body {
     padding: 22px 22px 32px;
   }
+}
 
-  /* Keep the editor toolbar on one row in the narrow two-pane range. */
+@media (max-width: 720px) {
   .lesson-editor .toolbar-btn-text {
     display: none;
   }

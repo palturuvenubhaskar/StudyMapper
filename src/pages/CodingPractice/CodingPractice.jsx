@@ -1,13 +1,24 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { getStudentProfile, getCodingStats, getCodingProblems, saveCodingProblem, getLearningTrack, createLearningTrack, getLearningLesson, saveLearningLesson } from '../../data/repository';
+import {
+  getStudentProfile,
+  getCodingStats,
+  getCodingProblems,
+  saveCodingProblem,
+  getLearningTrack,
+  createLearningTrack,
+  getLearningLesson,
+  saveLearningLesson,
+} from '../../data/repository';
 import { useToast } from '../../components/ToastProvider/toastContext';
 import {
   Code2, Loader, ChevronRight, Zap, Target, TrendingUp, BookOpen,
   CheckCircle2, Lock, Clock, History, ListOrdered, Check, ArrowRight,
+  Terminal, Sparkles, Search, Play, Keyboard,
 } from 'lucide-react';
 import PremiumSelect from '../../components/PremiumSelect/PremiumSelect';
 import { LANGUAGES, getCurriculum } from './data/curriculum';
+import { problems as starterProblems } from './data/problemTestCases';
 import './CodingPractice.css';
 import './CodingPracticeHub.css';
 
@@ -57,12 +68,16 @@ Object.entries(TOPIC_CATEGORIES).forEach(([category, topics]) => {
   topics.forEach(t => TOPICS_OPTIONS.push({ label: t, value: t }));
 });
 
+const QUICK_LANGUAGES = ['Python', 'JavaScript', 'Java', 'C++', 'TypeScript'];
+const LEARN_QUICK_LANGUAGES = ['Python', 'JavaScript', 'Java', 'C++', 'HTML', 'CSS'];
+const DIFFICULTIES = ['Easy', 'Medium', 'Hard'];
+
 const difficultyChip = (difficulty) =>
   `hub-chip is-${typeof difficulty === 'string' ? difficulty.toLowerCase() : 'easy'}`;
 
 const statusMeta = (status) => {
   if (status === 'solved') return { label: 'Solved', dot: 'is-solved', state: 'is-solved' };
-  if (status === 'generating') return { label: 'Generating', dot: 'is-building', state: '' };
+  if (status === 'generating') return { label: 'Building', dot: 'is-building', state: 'is-building' };
   return { label: 'Unsolved', dot: '', state: '' };
 };
 
@@ -74,20 +89,22 @@ export default function CodingPractice() {
   // Deep links from a lesson can reopen the learning track on the right language.
   const requestedTab = searchParams.get('tab');
   const requestedLanguage = searchParams.get('lang');
-  const [activeTab, setActiveTab] = useState(requestedTab === 'learn' ? 'learn' : 'practice'); // 'practice' or 'learn'
+  const [activeTab, setActiveTab] = useState(requestedTab === 'learn' ? 'learn' : 'practice');
 
   const [profile, setProfile] = useState(null);
   const [stats, setStats] = useState({ total: 0, solved: 0, topics: {} });
   const [recentProblems, setRecentProblems] = useState([]);
   const [showAllProblems, setShowAllProblems] = useState(false);
-  
-  // Practice state
+  const [historyFilter, setHistoryFilter] = useState('all'); // 'all' | 'solved' | 'unsolved'
+  const [historySearch, setHistorySearch] = useState('');
+
+  // Practice generator state
   const [language, setLanguage] = useState('Python');
   const [topic, setTopic] = useState('Hello World & I/O');
   const [difficulty, setDifficulty] = useState('Easy');
   const [generating, setGenerating] = useState(false);
 
-  // Learning state
+  // Learning track state
   const [learnLanguage, setLearnLanguage] = useState(
     () => (LANGUAGES.includes(requestedLanguage) ? requestedLanguage : 'Python')
   );
@@ -97,12 +114,8 @@ export default function CodingPractice() {
   const [activeLessonIdx, setActiveLessonIdx] = useState(0);
   const [trackLoading, setTrackLoading] = useState(false);
 
-  // Load the profile plus every problem the student has generated. Guest
-  // problems are included so earlier work never disappears after onboarding.
   const loadPracticeHistory = useCallback(async () => {
     const p = await getStudentProfile();
-    // Keep the same object when the profile has not changed so the learning
-    // track effect does not reload on every window focus.
     setProfile(prev => (prev?.id === p?.id ? prev : p));
     const ownerId = p?.id || 'guest';
     const [s, problems] = await Promise.all([
@@ -117,14 +130,12 @@ export default function CodingPractice() {
     loadPracticeHistory();
   }, [loadPracticeHistory]);
 
-  // Problems generated in the workspace should be visible when we come back.
   useEffect(() => {
     const refresh = () => loadPracticeHistory();
     window.addEventListener('focus', refresh);
     return () => window.removeEventListener('focus', refresh);
   }, [loadPracticeHistory]);
 
-  // Load learning track when tab or language changes
   useEffect(() => {
     const tab = searchParams.get('tab');
     const lang = searchParams.get('lang');
@@ -141,7 +152,6 @@ export default function CodingPractice() {
     }
     setLearningTrack(track);
 
-    // Find completed lessons for this track
     const curriculum = getCurriculum(learnLanguage);
     const completed = [];
     let lastCompletedIdx = -1;
@@ -153,8 +163,7 @@ export default function CodingPractice() {
       }
     }
     setCompletedLessons(completed);
-    
-    // Set next unlocked lesson
+
     const nextIdx = lastCompletedIdx + 1 < curriculum.length ? lastCompletedIdx + 1 : lastCompletedIdx;
     setActiveLessonIdx(nextIdx);
     setTrackLoading(false);
@@ -169,7 +178,6 @@ export default function CodingPractice() {
   const generateProblem = async () => {
     setGenerating(true);
     try {
-      // Create a placeholder problem immediately and navigate
       const problem = await saveCodingProblem(profile?.id || 'guest', {
         title: `${topic} Problem`,
         statement: '',
@@ -182,9 +190,8 @@ export default function CodingPractice() {
         language,
         topic,
         difficulty,
-        status: 'generating'
+        status: 'generating',
       });
-      // Navigate immediately — workspace will handle AI generation
       navigate(`/coding/workspace/${problem.id}`);
     } catch (err) {
       console.error(err);
@@ -195,13 +202,12 @@ export default function CodingPractice() {
 
   const startLearningLesson = async (index, topicName) => {
     if (generatingLesson) return;
-    
+
     if (!learningTrack) {
       toast('Please wait, loading track...', 'info');
       return;
     }
 
-    // Check if it's unlocked
     if (index > activeLessonIdx && index !== 0) {
       toast('Complete previous lessons first to unlock this topic.', 'error');
       return;
@@ -211,9 +217,8 @@ export default function CodingPractice() {
     toast('Preparing workspace...', 'info');
     try {
       let lesson = await getLearningLesson(learningTrack.id, topicName);
-      
+
       if (!lesson) {
-        // Create placeholder lesson for streaming
         lesson = await saveLearningLesson(learningTrack.id, learnLanguage, topicName, {
           title: topicName,
           theory: '',
@@ -221,10 +226,10 @@ export default function CodingPractice() {
           sample_input: '',
           sample_output: '',
           hints: '',
-          status: 'generating'
+          status: 'generating',
         });
       }
-      
+
       navigate(`/coding/learning/${lesson.id}`);
     } catch (err) {
       console.error(err);
@@ -233,13 +238,45 @@ export default function CodingPractice() {
     setGeneratingLesson(false);
   };
 
-  const visibleProblems = showAllProblems ? recentProblems : recentProblems.slice(0, 10);
+  const problemsById = useMemo(() => {
+    const map = new Map();
+    recentProblems.forEach(p => map.set(p.id, p));
+    return map;
+  }, [recentProblems]);
+
+  const starterIdSet = useMemo(() => new Set(starterProblems.map(p => p.id)), []);
+
+  const savedCustomProblems = useMemo(
+    () => recentProblems.filter(p => !starterIdSet.has(p.id) || p.status === 'solved' || Boolean(p.user_code)),
+    [recentProblems, starterIdSet]
+  );
+
+  const filteredProblems = useMemo(() => {
+    const query = historySearch.trim().toLowerCase();
+    return savedCustomProblems.filter(p => {
+      if (historyFilter === 'solved' && p.status !== 'solved') return false;
+      if (historyFilter === 'unsolved' && p.status === 'solved') return false;
+      if (query) {
+        const hay = `${p.title || ''} ${p.topic || ''} ${p.language || ''}`.toLowerCase();
+        if (!hay.includes(query)) return false;
+      }
+      return true;
+    });
+  }, [savedCustomProblems, historyFilter, historySearch]);
+
+  const visibleProblems = showAllProblems ? filteredProblems : filteredProblems.slice(0, 8);
   const successRate = stats.total > 0 ? Math.round((stats.solved / stats.total) * 100) : 0;
   const topicEntries = Object.entries(stats.topics)
     .sort((a, b) => (b[1].total - a[1].total) || a[0].localeCompare(b[0]));
 
+  const latestUnsolved = useMemo(
+    () => recentProblems.find(p => p.status !== 'solved'),
+    [recentProblems]
+  );
+
   const curriculum = getCurriculum(learnLanguage);
   const completedCount = completedLessons.length;
+  const trackPct = curriculum.length ? Math.round((completedCount / curriculum.length) * 100) : 0;
   const nextLesson = curriculum[activeLessonIdx];
   const nextIsReview = Boolean(nextLesson && completedLessons.includes(nextLesson.title));
 
@@ -247,77 +284,108 @@ export default function CodingPractice() {
     <div className="hub-page">
       <header className="hub-head">
         <div className="hub-head-copy">
-          <span className="hub-eyebrow">Coding practice</span>
-          <h1 className="hub-title">
-            Coding <span className="hub-title-accent">Practice</span>
-          </h1>
+          <span className="hub-eyebrow">
+            <Code2 size={12} /> Coding Lab
+          </span>
+          <h1 className="hub-title">Coding Lab</h1>
           <p className="hub-subtitle">
-            Generate a fresh problem in any language, or follow a guided track from
-            fundamentals to algorithms.
+            Generate targeted problems in 18 languages, practice curated challenges with instant tests,
+            or follow a guided track.
           </p>
         </div>
 
-        <div className="hub-metrics">
-          <div className="hub-metric">
-            <span className="hub-metric-label">
-              <Target size={12} /> Attempted
-            </span>
-            <span className="hub-metric-value">{stats.total}</span>
+        <div className="hub-head-right">
+          <div className="hub-metrics" role="group" aria-label="Coding statistics">
+            <div className="hub-metric">
+              <span className="hub-metric-label">
+                <Target size={12} /> Attempted
+              </span>
+              <span className="hub-metric-value">{stats.total}</span>
+            </div>
+            <div className="hub-metric">
+              <span className="hub-metric-label is-success">
+                <CheckCircle2 size={12} /> Solved
+              </span>
+              <span className="hub-metric-value">{stats.solved}</span>
+            </div>
+            <div className="hub-metric">
+              <span className="hub-metric-label is-amber">
+                <TrendingUp size={12} /> Success
+              </span>
+              <span className="hub-metric-value">
+                {successRate}<span className="hub-metric-unit">%</span>
+              </span>
+            </div>
           </div>
-          <div className="hub-metric">
-            <span className="hub-metric-label is-success">
-              <CheckCircle2 size={12} /> Solved
-            </span>
-            <span className="hub-metric-value">{stats.solved}</span>
-          </div>
-          <div className="hub-metric">
-            <span className="hub-metric-label is-amber">
-              <TrendingUp size={12} /> Success
-            </span>
-            <span className="hub-metric-value">
-              {successRate}<span className="hub-metric-unit">%</span>
-            </span>
-          </div>
+
+          {latestUnsolved && (
+            <button
+              type="button"
+              className="hub-resume-pill"
+              onClick={() => navigate(`/coding/workspace/${latestUnsolved.id}`)}
+              title={`Resume ${latestUnsolved.title}`}
+            >
+              <Play size={12} />
+              <span className="hub-resume-label">Resume: {latestUnsolved.title}</span>
+              <ArrowRight size={12} />
+            </button>
+          )}
         </div>
       </header>
 
-      <div className="hub-switch" role="tablist" aria-label="Practice mode">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'practice'}
-          className={`hub-switch-btn ${activeTab === 'practice' ? 'is-active' : ''}`}
-          onClick={() => setActiveTab('practice')}
-        >
-          <Zap size={15} /> Practice random
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'learn'}
-          className={`hub-switch-btn ${activeTab === 'learn' ? 'is-active' : ''}`}
-          onClick={() => setActiveTab('learn')}
-        >
-          <BookOpen size={15} /> Step-by-step learning
-        </button>
+      <div className="hub-toolbar">
+        <div className="hub-switch" role="tablist" aria-label="Coding mode">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'practice'}
+            className={`hub-switch-btn ${activeTab === 'practice' ? 'is-active' : ''}`}
+            onClick={() => setActiveTab('practice')}
+          >
+            <Zap size={15} /> Practice studio
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'learn'}
+            className={`hub-switch-btn ${activeTab === 'learn' ? 'is-active' : ''}`}
+            onClick={() => setActiveTab('learn')}
+          >
+            <BookOpen size={15} /> Step-by-step learning
+          </button>
+        </div>
       </div>
 
       <div className="hub-body">
         {activeTab === 'practice' ? (
           <div className="hub-grid hub-grid--practice">
             <div className="hub-col">
+              {/* 1. AI Problem Generator */}
               <section className="hub-card">
                 <div className="hub-card-head">
-                  <span className="hub-icon"><Zap size={16} /></span>
+                  <span className="hub-icon is-lime"><Sparkles size={16} /></span>
                   <div className="hub-card-copy">
-                    <h2>Generate a problem</h2>
-                    <p>Pick a language, topic, and difficulty. Your workspace opens right after.</p>
+                    <h2>Generate a custom problem</h2>
+                    <p>Choose your language, topic, and difficulty — AI writes the prompt, hints, and test cases.</p>
                   </div>
+                </div>
+
+                <div className="hub-quick-langs" role="group" aria-label="Quick language presets">
+                  {QUICK_LANGUAGES.map(lang => (
+                    <button
+                      key={lang}
+                      type="button"
+                      className={`hub-lang-pill ${language === lang ? 'is-active' : ''}`}
+                      onClick={() => setLanguage(lang)}
+                    >
+                      {lang}
+                    </button>
+                  ))}
                 </div>
 
                 <div className="hub-fields">
                   <div className="hub-field">
-                    <label className="hub-field-label" htmlFor="hub-language">Language</label>
+                    <span className="hub-field-label">Language</span>
                     <PremiumSelect
                       value={language}
                       onChange={e => setLanguage(e.target.value)}
@@ -325,7 +393,7 @@ export default function CodingPractice() {
                     />
                   </div>
                   <div className="hub-field">
-                    <label className="hub-field-label" htmlFor="hub-topic">Topic</label>
+                    <span className="hub-field-label">Topic</span>
                     <PremiumSelect
                       value={topic}
                       onChange={e => setTopic(e.target.value)}
@@ -333,50 +401,152 @@ export default function CodingPractice() {
                     />
                   </div>
                   <div className="hub-field">
-                    <label className="hub-field-label" htmlFor="hub-difficulty">Difficulty</label>
-                    <PremiumSelect
-                      value={difficulty}
-                      onChange={e => setDifficulty(e.target.value)}
-                      options={['Easy', 'Medium', 'Hard']}
-                    />
+                    <span className="hub-field-label">Difficulty</span>
+                    <div className="hub-diff-group" role="radiogroup" aria-label="Difficulty">
+                      {DIFFICULTIES.map(level => (
+                        <button
+                          key={level}
+                          type="button"
+                          role="radio"
+                          aria-checked={difficulty === level}
+                          className={`hub-diff-btn is-${level.toLowerCase()} ${difficulty === level ? 'is-active' : ''}`}
+                          onClick={() => setDifficulty(level)}
+                        >
+                          <span className="hub-diff-dot" aria-hidden="true" />
+                          {level}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
 
                 <div className="hub-generator-actions">
-                  <button className="hub-cta" onClick={generateProblem} disabled={generating}>
+                  <button
+                    type="button"
+                    className="hub-cta"
+                    onClick={generateProblem}
+                    disabled={generating}
+                  >
                     {generating
                       ? <><Loader size={16} className="spin-icon" /> Synthesizing…</>
                       : <><Code2 size={16} /> Generate problem <ArrowRight size={15} /></>}
                   </button>
                   <span className="hub-generator-note">
-                    Tests, hints, and an explanation are written for you.
+                    {language === 'Python'
+                      ? 'Runs instantly in-browser with Python Pyodide.'
+                      : 'Supports editor, compiler runner, and AI code review.'}
                   </span>
                 </div>
               </section>
 
+              {/* 2. Curated Starter Challenges */}
               <section className="hub-card">
                 <div className="hub-card-head">
-                  <span className="hub-icon is-emerald"><History size={16} /></span>
+                  <span className="hub-icon is-teal"><Terminal size={16} /></span>
                   <div className="hub-card-copy">
-                    <h2>Recent problems</h2>
+                    <h2>Starter challenges</h2>
+                    <p>Built-in interview &amp; DSA problems with public and hidden test cases ready right away.</p>
+                  </div>
+                  <span className="hub-badge-count">{starterProblems.length} ready</span>
+                </div>
+
+                <ul className="hub-starter-grid">
+                  {starterProblems.map(item => {
+                    const saved = problemsById.get(item.id);
+                    const isSolved = saved?.status === 'solved';
+                    const hasDraft = Boolean(saved?.user_code);
+                    return (
+                      <li key={item.id}>
+                        <button
+                          type="button"
+                          className={`hub-starter-card ${isSolved ? 'is-solved' : ''}`}
+                          onClick={() => navigate(`/coding/workspace/${item.id}`)}
+                        >
+                          <div className="hub-starter-top">
+                            <span className={difficultyChip(item.difficulty)}>{item.difficulty}</span>
+                            <span className="hub-chip hub-chip--plain">{item.topic}</span>
+                            <span className={`hub-starter-status ${isSolved ? 'is-solved' : hasDraft ? 'is-draft' : ''}`}>
+                              {isSolved ? (
+                                <><CheckCircle2 size={12} /> Solved</>
+                              ) : hasDraft ? (
+                                'In progress'
+                              ) : (
+                                'Python'
+                              )}
+                            </span>
+                          </div>
+                          <div className="hub-starter-title">{item.title}</div>
+                          <div className="hub-starter-foot">
+                            <span>{item.publicTestCases.length} sample · {item.hiddenTestCases.length} hidden tests</span>
+                            <span className="hub-starter-go">
+                              Solve <ArrowRight size={13} />
+                            </span>
+                          </div>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+
+              {/* 3. Saved / Recent Problems */}
+              <section className="hub-card">
+                <div className="hub-card-head">
+                  <span className="hub-icon is-amber"><History size={16} /></span>
+                  <div className="hub-card-copy">
+                    <h2>Your problem history</h2>
                     <p>
-                      {recentProblems.length > 0
-                        ? `${recentProblems.length} saved ${recentProblems.length === 1 ? 'problem' : 'problems'}. Reopen any of them to keep going.`
-                        : 'Everything you generate is saved here.'}
+                      {savedCustomProblems.length > 0
+                        ? `${savedCustomProblems.length} saved ${savedCustomProblems.length === 1 ? 'problem' : 'problems'}. Pick up where you left off.`
+                        : 'Generated problems and attempted challenges appear here.'}
                     </p>
                   </div>
-                  {recentProblems.length > 10 && (
+                  {filteredProblems.length > 8 && (
                     <button
                       type="button"
                       className="hub-link-btn"
                       onClick={() => setShowAllProblems(value => !value)}
                     >
-                      {showAllProblems ? 'Show less' : `Show all ${recentProblems.length}`}
+                      {showAllProblems ? 'Show less' : `Show all ${filteredProblems.length}`}
                     </button>
                   )}
                 </div>
 
-                {recentProblems.length > 0 ? (
+                {savedCustomProblems.length > 0 && (
+                  <div className="hub-history-controls">
+                    <div className="hub-filter-pills" role="group" aria-label="Filter saved problems">
+                      {[
+                        { id: 'all', label: 'All' },
+                        { id: 'unsolved', label: 'Unsolved' },
+                        { id: 'solved', label: 'Solved' },
+                      ].map(f => (
+                        <button
+                          key={f.id}
+                          type="button"
+                          className={`hub-filter-pill ${historyFilter === f.id ? 'is-active' : ''}`}
+                          onClick={() => setHistoryFilter(f.id)}
+                        >
+                          {f.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    {savedCustomProblems.length > 4 && (
+                      <div className="hub-search-box">
+                        <Search size={13} aria-hidden="true" />
+                        <input
+                          type="search"
+                          value={historySearch}
+                          onChange={e => setHistorySearch(e.target.value)}
+                          placeholder="Filter by title or topic…"
+                          aria-label="Filter saved problems"
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {visibleProblems.length > 0 ? (
                   <ul className="hub-rows">
                     {visibleProblems.map(p => {
                       const meta = statusMeta(p.status);
@@ -388,7 +558,10 @@ export default function CodingPractice() {
                             onClick={() => navigate(`/coding/workspace/${p.id}`)}
                           >
                             <span className={`hub-row-dot ${meta.dot}`} aria-hidden="true" />
-                            <span className="hub-row-title">{p.title}</span>
+                            <span className="hub-row-main">
+                              <span className="hub-row-title">{p.title}</span>
+                              {p.topic && <span className="hub-row-topic">{p.topic}</span>}
+                            </span>
                             <span className={difficultyChip(p.difficulty)}>{p.difficulty}</span>
                             <span className="hub-chip hub-chip--plain">{p.language}</span>
                             <span className={`hub-row-state ${meta.state}`}>{meta.label}</span>
@@ -398,25 +571,29 @@ export default function CodingPractice() {
                       );
                     })}
                   </ul>
+                ) : savedCustomProblems.length > 0 ? (
+                  <div className="hub-empty hub-empty--compact">
+                    <p>No problems match your current filter.</p>
+                  </div>
                 ) : (
-                  <div className="hub-empty">
-                    <Code2 size={22} />
+                  <div className="hub-empty hub-empty--compact">
+                    <Code2 size={18} />
                     <p>
-                      <strong>Nothing here yet.</strong> Generate a problem above and it
-                      will show up with its language, difficulty, and status.
+                      Generate a problem above or try a starter challenge to begin tracking attempts.
                     </p>
                   </div>
                 )}
               </section>
             </div>
 
+            {/* Right Rail */}
             <aside className="hub-col">
               <section className="hub-card">
                 <div className="hub-card-head">
-                  <span className="hub-icon is-sky"><TrendingUp size={16} /></span>
+                  <span className="hub-icon is-lime"><TrendingUp size={16} /></span>
                   <div className="hub-card-copy">
                     <h2>Topic progress</h2>
-                    <p>{stats.total > 0 ? 'Solved problems across the topics you have practised.' : 'Your solved topics will fill up here.'}</p>
+                    <p>{stats.total > 0 ? 'Solved problems by topic.' : 'Tracked automatically as you solve.'}</p>
                   </div>
                   <span className="hub-rate">{successRate}%</span>
                 </div>
@@ -444,90 +621,134 @@ export default function CodingPractice() {
                   </div>
                 ) : (
                   <p className="hub-note">
-                    No problems yet. Generate your first one and this panel starts
-                    tracking solved counts by topic.
+                    Solve any starter challenge or generated problem to build your topic breakdown.
                   </p>
                 )}
+              </section>
+
+              <section className="hub-card">
+                <div className="hub-card-head">
+                  <span className="hub-icon is-teal"><Keyboard size={16} /></span>
+                  <div className="hub-card-copy">
+                    <h2>Workspace capabilities</h2>
+                    <p>Built-in execution &amp; AI tutoring inside every problem.</p>
+                  </div>
+                </div>
+
+                <ul className="hub-cap-list">
+                  <li>
+                    <span className="hub-cap-dot is-lime" aria-hidden="true" />
+                    <div>
+                      <strong>In-browser Python</strong>
+                      <span>Pyodide executes sample and hidden test suites locally.</span>
+                    </div>
+                  </li>
+                  <li>
+                    <span className="hub-cap-dot is-teal" aria-hidden="true" />
+                    <div>
+                      <strong>Multi-language runner</strong>
+                      <span>C, C++, Java, and JavaScript run via cloud compiler, with AI review for all 18 languages.</span>
+                    </div>
+                  </li>
+                  <li>
+                    <span className="hub-cap-dot is-pink" aria-hidden="true" />
+                    <div>
+                      <strong>AI Tutor &amp; debugging</strong>
+                      <span>Streamed code reviews and targeted hints when a test case fails.</span>
+                    </div>
+                  </li>
+                </ul>
+
+                <div className="hub-shortcuts">
+                  <span><kbd>Ctrl</kbd> + <kbd>Enter</kbd> Run tests</span>
+                  <span><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Enter</kbd> Submit</span>
+                </div>
               </section>
             </aside>
           </div>
         ) : (
-          <>
-            <div className="hub-grid">
-              <section className="hub-card">
+          <div className="hub-learn-stack">
+            {/* Unified Track Hero Card */}
+            <section className="hub-card hub-track-hero">
+              <div className="hub-track-hero-main">
                 <div className="hub-card-head">
-                  <span className="hub-icon"><BookOpen size={16} /></span>
+                  <span className="hub-icon is-lime"><BookOpen size={16} /></span>
                   <div className="hub-card-copy">
-                    <h2>Your coding journey</h2>
-                    <p>One topic at a time, in order. Each step ends with a small problem to solve.</p>
+                    <h2>Guided {learnLanguage} track</h2>
+                    <p>One focused concept at a time — read the guide, study examples, and pass the coding check.</p>
                   </div>
                 </div>
 
-                <div className="hub-fields hub-fields--single">
-                  <div className="hub-field">
-                    <label className="hub-field-label" htmlFor="hub-learn-language">Target language</label>
+                <div className="hub-quick-langs" role="group" aria-label="Track language shortcuts">
+                  {LEARN_QUICK_LANGUAGES.map(lang => (
+                    <button
+                      key={lang}
+                      type="button"
+                      className={`hub-lang-pill ${learnLanguage === lang ? 'is-active' : ''}`}
+                      onClick={() => setLearnLanguage(lang)}
+                    >
+                      {lang}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="hub-track-controls">
+                  <div className="hub-field hub-field--compact">
+                    <span className="hub-field-label">All languages</span>
                     <PremiumSelect
                       value={learnLanguage}
                       onChange={e => setLearnLanguage(e.target.value)}
                       options={LANGUAGES}
                     />
                   </div>
-                </div>
 
-                <div className="hub-generator-actions">
-                  <button
-                    type="button"
-                    className="hub-cta"
-                    onClick={() => nextLesson && startLearningLesson(activeLessonIdx, nextLesson.title)}
-                    disabled={generatingLesson || !nextLesson}
-                  >
-                    {generatingLesson
-                      ? <><Loader size={16} className="spin-icon" /> Preparing…</>
-                      : <>{nextIsReview ? <Check size={16} /> : <ArrowRight size={16} />}
-                        {nextIsReview ? 'Review last step' : `Start step ${activeLessonIdx + 1}`}</>}
-                  </button>
-                  <span className="hub-generator-note">
-                    {nextLesson ? `Next up: ${nextLesson.title}` : 'Pick a language to begin.'}
-                  </span>
-                </div>
-              </section>
-
-              <section className="hub-card">
-                <div className="hub-card-head">
-                  <span className="hub-icon is-sky"><ListOrdered size={16} /></span>
-                  <div className="hub-card-copy">
-                    <h2>Track progress</h2>
-                    <p>{learnLanguage} curriculum</p>
+                  <div className="hub-track-cta-wrap">
+                    <button
+                      type="button"
+                      className="hub-cta"
+                      onClick={() => nextLesson && startLearningLesson(activeLessonIdx, nextLesson.title)}
+                      disabled={generatingLesson || !nextLesson}
+                    >
+                      {generatingLesson
+                        ? <><Loader size={16} className="spin-icon" /> Preparing…</>
+                        : <>{nextIsReview ? <Check size={16} /> : <ArrowRight size={16} />}
+                          {nextIsReview ? 'Review last step' : `Start step ${activeLessonIdx + 1}`}</>}
+                    </button>
+                    <span className="hub-generator-note">
+                      {nextLesson ? `Next up: ${nextLesson.title}` : 'Pick a language to begin.'}
+                    </span>
                   </div>
-                  <span className="hub-rate">{completedCount}/{curriculum.length}</span>
                 </div>
+              </div>
 
+              <div className="hub-track-summary">
+                <div className="hub-track-summary-head">
+                  <span>Track completion</span>
+                  <strong>{completedCount}/{curriculum.length}</strong>
+                </div>
                 <div className="hub-track" aria-hidden="true">
-                  <div
-                    className="hub-track-fill"
-                    style={{ width: `${curriculum.length ? (completedCount / curriculum.length) * 100 : 0}%` }}
-                  />
+                  <div className="hub-track-fill" style={{ width: `${trackPct}%` }} />
                 </div>
-
                 <p className="hub-note">
                   {completedCount === 0
-                    ? 'Step 1 is open. Finish a lesson to unlock the next topic.'
+                    ? 'Step 1 is open. Complete each exercise to unlock the next lesson.'
                     : completedCount === curriculum.length
-                      ? 'Every step in this track is complete. Revisit any lesson to sharpen it.'
-                      : `${curriculum.length - completedCount} ${curriculum.length - completedCount === 1 ? 'step' : 'steps'} left in this track.`}
+                      ? 'Every lesson in this track is complete. Revisit any topic anytime.'
+                      : `${curriculum.length - completedCount} ${curriculum.length - completedCount === 1 ? 'step' : 'steps'} remaining (${trackPct}% complete).`}
                 </p>
-              </section>
-            </div>
+              </div>
+            </section>
 
+            {/* Curriculum Steps */}
             <section className="hub-card">
               <div className="hub-card-head">
-                <span className="hub-icon is-emerald"><ListOrdered size={16} /></span>
+                <span className="hub-icon is-teal"><ListOrdered size={16} /></span>
                 <div className="hub-card-copy">
-                  <h2>Curriculum steps</h2>
-                  <p>Unlocked as you finish the previous lesson.</p>
+                  <h2>Curriculum roadmap</h2>
+                  <p>{curriculum.length} sequential lessons in {learnLanguage}.</p>
                 </div>
                 {trackLoading && (
-                  <span className="hub-loading"><Loader size={12} className="spin-icon" /> Loading</span>
+                  <span className="hub-loading"><Loader size={12} className="spin-icon" /> Syncing</span>
                 )}
               </div>
 
@@ -573,7 +794,7 @@ export default function CodingPractice() {
                             Start now <ArrowRight size={11} />
                           </span>
                         ) : (
-                          <span className="hub-step-state">Unlocked</span>
+                          <span className="hub-step-state">Open</span>
                         )}
                       </button>
                     </li>
@@ -581,7 +802,7 @@ export default function CodingPractice() {
                 })}
               </ul>
             </section>
-          </>
+          </div>
         )}
       </div>
     </div>

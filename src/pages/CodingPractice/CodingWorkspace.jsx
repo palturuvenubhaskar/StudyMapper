@@ -1,8 +1,16 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { getCodingProblem, updateCodingProblem } from '../../data/repository';
-import { generateCodeReviewPrompt, generateCodingProblemPrompt, extractJson, parsePartialJsonObject, callOpenRouterStream, formatAIError } from '../../core/api/aiService';
+import { getCodingProblem, updateCodingProblem, upsertCodingProblem } from '../../data/repository';
+import {
+  generateCodeReviewPrompt,
+  generateCodingProblemPrompt,
+  extractJson,
+  parsePartialJsonObject,
+  callOpenRouterStream,
+  formatAIError,
+} from '../../core/api/aiService';
 import { useToast } from '../../components/ToastProvider/toastContext';
+import { ConfirmDialog } from '../../components/ConfirmDialog/ConfirmDialog';
 import { ArrowLeft, ChevronRight, CheckCircle2, FileText, Code2, Terminal, Loader } from 'lucide-react';
 import { awardXP } from '../../core/gamification/xpEngine';
 import { updateQuestProgress } from '../../core/gamification/dailyQuests';
@@ -10,7 +18,6 @@ import { updateWeeklyChallengeProgress } from '../../core/gamification/weeklyCha
 import { checkAchievements } from '../../core/gamification/achievementChecker';
 import { logEvent } from '../../core/analytics/tracker';
 
-// New Architecture Imports
 import { Group as PanelGroup, Panel, Separator as PanelResizeHandle } from 'react-resizable-panels';
 import { usePyodide } from './hooks/usePyodide';
 import { useTestRunner } from './hooks/useTestRunner';
@@ -26,11 +33,9 @@ import { useMainPaneCompact } from '../../hooks/useMainPaneCompact';
 import './CodingPractice.css';
 import './PracticeWorkspace.css';
 
-// Below this width the workspace becomes a single-pane tab flow.
 const MOBILE_MAX_WIDTH = 900;
+const WANDBOX_LANGUAGES = new Set(['C', 'C++', 'Java', 'JavaScript']);
 
-// Starter snippets are stored with lowercase language keys, while the selected
-// language is a display name ("Python"). Accept both.
 const getStarterCode = (starterCode, language) => {
   if (!starterCode || !language) return '';
   return starterCode[language] ?? starterCode[String(language).toLowerCase()] ?? '';
@@ -51,25 +56,50 @@ export default function CodingWorkspace() {
 
   // AI Tutor State
   const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
-  const [aiMode, setAiMode] = useState('review'); // 'review' or 'explain-error'
+  const [aiMode, setAiMode] = useState('review');
   const [aiAnalyzing, setAiAnalyzing] = useState(false);
   const [aiStreamContent, setAiStreamContent] = useState('');
   const [aiError, setAiError] = useState(null);
 
-  // Submission State
+  // Submission & Reset State
   const [showSubmissionModal, setShowSubmissionModal] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitResults, setSubmitResults] = useState([]);
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
 
   // Layout State
   const isMobile = useMainPaneCompact(MOBILE_MAX_WIDTH);
-  const [activeTab, setActiveTab] = useState('problem'); // 'problem', 'code', 'tests'
+  const [activeTab, setActiveTab] = useState('problem');
+  const [testsCollapsed, setTestsCollapsed] = useState(false);
 
   // Local Execution Hooks
   const pyodideConfig = usePyodide();
   const { results, status, runTime, runTests, reset: resetTests } = useTestRunner(pyodideConfig);
 
-  // Stream-generate the problem when it has status 'generating'
+  const persistProblem = useCallback(async (changes, snapshotProblem = null) => {
+    const base = snapshotProblem || problem;
+    if (!base) return;
+    try {
+      await upsertCodingProblem(problemId, 'guest', {
+        title: base.title,
+        statement: base.statement || '',
+        constraints: base.constraints || '',
+        sample_input: base.sample_input || '',
+        sample_output: base.sample_output || '',
+        explanation: base.explanation || '',
+        hints: base.hints || '',
+        test_cases: base.test_cases || '',
+        language: changes.language || base.language || language,
+        topic: base.topic || 'General',
+        difficulty: base.difficulty || 'Easy',
+        status: base.status || 'unsolved',
+        ...changes,
+      });
+    } catch {
+      // Ignore storage errors if DB is unavailable
+    }
+  }, [problem, problemId, language]);
+
   const streamGenerateProblem = useCallback(async (pRecord) => {
     if (generationStartedRef.current) return;
     generationStartedRef.current = true;
@@ -86,7 +116,6 @@ export default function CodingWorkspace() {
         const now = Date.now();
         if (now - lastStreamUpdate < 200) return;
         lastStreamUpdate = now;
-        // Try to parse partial JSON to update problem progressively
         const partial = parsePartialJsonObject(textSoFar);
         if (partial && Object.keys(partial).length > 0) {
           setProblem(prev => ({
@@ -102,7 +131,6 @@ export default function CodingWorkspace() {
         }
       });
 
-      // Final parse (with partial salvage if response hit a length limit right before closing)
       let parsed = extractJson(fullText);
       if (!parsed || !parsed.title) {
         parsed = parsePartialJsonObject(fullText);
@@ -136,9 +164,6 @@ export default function CodingWorkspace() {
     setIsGenerating(false);
   }, [toast]);
 
-  // Load the problem + saved attempt once per problem id. Language changes are
-  // handled by the effect below, otherwise switching language reloaded the
-  // record and threw away whatever the user had typed.
   const streamGenerateRef = useRef(streamGenerateProblem);
   streamGenerateRef.current = streamGenerateProblem;
   const prevLanguageRef = useRef(language);
@@ -147,8 +172,6 @@ export default function CodingWorkspace() {
     let cancelled = false;
     setLoading(true);
 
-    // Reset per-problem state so opening another problem never reuses the
-    // previous one's generation/run state.
     generationStartedRef.current = false;
     setIsGenerating(false);
     setGenerationError(null);
@@ -157,13 +180,12 @@ export default function CodingWorkspace() {
     setAiError(null);
     setShowSubmissionModal(false);
     setSubmitResults([]);
+    setShowResetConfirm(false);
     resetTests();
 
     (async () => {
-      // Find problem data from our local test case file
       const localProblem = localProblems.find(p => p.id === problemId);
 
-      // Fetch DB record for user progress
       let pRecord = null;
       try {
         pRecord = await getCodingProblem(problemId);
@@ -178,30 +200,24 @@ export default function CodingWorkspace() {
         return;
       }
 
-      // Merge local problem data (which has test cases) with db record (if any)
       const mergedProblem = {
         ...(pRecord || {}),
         ...(localProblem || {}),
-        status: pRecord?.status || 'unsolved'
+        status: pRecord?.status || 'unsolved',
       };
 
       const loadedLanguage = pRecord?.language || 'Python';
-
-      // Keep the language tracker in sync so the language effect below does
-      // not treat hydration as a user switch.
       prevLanguageRef.current = loadedLanguage;
 
       setProblem(mergedProblem);
       setLanguage(loadedLanguage);
 
-      // Load saved code or starter code
       const savedCode = pRecord?.user_code;
       const starterCode = getStarterCode(localProblem?.starterCode, loadedLanguage);
       setCode(savedCode || starterCode);
 
       setLoading(false);
 
-      // If the problem is in 'generating' state, start streaming AI generation
       if (pRecord && pRecord.status === 'generating') {
         streamGenerateRef.current(pRecord);
       }
@@ -212,8 +228,6 @@ export default function CodingWorkspace() {
     };
   }, [problemId, navigate, toast, resetTests]);
 
-  // Swap in the new starter template when the user changes language, but keep
-  // any edits they made in the previous language.
   useEffect(() => {
     const previousLanguage = prevLanguageRef.current;
     if (previousLanguage === language) return;
@@ -225,7 +239,6 @@ export default function CodingWorkspace() {
       return untouched ? getStarterCode(problem?.starterCode, language) : current;
     });
 
-    // Remember the choice for next time the problem is opened.
     updateCodingProblem(problemId, { language }).catch(() => {});
   }, [language, problemId, problem?.starterCode]);
 
@@ -239,14 +252,14 @@ export default function CodingWorkspace() {
     }
 
     if (tests.length === 0) {
-      let tc = problem.test_cases_json || problem.test_cases;
+      const tc = problem.test_cases_json || problem.test_cases;
       if (tc) {
         try {
           const tcArr = typeof tc === 'string' ? JSON.parse(tc) : tc;
-          if (Array.isArray(tcArr)) {
-            tests = tcArr;
-          }
-        } catch {}
+          if (Array.isArray(tcArr)) tests = tcArr;
+        } catch {
+          // Ignore malformed JSON
+        }
       }
     }
 
@@ -256,7 +269,7 @@ export default function CodingWorkspace() {
         expected: problem.sample_output || problem.expected_output,
         expected_output: problem.sample_output || problem.expected_output,
         is_hidden: false,
-        isHidden: false
+        isHidden: false,
       }];
     }
 
@@ -271,22 +284,17 @@ export default function CodingWorkspace() {
       return;
     }
 
-    // Save code attempt to DB
-    try {
-      await updateCodingProblem(problemId, { user_code: code });
-    } catch { /* ignore if record doesn't exist yet */ }
+    await persistProblem({ user_code: code, language });
 
     const publicTests = getTestCases(false);
-
     if (publicTests.length === 0) {
       toast('No visible test cases found for this problem', 'warning');
       return;
     }
 
+    if (testsCollapsed) setTestsCollapsed(false);
     await runTests(code, publicTests, language);
 
-    // On phones the editor and the results live in separate tabs; show the
-    // results as soon as the run finishes.
     if (isMobile) setActiveTab('tests');
   };
 
@@ -302,13 +310,9 @@ export default function CodingWorkspace() {
     setShowSubmissionModal(true);
     setSubmitResults([]);
 
-    // Save code attempt to DB
-    try {
-      await updateCodingProblem(problemId, { user_code: code });
-    } catch { /* ignore if record doesn't exist yet */ }
+    await persistProblem({ user_code: code, language });
 
     const allTests = getTestCases(true);
-
     if (allTests.length === 0) {
       toast('No test cases found for this problem', 'warning');
       setIsSubmitting(false);
@@ -323,7 +327,6 @@ export default function CodingWorkspace() {
     setIsSubmitting(false);
   };
 
-  // Gamification hook when submit passes all
   useEffect(() => {
     const passedCount = submitResults.filter(r => r.passed).length;
     const totalCount = submitResults.length;
@@ -331,7 +334,7 @@ export default function CodingWorkspace() {
     if (!isSubmitting && submitResults.length > 0 && passedCount === totalCount && problem && problem.status !== 'solved') {
       (async () => {
         try {
-          await updateCodingProblem(problemId, { status: 'solved', user_code: code });
+          await persistProblem({ status: 'solved', user_code: code, language }, problem);
           setProblem(prev => ({ ...prev, status: 'solved' }));
 
           await awardXP('guest', 100, 'coding_problem', problemId);
@@ -340,20 +343,21 @@ export default function CodingWorkspace() {
           await checkAchievements('guest');
           await logEvent('guest', problemId, 'coding_problem_solved', 0, 100);
 
-          toast('Solution Accepted! You earned XP.', 'success');
-        } catch(err) {
-          console.error("Failed to update status", err);
+          toast('Solution Accepted! You earned 100 XP.', 'success');
+        } catch (err) {
+          console.error('Failed to update status', err);
         }
       })();
     }
-  }, [isSubmitting, submitResults, problem, problemId, code, toast]);
+  }, [isSubmitting, submitResults, problem, problemId, code, language, persistProblem, toast]);
 
-  const handleReset = () => {
-    if (window.confirm('Are you sure you want to reset your code to the starter template?')) {
-      setCode(getStarterCode(problem?.starterCode, language));
-      resetTests();
-      setSubmitResults([]);
-    }
+  const confirmReset = () => {
+    const starter = getStarterCode(problem?.starterCode, language);
+    setCode(starter);
+    resetTests();
+    setSubmitResults([]);
+    persistProblem({ user_code: starter || null });
+    toast('Editor reset to starter code', 'info');
   };
 
   const handleRetryGeneration = () => {
@@ -377,12 +381,15 @@ export default function CodingWorkspace() {
       if (mode === 'explain-error') {
         const failedTest = results.find(r => !r.passed);
         const promptStr = failedTest
-          ? `My code failed test case ${failedTest.name || failedTest.id}.\nInput: ${JSON.stringify(failedTest.input)}\nExpected: ${JSON.stringify(failedTest.expected)}\nActual output: ${failedTest.actual}\nError (if any): ${failedTest.stderr}\n\nHere is my code:\n` + code
-          : `My code is failing tests. Please help me debug it.\n\nCode:\n` + code;
+          ? `My code failed test case ${failedTest.name || failedTest.id}.\nInput: ${JSON.stringify(failedTest.input)}\nExpected: ${JSON.stringify(failedTest.expected)}\nActual output: ${failedTest.actual}\nError (if any): ${failedTest.stderr}\n\nHere is my code:\n${code}`
+          : `My code is failing tests. Please help me debug it.\n\nCode:\n${code}`;
 
         messages = [
-          { role: 'system', content: 'You are an expert coding tutor. Explain why the code fails the given test case and suggest a fix. Be concise and focus on the logical error.' },
-          { role: 'user', content: promptStr }
+          {
+            role: 'system',
+            content: 'You are an expert coding tutor. Explain why the code fails the given test case and suggest a fix. Be concise and focus on the logical error.',
+          },
+          { role: 'user', content: promptStr },
         ];
       } else {
         messages = generateCodeReviewPrompt(problem, code, language);
@@ -391,7 +398,6 @@ export default function CodingWorkspace() {
       await callOpenRouterStream(messages, (textSoFar) => {
         setAiStreamContent(textSoFar);
       });
-
     } catch (err) {
       console.error(err);
       setAiError(formatAIError(err));
@@ -410,7 +416,6 @@ export default function CodingWorkspace() {
 
   const goToPractice = () => navigate('/coding');
 
-  // Show generating state in the header
   const isCurrentlyGenerating = isGenerating || problem?.status === 'generating';
   const isSolved = problem?.status === 'solved';
   const starterCode = getStarterCode(problem?.starterCode, language);
@@ -424,16 +429,19 @@ export default function CodingWorkspace() {
         ? { label: 'In progress', tone: 'warning' }
         : { label: 'Not started', tone: 'neutral' };
 
-  const env = language !== 'Python'
-    ? null
-    : pyodideConfig.loading
+  const env = language === 'Python'
+    ? (pyodideConfig.loading
       ? { label: 'Loading Python', tone: 'loading' }
       : pyodideConfig.error
         ? { label: 'Python unavailable', tone: 'error' }
-        : { label: 'Python ready', tone: 'ready' };
+        : { label: 'Python ready', tone: 'ready' })
+    : WANDBOX_LANGUAGES.has(language)
+      ? { label: `${language} cloud runner`, tone: 'ready' }
+      : { label: 'AI review mode', tone: 'neutral' };
 
   const publicTestCount = getTestCases(false).length;
   const totalSubmissionTests = getTestCases(true).length;
+  const difficultyClass = (problem.difficulty || 'Easy').toLowerCase();
 
   const renderProblemPane = () => (
     <ProblemPanel
@@ -452,28 +460,58 @@ export default function CodingWorkspace() {
       totalTests={publicTestCount}
       onExplain={() => handleAskAI('explain-error')}
       collapsible={showToggle}
+      collapsed={showToggle ? testsCollapsed : false}
+      onToggleCollapse={showToggle ? () => setTestsCollapsed(v => !v) : undefined}
     />
   );
 
-  const renderCodePane = (showTests = true) => (
-    <div className="practice-code">
-      <div className="practice-editor">
-        <CodeEditorPanel
-          code={code}
-          setCode={setCode}
-          language={language}
-          setLanguage={setLanguage}
-          onRun={handleRunTests}
-          isRunning={status === 'running'}
-          onSubmit={handleSubmit}
-          isSubmitting={isSubmitting}
-          onReset={handleReset}
-          onAskAI={handleAskAI}
-        />
-      </div>
-      {showTests && renderTestsDock()}
+  const renderEditor = () => (
+    <div className="practice-editor">
+      <CodeEditorPanel
+        code={code}
+        setCode={setCode}
+        language={language}
+        setLanguage={setLanguage}
+        onRun={handleRunTests}
+        isRunning={status === 'running'}
+        onSubmit={handleSubmit}
+        isSubmitting={isSubmitting}
+        onReset={() => setShowResetConfirm(true)}
+        onAskAI={handleAskAI}
+      />
     </div>
   );
+
+  const renderCodePane = (showTests = true) => {
+    if (!showTests) {
+      return <div className="practice-code">{renderEditor()}</div>;
+    }
+
+    if (testsCollapsed) {
+      return (
+        <div className="practice-code">
+          {renderEditor()}
+          {renderTestsDock(true)}
+        </div>
+      );
+    }
+
+    return (
+      <div className="practice-code">
+        <PanelGroup orientation="vertical" className="practice-code-split">
+          <Panel defaultSize={65} minSize={30} className="practice-code-panel">
+            {renderEditor()}
+          </Panel>
+          <PanelResizeHandle className="practice-resize-v" aria-label="Resize editor and test results">
+            <span className="practice-resize-grip-h" aria-hidden="true" />
+          </PanelResizeHandle>
+          <Panel defaultSize={35} minSize={18} className="practice-tests-panel">
+            {renderTestsDock(true)}
+          </Panel>
+        </PanelGroup>
+      </div>
+    );
+  };
 
   const mobileTabs = [
     { id: 'problem', label: 'Problem', icon: FileText },
@@ -490,8 +528,8 @@ export default function CodingWorkspace() {
           type="button"
           className="practice-back"
           onClick={goToPractice}
-          aria-label="Back to coding practice"
-          title="Back to coding practice"
+          aria-label="Back to Coding Lab"
+          title="Back to Coding Lab"
         >
           <ArrowLeft size={17} />
         </button>
@@ -499,14 +537,14 @@ export default function CodingWorkspace() {
         <div className="practice-bar-main">
           <nav className="practice-crumbs" aria-label="Breadcrumb">
             <button type="button" className="practice-crumb-link" onClick={goToPractice}>
-              Coding practice
+              Coding Lab
             </button>
             <ChevronRight size={12} className="practice-crumb-sep" aria-hidden="true" />
             <span>{problem.topic || 'Practice'}</span>
             {problem.difficulty && (
               <>
                 <span className="practice-crumb-dot" aria-hidden="true" />
-                <span>{problem.difficulty}</span>
+                <span className={`practice-crumb-diff is-${difficultyClass}`}>{problem.difficulty}</span>
               </>
             )}
           </nav>
@@ -560,18 +598,17 @@ export default function CodingWorkspace() {
               {renderProblemPane()}
             </Panel>
 
-            <PanelResizeHandle className="practice-resize">
+            <PanelResizeHandle className="practice-resize" aria-label="Resize problem and editor panels">
               <span className="practice-resize-grip" aria-hidden="true" />
             </PanelResizeHandle>
 
             <Panel defaultSize={56} minSize={38}>
-              {renderCodePane()}
+              {renderCodePane(true)}
             </Panel>
           </PanelGroup>
         </div>
       )}
 
-      {/* Floating AI Tutor Drawer */}
       <AITutorDrawer
         isOpen={aiDrawerOpen}
         onClose={() => setAiDrawerOpen(false)}
@@ -582,7 +619,6 @@ export default function CodingWorkspace() {
         onRetry={() => handleAskAI(aiMode)}
       />
 
-      {/* Submission Modal Overlay */}
       {showSubmissionModal && (
         <SubmissionModal
           results={submitResults}
@@ -591,6 +627,17 @@ export default function CodingWorkspace() {
           onClose={() => setShowSubmissionModal(false)}
         />
       )}
+
+      <ConfirmDialog
+        isOpen={showResetConfirm}
+        onClose={() => setShowResetConfirm(false)}
+        onConfirm={confirmReset}
+        title="Reset editor code?"
+        description="This will restore the starter template and clear your current test results."
+        confirmLabel="Reset code"
+        cancelLabel="Keep editing"
+        variant="warning"
+      />
     </div>
   );
 }

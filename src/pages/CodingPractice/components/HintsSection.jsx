@@ -15,7 +15,7 @@ export function HintsSection({ hints, problemId }) {
       const unlocked = await db.coding_hints_unlocked.where('problem_id').equals(problemId).toArray();
       setUnlockedHints(new Set(unlocked.map(h => h.hint_index)));
     } catch (e) {
-      console.error("Failed to load unlocked hints", e);
+      console.error('Failed to load unlocked hints', e);
     }
   }, [problemId]);
 
@@ -36,27 +36,29 @@ export function HintsSection({ hints, problemId }) {
       setUnlockedHints(prev => new Set([...prev, index]));
       setExpandedHint(index);
     } catch (e) {
-      console.error("Failed to unlock hint", e);
+      console.error('Failed to unlock hint', e);
     }
     setShowConfirm(null);
   };
 
-  // If hints is just a markdown string (legacy or generated), we don't use the penalty system
   if (typeof hints === 'string') {
+    if (!hints.trim()) return null;
     return (
       <div className="practice-section practice-hints-section">
-        <div className="practice-section-head">
-          <Lightbulb size={14} />
-          <h3 className="practice-section-title">Hints</h3>
-        </div>
-        <div className="practice-hints-note markdown-body">
-          <MarkdownRenderer remarkPlugins={[remarkGfm]}>{hints}</MarkdownRenderer>
-        </div>
+        <details className="practice-hint-disclosure">
+          <summary>
+            <Lightbulb size={15} />
+            <span>Stuck? Show hints</span>
+            <ChevronRight size={14} className="practice-hint-chev" />
+          </summary>
+          <div className="practice-hints-note markdown-body">
+            <MarkdownRenderer remarkPlugins={[remarkGfm]}>{hints}</MarkdownRenderer>
+          </div>
+        </details>
       </div>
     );
   }
 
-  // If no hints or empty array
   if (!hints || !Array.isArray(hints) || hints.length === 0) {
     return null;
   }
@@ -74,7 +76,8 @@ export function HintsSection({ hints, problemId }) {
 
         return (
           <div key={idx} className={`hint-item ${isUnlocked ? 'unlocked' : 'locked'}`}>
-            <button 
+            <button
+              type="button"
               className="hint-toggle"
               onClick={() => {
                 if (isUnlocked) {

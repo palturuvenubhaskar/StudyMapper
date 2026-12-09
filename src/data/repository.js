@@ -479,6 +479,35 @@ export const getCodingProblem = (id) => db.coding_problems.get(id);
 
 export const updateCodingProblem = (id, changes) => db.coding_problems.update(id, changes);
 
+export const upsertCodingProblem = async (id, profileId, problemData) => {
+  const existing = await db.coding_problems.get(id);
+  if (existing) {
+    await db.coding_problems.update(id, problemData);
+    return { ...existing, ...problemData };
+  }
+  const record = {
+    id,
+    profile_id: profileId || 'guest',
+    language: problemData.language || 'Python',
+    topic: problemData.topic || 'General',
+    difficulty: problemData.difficulty || 'Easy',
+    title: problemData.title || 'Coding Problem',
+    statement: problemData.statement || '',
+    constraints: problemData.constraints || '',
+    sample_input: problemData.sample_input || '',
+    sample_output: problemData.sample_output || '',
+    explanation: problemData.explanation || '',
+    hints: problemData.hints || '',
+    test_cases: problemData.test_cases || '',
+    user_code: problemData.user_code ?? null,
+    ai_analysis: problemData.ai_analysis ?? null,
+    status: problemData.status || 'unsolved',
+    created_at: new Date().toISOString(),
+  };
+  await db.coding_problems.put(record);
+  return record;
+};
+
 // Problems created before a student profile exists are stored under 'guest'.
 // Always include those so a later profile never hides earlier work.
 const getCodingOwnerIds = (profileId) =>

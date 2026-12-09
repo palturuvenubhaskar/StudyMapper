@@ -1,4 +1,5 @@
-import { Loader2, CheckCircle, XCircle, X, Trophy } from 'lucide-react';
+import { useEffect } from 'react';
+import { Loader2, CheckCircle2, XCircle, X, Trophy } from 'lucide-react';
 
 export default function SubmissionModal({ results, isRunning, totalTests, onClose }) {
   const passedCount = results ? results.filter(r => r.passed).length : 0;
@@ -6,39 +7,64 @@ export default function SubmissionModal({ results, isRunning, totalTests, onClos
   const allPassed = !isRunning && passedCount === totalTests && totalTests > 0;
   const score = totalTests > 0 ? Math.round((passedCount / totalTests) * 100) : 0;
 
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape' && !isRunning) onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isRunning, onClose]);
+
   return (
-    <div className="submission-modal-overlay">
-      <div className="submission-modal">
-        {/* Header */}
+    <div
+      className="submission-modal-overlay"
+      onClick={() => { if (!isRunning) onClose(); }}
+      role="presentation"
+    >
+      <div
+        className="submission-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="submission-modal-title"
+        onClick={e => e.stopPropagation()}
+      >
         <div className="submission-header">
           <div>
-            <h2>
+            <h2 id="submission-modal-title">
               {isRunning ? (
-                <><Loader2 size={20} className="spin" style={{ color: '#3b82f6', display: 'inline', verticalAlign: '-3px', marginRight: '8px' }} /> Submitting...</>
+                <><Loader2 size={20} className="spin-icon submission-running-icon" /> Evaluating submission…</>
               ) : allPassed ? (
-                <><Trophy size={20} className="success-icon" style={{ display: 'inline', verticalAlign: '-3px', marginRight: '8px' }} /> Accepted!</>
+                <><Trophy size={20} className="success-icon" /> Accepted!</>
               ) : (
-                <><XCircle size={20} className="fail-icon" style={{ display: 'inline', verticalAlign: '-3px', marginRight: '8px' }} /> {passedCount}/{totalTests} Passed</>
+                <><XCircle size={20} className="fail-icon" /> {passedCount}/{totalTests} Passed</>
               )}
             </h2>
-            {!isRunning && (
-              <p>{allPassed ? 'All test cases passed successfully.' : 'Some test cases failed. Review and try again.'}</p>
-            )}
-            {isRunning && (
-              <p>Running testcase {Math.min(completedCount + 1, totalTests)} of {totalTests}...</p>
+            {!isRunning ? (
+              <p>
+                {allPassed
+                  ? 'All visible and hidden test cases passed.'
+                  : 'Some test cases failed. Review the results and try again.'}
+              </p>
+            ) : (
+              <p>Running test case {Math.min(completedCount + 1, totalTests)} of {totalTests}…</p>
             )}
           </div>
-          <button onClick={onClose} className="modal-close-btn" disabled={isRunning}>
+          <button
+            type="button"
+            onClick={onClose}
+            className="modal-close-btn"
+            disabled={isRunning}
+            aria-label="Close submission results"
+          >
             <X size={18} />
           </button>
         </div>
 
-        {/* Test Case Results Table */}
         <div className="submission-results">
           <table>
             <thead>
               <tr>
-                <th>Testcase #</th>
+                <th>Test case</th>
                 <th>Status</th>
               </tr>
             </thead>
@@ -50,20 +76,18 @@ export default function SubmissionModal({ results, isRunning, totalTests, onClos
 
                 return (
                   <tr key={i} className={rowClass}>
-                    <td>Testcase #{i + 1}</td>
+                    <td>Test case #{i + 1}</td>
                     <td>
                       {result ? (
                         result.passed ? (
-                          <span className="status-pass"><CheckCircle size={14} /> Passed</span>
+                          <span className="status-pass"><CheckCircle2 size={14} /> Passed</span>
                         ) : (
                           <span className="status-fail"><XCircle size={14} /> Failed</span>
                         )
+                      ) : isRunning ? (
+                        <span className="status-pending"><Loader2 size={14} className="spin-icon" /> Running…</span>
                       ) : (
-                        isRunning ? (
-                          <span className="status-pending"><Loader2 size={14} className="spin" /> Running...</span>
-                        ) : (
-                          <span className="status-pending">Skipped</span>
-                        )
+                        <span className="status-pending">Skipped</span>
                       )}
                     </td>
                   </tr>
@@ -73,7 +97,6 @@ export default function SubmissionModal({ results, isRunning, totalTests, onClos
           </table>
         </div>
 
-        {/* Footer */}
         <div className="submission-footer">
           {!isRunning ? (
             <div className="submission-stats">
@@ -83,20 +106,16 @@ export default function SubmissionModal({ results, isRunning, totalTests, onClos
             </div>
           ) : (
             <div className="submission-stats">
-              <span style={{ color: '#64748b' }}>Please wait while your code is evaluated...</span>
+              <span>Evaluating your solution…</span>
             </div>
           )}
-          <button 
-            onClick={onClose} 
-            className="btn btn-primary"
-            style={{ 
-              padding: '8px 16px', background: '#3b82f6', color: 'white', 
-              border: 'none', borderRadius: '6px', fontWeight: 600, cursor: 'pointer',
-              opacity: isRunning ? 0.6 : 1
-            }}
+          <button
+            type="button"
+            onClick={onClose}
+            className="submission-close-cta"
             disabled={isRunning}
           >
-            {isRunning ? 'Running...' : 'Close'}
+            {isRunning ? 'Running…' : 'Done'}
           </button>
         </div>
       </div>

@@ -5,6 +5,7 @@ import { reviewLearningSolutionPrompt, callOpenRouterStream, generateLearningLes
 import { useToast } from '../../components/ToastProvider/toastContext';
 import GeneratingState from '../../components/GeneratingState/GeneratingState';
 import GenerationError from '../../components/GenerationError/GenerationError';
+import { ConfirmDialog } from '../../components/ConfirmDialog/ConfirmDialog';
 import MarkdownRenderer from '../../components/MarkdownRenderer/MarkdownRenderer';
 import remarkGfm from 'remark-gfm';
 import {
@@ -74,6 +75,7 @@ export default function LearningWorkspace() {
   const [streamingAnalysis, setStreamingAnalysis] = useState('');
   const [analysisError, setAnalysisError] = useState(null);
   const [reviewCollapsed, setReviewCollapsed] = useState(false);
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
 
   const [activeTab, setActiveTab] = useState('theory'); // 'theory' | 'exercise'
 
@@ -215,7 +217,10 @@ export default function LearningWorkspace() {
 
   const handleReset = () => {
     if (!code.trim()) return;
-    if (!window.confirm('Clear your code and start this exercise over?')) return;
+    setShowResetConfirm(true);
+  };
+
+  const confirmReset = () => {
     setCode('');
     setAnalysis('');
     setAnalysisError(null);
@@ -501,7 +506,7 @@ export default function LearningWorkspace() {
         <div className="lesson-bar-main">
           <nav className="lesson-crumbs" aria-label="Breadcrumb">
             <button type="button" className="lesson-crumb-link" onClick={goToPath}>
-              Coding practice
+              Coding Lab
             </button>
             <ChevronRight size={12} className="lesson-crumb-sep" aria-hidden="true" />
             <span>{lesson.language}</span>
@@ -583,6 +588,16 @@ export default function LearningWorkspace() {
           </PanelGroup>
         </div>
       )}
+      <ConfirmDialog
+        isOpen={showResetConfirm}
+        onClose={() => setShowResetConfirm(false)}
+        onConfirm={confirmReset}
+        title="Clear your code?"
+        description="This will clear your editor code and AI review for this exercise."
+        confirmLabel="Clear code"
+        cancelLabel="Keep editing"
+        variant="warning"
+      />
     </div>
   );
 }

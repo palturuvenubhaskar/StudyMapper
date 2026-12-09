@@ -1,8 +1,8 @@
 import Editor from '@monaco-editor/react';
-import { Play, RefreshCw, MessageSquare, CheckCircle2, Send, ChevronDown } from 'lucide-react';
+import { Play, RefreshCw, Sparkles, CheckCircle2, Send, ChevronDown } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 
-/* Map display language names → Monaco editor language IDs */
+/* Map display language names -> Monaco editor language IDs */
 const LANGUAGE_MAP = {
   'HTML': 'html',
   'CSS': 'css',
@@ -26,10 +26,45 @@ const LANGUAGE_MAP = {
 
 const ALL_LANGUAGES = Object.keys(LANGUAGE_MAP);
 
-export default function CodeEditorPanel({ 
-  code, setCode, language, setLanguage, 
-  onRun, isRunning, onReset, onSubmit, isSubmitting,
-  onAskAI, mode = 'practice', lockLanguage = false
+const handleBeforeMount = (monaco) => {
+  monaco.editor.defineTheme('studymapper-charcoal', {
+    base: 'vs-dark',
+    inherit: true,
+    rules: [
+      { token: 'comment', foreground: '7f7a72', fontStyle: 'italic' },
+      { token: 'keyword', foreground: 'e4bef0' },
+      { token: 'string', foreground: 'bcf887' },
+      { token: 'number', foreground: 'ffca98' },
+      { token: 'type', foreground: 'bbeef0' },
+      { token: 'identifier', foreground: 'f3f2ec' },
+    ],
+    colors: {
+      'editor.background': '#181716',
+      'editor.foreground': '#f3f2ec',
+      'editor.lineHighlightBackground': '#242220',
+      'editorLineNumber.foreground': '#68645d',
+      'editorLineNumber.activeForeground': '#d6d3ca',
+      'editorCursor.foreground': '#f9f284',
+      'editor.selectionBackground': '#37342e',
+      'editorIndentGuide.background1': '#2a2825',
+      'editorIndentGuide.activeBackground1': '#46423c',
+    },
+  });
+};
+
+export default function CodeEditorPanel({
+  code,
+  setCode,
+  language,
+  setLanguage,
+  onRun,
+  isRunning,
+  onReset,
+  onSubmit,
+  isSubmitting,
+  onAskAI,
+  mode = 'practice',
+  lockLanguage = false,
 }) {
   const [showLangDropdown, setShowLangDropdown] = useState(false);
   const dropdownRef = useRef(null);
@@ -38,7 +73,6 @@ export default function CodeEditorPanel({
     setCode(value || '');
   };
 
-  /* Resolve the Monaco language ID from the display name */
   const monacoLang = LANGUAGE_MAP[language] || language?.toLowerCase() || 'plaintext';
 
   useEffect(() => {
@@ -57,8 +91,8 @@ export default function CodeEditorPanel({
         e.preventDefault();
         if (e.shiftKey || mode === 'learn') {
           if (onSubmit && !isSubmitting) onSubmit();
-        } else {
-          if (onRun && !isRunning) onRun();
+        } else if (onRun && !isRunning) {
+          onRun();
         }
       }
     };
@@ -67,10 +101,8 @@ export default function CodeEditorPanel({
   }, [onRun, onSubmit, isRunning, isSubmitting, mode]);
 
   return (
-    <div className="code-panel" style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-      {/* Editor Header / Action Bar */}
+    <div className="code-panel">
       <div className="code-toolbar">
-        {/* Left: Language selector */}
         <div className="code-toolbar-left">
           {lockLanguage ? (
             <span className="lang-chip">
@@ -79,17 +111,25 @@ export default function CodeEditorPanel({
             </span>
           ) : (
             <div className="lang-selector" ref={dropdownRef}>
-              <button 
+              <button
+                type="button"
                 className="lang-btn"
-                onClick={() => setShowLangDropdown(!showLangDropdown)}
+                aria-expanded={showLangDropdown}
+                aria-haspopup="listbox"
+                onClick={() => setShowLangDropdown(open => !open)}
               >
-                {language || 'Select Language'} <ChevronDown size={12} />
+                <span className="lang-chip-dot" aria-hidden="true" />
+                {language || 'Select Language'}
+                <ChevronDown size={13} />
               </button>
               {showLangDropdown && (
-                <div className="lang-dropdown">
+                <div className="lang-dropdown" role="listbox" aria-label="Programming language">
                   {ALL_LANGUAGES.map(lang => (
-                    <button 
+                    <button
                       key={lang}
+                      type="button"
+                      role="option"
+                      aria-selected={language === lang}
                       className={`lang-option ${language === lang ? 'active' : ''}`}
                       onClick={() => {
                         setLanguage(lang);
@@ -105,31 +145,35 @@ export default function CodeEditorPanel({
           )}
         </div>
 
-        {/* Right: Actions */}
         <div className="code-toolbar-right">
-          <button 
-            className="toolbar-btn" 
+          <button
+            type="button"
+            className="toolbar-btn"
             onClick={onReset}
-            title={mode === 'learn' ? 'Clear your code and review' : 'Clear your code'}
+            title={mode === 'learn' ? 'Clear your code and review' : 'Reset to starter template'}
             aria-label="Reset code"
           >
-            <RefreshCw size={14} /> <span className="toolbar-btn-text">Reset</span>
+            <RefreshCw size={14} />
+            <span className="toolbar-btn-text">Reset</span>
           </button>
 
-          <button 
-            className="toolbar-btn toolbar-btn-ai" 
+          <button
+            type="button"
+            className="toolbar-btn toolbar-btn-ai"
             onClick={() => onAskAI && onAskAI()}
-            title="Ask the AI coach"
-            aria-label="Ask AI"
+            title="Ask the AI tutor for a code review"
+            aria-label="Ask AI tutor"
           >
-            <MessageSquare size={14} /> <span className="toolbar-btn-text">Ask AI</span>
+            <Sparkles size={14} />
+            <span className="toolbar-btn-text">AI Review</span>
           </button>
 
-          <div className="toolbar-divider" />
+          <div className="toolbar-divider" aria-hidden="true" />
 
           {mode !== 'learn' && (
-            <button 
-              className="toolbar-action-btn toolbar-run-btn" 
+            <button
+              type="button"
+              className="toolbar-action-btn toolbar-run-btn"
               onClick={onRun}
               disabled={isRunning || isSubmitting}
               title="Run visible test cases (Ctrl+Enter)"
@@ -137,65 +181,41 @@ export default function CodeEditorPanel({
               {isRunning ? (
                 <><RefreshCw size={14} className="spin-icon" /> Running</>
               ) : (
-                <><Play size={14} /> Run</>
+                <><Play size={13} className="toolbar-run-icon" /> Run</>
               )}
             </button>
           )}
-          
-          <button 
+
+          <button
+            type="button"
             className={`toolbar-action-btn toolbar-submit-btn${mode === 'learn' ? ' is-learn-cta' : ''}`}
             onClick={onSubmit}
             disabled={isRunning || isSubmitting}
             title={mode === 'learn' ? 'Get AI feedback on your code (Ctrl+Enter)' : 'Submit all test cases (Ctrl+Shift+Enter)'}
           >
             {isSubmitting ? (
-              <><RefreshCw size={14} className="spin-icon" /> {mode === 'learn' ? 'Reviewing' : 'Submitting'}</>
+              <><RefreshCw size={14} className="spin-icon" /> {mode === 'learn' ? 'Reviewing…' : 'Submitting…'}</>
             ) : mode === 'learn' ? (
               <><CheckCircle2 size={14} /> Check my code</>
             ) : (
-              <><Send size={14} /> Submit</>
+              <><Send size={13} /> Submit</>
             )}
           </button>
         </div>
       </div>
-      
-      {/* Monaco Editor */}
+
       <div className="editor-container" id="monaco-editor-wrapper">
         <Editor
           height="100%"
           language={monacoLang}
-          theme="vs-dark"
+          theme="studymapper-charcoal"
+          beforeMount={handleBeforeMount}
           value={code}
           onChange={handleEditorChange}
-          onMount={(editor) => {
-            const domNode = editor.getDomNode();
-            if (!domNode) return;
-            
-            // Intercept wheel events in the capture phase (before Monaco swallows them)
-            domNode.addEventListener('wheel', (e) => {
-              const scrollTop = editor.getScrollTop();
-              const scrollHeight = editor.getScrollHeight();
-              const clientHeight = editor.getLayoutInfo().height;
-              
-              const isAtTop = scrollTop === 0;
-              const isAtBottom = Math.ceil(scrollTop + clientHeight) >= scrollHeight;
-
-              // If scrolling up and at the top, OR scrolling down and at the bottom
-              if ((e.deltaY < 0 && isAtTop) || (e.deltaY > 0 && isAtBottom)) {
-                // Prevent Monaco from receiving the event and stopping propagation
-                e.stopPropagation();
-                
-                // Find the parent scroll container and scroll it manually
-                const scrollParent = domNode.closest('.pane-right-container');
-                if (scrollParent) {
-                  scrollParent.scrollBy({ top: e.deltaY });
-                }
-              }
-            }, { capture: true, passive: true });
-          }}
           options={{
             minimap: { enabled: false },
             fontSize: 14,
+            lineHeight: 22,
             fontFamily: "'JetBrains Mono', 'Fira Code', Consolas, monospace",
             lineNumbers: 'on',
             roundedSelection: false,
@@ -205,10 +225,10 @@ export default function CodeEditorPanel({
             wordWrap: 'on',
             tabSize: 4,
             insertSpaces: true,
-            padding: { top: 16 },
-            scrollbar: { alwaysConsumeMouseWheel: false }
+            padding: { top: 16, bottom: 16 },
+            scrollbar: { alwaysConsumeMouseWheel: false },
           }}
-          loading={<div style={{ padding: '24px', color: '#6e7681' }}>Loading editor...</div>}
+          loading={<div className="editor-loading-fallback">Loading editor…</div>}
         />
       </div>
     </div>
