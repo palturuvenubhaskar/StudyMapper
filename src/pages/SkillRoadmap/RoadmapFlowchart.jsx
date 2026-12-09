@@ -1,97 +1,138 @@
-import { useState, useRef, useCallback } from 'react';
-import { MessageSquare } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Maximize2, Minus, Plus, RotateCcw, Sparkles } from 'lucide-react';
 import { NODE_TYPES } from './data/roadmapMeta';
+import { openAICoach } from '../../components/AIAssistant/coachBridge';
 
-// Compute a path between two nodes (right-angle connectors like roadmap.sh)
+// Compute an orthogonal path between two nodes
 function computePath(fromNode, toNode) {
-  const fromCx = fromNode.x + (fromNode.w || 120) / 2;
-  const fromCy = fromNode.y + (fromNode.h || 44) / 2;
-  const fromBottom = fromNode.y + (fromNode.h || 44);
-  const fromRight = fromNode.x + (fromNode.w || 120);
+  const fromW = fromNode.w || 120;
+  const fromH = fromNode.h || 44;
+  const toW = toNode.w || 120;
+  const toH = toNode.h || 44;
 
-  const toCx = toNode.x + (toNode.w || 120) / 2;
-  const toCy = toNode.y + (toNode.h || 44) / 2;
+  const fromCx = fromNode.x + fromW / 2;
+  const fromCy = fromNode.y + fromH / 2;
+  const fromBottom = fromNode.y + fromH;
+  const fromRight = fromNode.x + fromW;
+
+  const toCx = toNode.x + toW / 2;
+  const toCy = toNode.y + toH / 2;
   const toTop = toNode.y;
   const toLeft = toNode.x;
 
   const dy = toCy - fromCy;
   const dx = toCx - fromCx;
 
-  // If the target is mostly below, connect bottom→top
   if (Math.abs(dy) > 20 && dy > 0) {
     const midY = fromBottom + (toTop - fromBottom) / 2;
     return `M${fromCx},${fromBottom} L${fromCx},${midY} L${toCx},${midY} L${toCx},${toTop}`;
   }
 
-  // If the target is to the right (same row)
   if (Math.abs(dy) <= 20 && dx > 0) {
     return `M${fromRight},${fromCy} L${toLeft},${toCy}`;
   }
 
-  // If the target is to the left (same row)
   if (Math.abs(dy) <= 20 && dx < 0) {
     return `M${fromNode.x},${fromCy} L${fromRight},${toCy}`;
   }
 
-  // Default: L-shaped path
   return `M${fromCx},${fromBottom} L${fromCx},${toCy} L${toLeft},${toCy}`;
 }
 
-const NODE_COLORS = {
-  [NODE_TYPES.TOPIC]: { bg: '#ffff00', text: '#000000', border: '#000000', hoverBg: '#e6e600' },
-  [NODE_TYPES.CHECKPOINT]: { bg: '#3b38d6', text: '#ffffff', border: '#3b38d6', hoverBg: '#2d2add' },
-  [NODE_TYPES.SECTION]: { bg: 'transparent', text: '#000000', border: 'none', hoverBg: 'transparent' },
-  [NODE_TYPES.ANNOTATION]: { bg: '#ffffff', text: '#000000', border: '#000000', hoverBg: '#f8f8f8' },
-  [NODE_TYPES.SUBTOPIC]: { bg: '#ffe599', text: '#000000', border: '#000000', hoverBg: '#ffdb70' },
-};
-
-const DONE_OVERLAY = { bg: 'var(--success-soft)', border: 'var(--success)' };
-
-export default function RoadmapFlowchart({ roadmap, nodeProgress, onNodeClick, onLinkClick }) {
+export default function RoadmapFlowchart({
+  roadmap,
+  nodeProgress,
+  selectedNodeId,
+  onNodeClick,
+  onLinkClick,
+}) {
   const containerRef = useRef(null);
   const [transform, setTransform] = useState({ x: 0, y: 0, scale: 1 });
   const [isPanning, setIsPanning] = useState(false);
   const [panStart, setPanStart] = useState({ x: 0, y: 0 });
   const [hoveredNode, setHoveredNode] = useState(null);
 
-  const { nodes, connections } = roadmap;
+  const { nodes = [], connections = [] } = roadmap;
 
-  // Compute SVG dimensions from node positions
-  const svgWidth = Math.max(950, ...nodes.map(n => n.x + (n.w || 120) + 80));
-  const svgHeight = Math.max(600, ...nodes.map(n => n.y + (n.h || 44) + 120));
+  const bounds = useMemo(() => {
+    if (nodes.length === 0) {
+      return { minX: 0, minY: 0, width: 960, height: 640 };
+    }
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = 0;
+    let maxY = 0;
+    for (const n of nodes) {
+      minX = Math.min(minX, n.x);
+      minY = Math.min(minY, n.y);
+      maxX = Math.max(maxX, n.x + (n.w || 120));
+      maxY = Math.max(maxY, n.y + (n.h || 44));
+    }
+    return {
+      minX: Math.max(0, minX - 40),
+      minY: Math.max(0, minY - 24),
+      width: Math.max(960, maxX + 80),
+      height: Math.max(600, maxY + 120),
+    };
+  }, [nodes]);
 
-  // Build node lookup
-  const nodeMap = {};
-  for (const n of nodes) nodeMap[n.id] = n;
+  const nodeMap = useMemo(() => {
+    const map = {};
+    for (const n of nodes) map[n.id] = n;
+    return map;
+  }, [nodes]);
 
-  // Pan handlers (pointer events cover mouse, touch and pen)
-  const handlePointerDown = useCallback((e) => {
-    if (e.target.closest('.fc-node, .fc-zoom-controls, .fc-floating-tutor, .fc-embedded-legend')) return;
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-    setIsPanning(true);
-    setPanStart({ x: e.clientX - transform.x, y: e.clientY - transform.y });
-  }, [transform]);
+  const fitToView = useCallback(() => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect || rect.width === 0) {
+      setTransform({ x: 0, y: 0, scale: 1 });
+      return;
+    }
+    const contentWidth = bounds.width - bounds.minX;
+    const rawScale = (rect.width - 48) / Math.max(contentWidth, 1);
+    const scale = Math.min(1, Math.max(0.55, Math.round(rawScale * 100) / 100));
+    const offsetX = Math.max(16, (rect.width - contentWidth * scale) / 2 - bounds.minX * scale);
+    setTransform({ x: offsetX, y: 12, scale });
+  }, [bounds]);
 
-  const handlePointerMove = useCallback((e) => {
-    if (!isPanning) return;
-    setTransform(prev => ({
-      ...prev,
-      x: e.clientX - panStart.x,
-      y: e.clientY - panStart.y,
-    }));
-  }, [isPanning, panStart]);
+  useEffect(() => {
+    fitToView();
+  }, [roadmap.id, fitToView]);
 
-  const handlePointerUp = useCallback((e) => {
+  const handlePointerDown = useCallback(
+    (event) => {
+      if (event.target.closest('.fc-node, .fc-zoom-controls, .fc-floating-tutor, .fc-embedded-legend')) {
+        return;
+      }
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+      setIsPanning(true);
+      setPanStart({ x: event.clientX - transform.x, y: event.clientY - transform.y });
+    },
+    [transform],
+  );
+
+  const handlePointerMove = useCallback(
+    (event) => {
+      if (!isPanning) return;
+      setTransform((prev) => ({
+        ...prev,
+        x: event.clientX - panStart.x,
+        y: event.clientY - panStart.y,
+      }));
+    },
+    [isPanning, panStart],
+  );
+
+  const handlePointerUp = useCallback((event) => {
     setIsPanning(false);
-    if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId);
+    if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
     }
   }, []);
 
-  // Zoom around the centre of the viewport so the graph stays in view
   const zoomBy = useCallback((delta) => {
-    setTransform(prev => {
-      const scale = Math.min(2, Math.max(0.5, Math.round((prev.scale + delta) * 10) / 10));
+    setTransform((prev) => {
+      const scale = Math.min(2, Math.max(0.45, Math.round((prev.scale + delta) * 100) / 100));
       if (scale === prev.scale) return prev;
       const rect = containerRef.current?.getBoundingClientRect();
       const cx = rect ? rect.width / 2 : 0;
@@ -105,36 +146,40 @@ export default function RoadmapFlowchart({ roadmap, nodeProgress, onNodeClick, o
     });
   }, []);
 
+  const handleWheel = useCallback((event) => {
+    if (!event.ctrlKey && !event.metaKey) return;
+    event.preventDefault();
+    zoomBy(event.deltaY < 0 ? 0.12 : -0.12);
+  }, [zoomBy]);
+
   const resetView = useCallback(() => {
     setTransform({ x: 0, y: 0, scale: 1 });
   }, []);
 
-
   const getNodeStatus = (nodeId) => nodeProgress?.[nodeId] || 'pending';
 
   const renderNode = (node) => {
-    const colors = NODE_COLORS[node.type] || NODE_COLORS[NODE_TYPES.TOPIC];
     const status = getNodeStatus(node.id);
     const isDone = status === 'done';
     const isInProgress = status === 'in-progress';
     const isHovered = hoveredNode === node.id;
-    const isClickable = node.type === NODE_TYPES.TOPIC || node.type === NODE_TYPES.CHECKPOINT || node.type === NODE_TYPES.SUBTOPIC;
+    const isSelected = selectedNodeId === node.id;
+    const isClickable =
+      node.type === NODE_TYPES.TOPIC
+      || node.type === NODE_TYPES.CHECKPOINT
+      || node.type === NODE_TYPES.SUBTOPIC;
 
     const w = node.w || 120;
     const h = node.h || 44;
-    const rx = node.type === NODE_TYPES.CHECKPOINT ? 22 : 6;
+    const rx = node.type === NODE_TYPES.CHECKPOINT ? Math.min(22, h / 2) : 10;
 
-    // Section labels are plain text with a vertical line
     if (node.type === NODE_TYPES.SECTION) {
       return (
         <g key={node.id} className="fc-node fc-section">
           <text
             x={node.x}
             y={node.y + 24}
-            fill={colors.text}
-            fontSize="18"
-            fontWeight="700"
-            letterSpacing="-0.02em"
+            className="fc-section-text"
           >
             {node.label}
           </text>
@@ -143,41 +188,23 @@ export default function RoadmapFlowchart({ roadmap, nodeProgress, onNodeClick, o
             y1={node.y + 34}
             x2={node.x + 8}
             y2={node.y + h + 30}
-            stroke="#000000"
-            strokeWidth="2"
+            className="fc-section-line"
           />
         </g>
       );
     }
 
-    // Label labels are plain text without a vertical line and support multi-line
     if (node.type === 'label') {
       return (
         <g key={node.id} className="fc-node fc-label">
           <foreignObject x={node.x} y={node.y} width={w} height={h} style={{ pointerEvents: 'none', overflow: 'visible' }}>
-            <div style={{
-              width: '100%',
-              height: '100%',
-              display: 'flex',
-              alignItems: 'flex-start',
-              justifyContent: 'flex-start',
-              color: '#000000',
-              fontSize: '16px',
-              fontWeight: 600,
-              letterSpacing: '-0.02em',
-              whiteSpace: 'pre-wrap',
-              lineHeight: '1.2'
-            }}>
-              {node.label}
-            </div>
+            <div className="fc-label-text">{node.label}</div>
           </foreignObject>
         </g>
       );
     }
 
-    // Annotation boxes
     if (node.type === NODE_TYPES.ANNOTATION) {
-      // Special: "Continue Learning" box
       if (node.id === 'continue') {
         return (
           <g key={node.id} className="fc-node fc-annotation">
@@ -186,47 +213,39 @@ export default function RoadmapFlowchart({ roadmap, nodeProgress, onNodeClick, o
               y={node.y}
               width={w}
               height={h}
-              rx={4}
-              fill="#ffffff"
-              stroke="#000000"
-              strokeWidth="2"
+              rx={12}
+              className="fc-annotation-box"
             />
             <text
               x={node.x + w / 2}
               y={node.y + 24}
               textAnchor="middle"
-              fill="#000000"
-              fontSize="13"
-              fontWeight="500"
+              className="fc-annotation-title"
             >
-              Continue Learning with following relevant tracks
+              Continue learning with related roadmaps
             </text>
-            {/* Related track buttons */}
-            {roadmap.relatedTracks?.map((track, i) => (
-              <g 
+            {roadmap.relatedTracks?.map((track, idx) => (
+              <g
                 key={track}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (onLinkClick) onLinkClick(track);
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onLinkClick?.(track);
                 }}
                 style={{ cursor: 'pointer' }}
               >
                 <rect
-                  x={node.x + 40 + i * 100}
+                  x={node.x + 40 + idx * 100}
                   y={node.y + 48}
                   width={90}
                   height={32}
-                  rx={6}
-                  fill="#6366f1"
+                  rx={16}
                   className="fc-related-btn"
                 />
                 <text
-                  x={node.x + 85 + i * 100}
+                  x={node.x + 85 + idx * 100}
                   y={node.y + 68}
                   textAnchor="middle"
-                  fill="#fff"
-                  fontSize="12"
-                  fontWeight="500"
+                  className="fc-related-btn-text"
                   style={{ pointerEvents: 'none' }}
                 >
                   {track.charAt(0).toUpperCase() + track.slice(1).replace(/-/g, ' ')}
@@ -244,34 +263,37 @@ export default function RoadmapFlowchart({ roadmap, nodeProgress, onNodeClick, o
             y={node.y}
             width={w}
             height={h}
-            rx={4}
-            fill={colors.bg}
-            stroke={colors.border}
-            strokeWidth="2"
+            rx={12}
+            className="fc-annotation-box"
           />
           <foreignObject x={node.x} y={node.y} width={w} height={h} style={{ pointerEvents: 'none' }}>
-            <div style={{
-              width: '100%',
-              height: '100%',
-              padding: '12px',
-              boxSizing: 'border-box',
-              color: colors.text,
-              fontSize: '12px',
-              whiteSpace: 'pre-wrap',
-              lineHeight: '1.4'
-            }}>
-              {node.label}
-            </div>
+            <div className="fc-annotation-body">{node.label}</div>
           </foreignObject>
         </g>
       );
     }
 
-    // Topic / Checkpoint / Subtopic nodes
+    const typeClass =
+      node.type === NODE_TYPES.CHECKPOINT
+        ? 'fc-type-checkpoint'
+        : node.type === NODE_TYPES.SUBTOPIC
+          ? 'fc-type-subtopic'
+          : 'fc-type-topic';
+
+    const stateClass = [
+      typeClass,
+      isDone ? 'is-done' : '',
+      isInProgress ? 'is-in-progress' : '',
+      isHovered ? 'is-hovered' : '',
+      isSelected ? 'is-selected' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+
     return (
       <g
         key={node.id}
-        className={`fc-node ${isClickable ? 'fc-clickable' : ''}`}
+        className={`fc-node ${isClickable ? 'fc-clickable' : ''} ${stateClass}`}
         onClick={() => isClickable && onNodeClick?.(node)}
         onMouseEnter={() => setHoveredNode(node.id)}
         onMouseLeave={() => setHoveredNode(null)}
@@ -282,58 +304,36 @@ export default function RoadmapFlowchart({ roadmap, nodeProgress, onNodeClick, o
           y={node.y}
           width={w}
           height={h}
-          rx={4}
-          fill={isHovered ? colors.hoverBg : colors.bg}
-          stroke={isDone ? DONE_OVERLAY.border : colors.border}
-          strokeWidth="2"
-          style={{ transition: 'all 0.15s ease' }}
+          rx={rx}
+          className="fc-node-rect"
         />
-        {/* Done overlay */}
-        {isDone && (
-          <rect
-            x={node.x}
-            y={node.y}
-            width={w}
-            height={h}
-            rx={rx}
-            fill={DONE_OVERLAY.bg}
-          />
-        )}
-        {/* In-progress indicator */}
+
         {isInProgress && (
           <rect
-            x={node.x}
-            y={node.y + h - 3}
-            width={w}
-            height={3}
-            rx={1}
-            fill="#f59e0b"
+            x={node.x + 6}
+            y={node.y + h - 4}
+            width={Math.max(0, w - 12)}
+            height={2.5}
+            rx={1.25}
+            className="fc-progress-bar"
           />
         )}
-        {/* Label */}
+
         <foreignObject x={node.x} y={node.y} width={w} height={h} style={{ pointerEvents: 'none' }}>
-          <div style={{
-            width: '100%',
-            height: '100%',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            textAlign: 'center',
-            color: isDone ? '#10b981' : colors.text,
-            fontSize: node.type === NODE_TYPES.SUBTOPIC ? '13px' : '14px',
-            fontWeight: 600,
-            padding: '0 8px',
-            boxSizing: 'border-box',
-            lineHeight: '1.2'
-          }}>
-            {node.label}
-          </div>
+          <div className="fc-node-label">{node.label}</div>
         </foreignObject>
-        {/* Done checkmark */}
+
         {isDone && (
           <g transform={`translate(${node.x + w - 18}, ${node.y + 4})`}>
-            <circle cx="7" cy="7" r="7" fill="#10b981" />
-            <path d="M4 7l2 2 4-4" stroke="#fff" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            <circle cx="7" cy="7" r="7" className="fc-done-badge" />
+            <path
+              d="M4 7l2 2 4-4"
+              className="fc-done-check"
+              strokeWidth="1.75"
+              fill="none"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
           </g>
         )}
       </g>
@@ -356,13 +356,10 @@ export default function RoadmapFlowchart({ roadmap, nodeProgress, onNodeClick, o
         key={`conn-${idx}`}
         d={pathD}
         fill="none"
-        stroke={bothDone ? '#10b981' : '#3b82f6'}
-        strokeWidth="3"
-        strokeDasharray={isDashed ? '6 6' : 'none'}
+        className={`fc-conn ${bothDone ? 'is-done' : ''} ${isDashed ? 'is-dashed' : ''}`}
+        strokeDasharray={isDashed ? '5 5' : 'none'}
         strokeLinecap="round"
         strokeLinejoin="round"
-        opacity={bothDone ? 0.6 : 1}
-        style={{ transition: 'all 0.2s ease' }}
       />
     );
   };
@@ -375,12 +372,12 @@ export default function RoadmapFlowchart({ roadmap, nodeProgress, onNodeClick, o
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
+      onWheel={handleWheel}
     >
-
       <svg
-        width={svgWidth}
-        height={svgHeight}
-        viewBox={`0 0 ${svgWidth} ${svgHeight}`}
+        width={bounds.width}
+        height={bounds.height}
+        viewBox={`0 0 ${bounds.width} ${bounds.height}`}
         className="fc-svg"
         style={{
           transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`,
@@ -388,46 +385,64 @@ export default function RoadmapFlowchart({ roadmap, nodeProgress, onNodeClick, o
           cursor: isPanning ? 'grabbing' : 'grab',
         }}
       >
-        {/* Render connections first (behind nodes) */}
         <g className="fc-connections">
           {connections.map((conn, idx) => renderConnection(conn, idx))}
         </g>
-        {/* Render nodes on top */}
         <g className="fc-nodes">
           {nodes.map(renderNode)}
         </g>
       </svg>
 
-      {/* Zoom controls */}
-      <div className="fc-zoom-controls">
-        <button type="button" onClick={() => zoomBy(-0.2)} aria-label="Zoom out" title="Zoom out">−</button>
-        <span>{Math.round(transform.scale * 100)}%</span>
-        <button type="button" onClick={() => zoomBy(0.2)} aria-label="Zoom in" title="Zoom in">+</button>
-        <button type="button" onClick={resetView} aria-label="Reset view" title="Reset view">⟲</button>
+      <div className="fc-zoom-controls" aria-label="Canvas zoom controls">
+        <button type="button" onClick={() => zoomBy(-0.15)} aria-label="Zoom out" title="Zoom out">
+          <Minus size={14} />
+        </button>
+        <span className="fc-zoom-pct">{Math.round(transform.scale * 100)}%</span>
+        <button type="button" onClick={() => zoomBy(0.15)} aria-label="Zoom in" title="Zoom in">
+          <Plus size={14} />
+        </button>
+        <button type="button" onClick={fitToView} aria-label="Fit roadmap to view" title="Fit to view">
+          <Maximize2 size={13} />
+        </button>
+        <button type="button" onClick={resetView} aria-label="Reset zoom to 100%" title="Reset 100%">
+          <RotateCcw size={13} />
+        </button>
       </div>
 
-      {/* Embedded Legend */}
-      <div className="fc-embedded-legend">
+      <div className="fc-embedded-legend" aria-label="Node legend">
         <div className="fc-legend-item">
-          <span className="fc-legend-color" style={{ background: '#ffff00', border: '1px solid #000' }} />
-          <span>Key topics to learn</span>
+          <span className="fc-legend-swatch is-topic" />
+          <span>Core topics</span>
         </div>
         <div className="fc-legend-item">
-          <span className="fc-legend-color" style={{ background: '#ffffff', border: '1px solid #000' }} />
-          <span style={{ color: '#000000' }}>Concepts / Details</span>
+          <span className="fc-legend-swatch is-subtopic" />
+          <span>Subtopics</span>
+        </div>
+        <div className="fc-legend-item">
+          <span className="fc-legend-swatch is-checkpoint" />
+          <span>Checkpoints</span>
+        </div>
+        <div className="fc-legend-item">
+          <span className="fc-legend-swatch is-done" />
+          <span>Completed</span>
         </div>
       </div>
 
-      {/* Floating AI Tutor Bar */}
       <div className="fc-floating-tutor">
-        <button className="fc-tutor-btn" onClick={() => {
-          // Open custom AI dialog or tab
-          const event = new CustomEvent('open-ai-tutor');
-          window.dispatchEvent(event);
-        }}>
-          <MessageSquare size={16} className="text-yellow" />
-          <span className="font-semibold text-yellow">AI Tutor</span>
-          <span className="text-gray-300">Have a question? Type here</span>
+        <button
+          type="button"
+          className="fc-tutor-btn"
+          onClick={() =>
+            openAICoach(
+              `I'm exploring the "${roadmap.title}" roadmap graph. Explain the core stages and suggest how to get started.`,
+            )
+          }
+        >
+          <span className="fc-tutor-dot" aria-hidden="true">
+            <Sparkles size={13} />
+          </span>
+          <span className="fc-tutor-title">AI Coach</span>
+          <span className="fc-tutor-sub">Ask about this roadmap</span>
         </button>
       </div>
     </div>

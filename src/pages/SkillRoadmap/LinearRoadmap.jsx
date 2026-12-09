@@ -12,8 +12,7 @@ const hasChildren = (item) => Array.isArray(item.children) && item.children.leng
 
 const getStatus = (nodeProgress, id) => nodeProgress?.[id] || 'pending';
 
-// Progress for a branch is derived from its leaves. Parent rows are never
-// stored as "done" on their own, so the numbers always add up.
+// Progress for a branch is derived from its leaves so totals always reconcile.
 const tally = (item, nodeProgress) => {
   if (hasChildren(item)) {
     return item.children.reduce(
@@ -48,6 +47,18 @@ const aggregateStatus = ({ total, done, active }) => {
 
 const percentOf = ({ total, done }) => (total > 0 ? Math.round((done / total) * 100) : 0);
 
+const matchesFilter = (item, nodeProgress, statusFilter) => {
+  if (statusFilter === 'all') return true;
+  if (hasChildren(item)) {
+    return item.children.some((child) => matchesFilter(child, nodeProgress, statusFilter));
+  }
+  if (item.type === 'subgroup' || item.type === 'section') return false;
+  const status = getStatus(nodeProgress, item.id);
+  if (statusFilter === 'done') return status === 'done';
+  if (statusFilter === 'remaining') return status !== 'done';
+  return true;
+};
+
 function StatusToggle({ status, onToggle, title }) {
   return (
     <button
@@ -69,7 +80,7 @@ function StatusToggle({ status, onToggle, title }) {
 function ProgressRing({ counts }) {
   return (
     <span
-      className={`lr-ring ${counts.done === counts.total ? 'is-done' : ''}`}
+      className={`lr-ring ${counts.total > 0 && counts.done === counts.total ? 'is-done' : ''}`}
       style={{ '--pct': percentOf(counts) }}
       aria-hidden="true"
     />
@@ -85,25 +96,30 @@ export default function LinearRoadmap({
   nextUpId,
   collapsed,
   onToggleCollapse,
+  statusFilter = 'all',
+  onResetFilter,
 }) {
   const isOpen = (id) => (collapsed[id] === undefined ? true : collapsed[id]);
   const toggleSection = (id) => onToggleCollapse?.(id);
 
-  const renderLink = (item) => item.link && (
-    <button
-      type="button"
-      className="lr-link"
-      onClick={(event) => {
-        event.stopPropagation();
-        onLinkClick?.(item.link.id);
-      }}
-    >
-      <LinkIcon size={12} aria-hidden="true" />
-      {item.link.title}
-    </button>
-  );
+  const renderLink = (item) =>
+    item.link && (
+      <button
+        type="button"
+        className="lr-link"
+        onClick={(event) => {
+          event.stopPropagation();
+          onLinkClick?.(item.link.id);
+        }}
+      >
+        <LinkIcon size={12} aria-hidden="true" />
+        {item.link.title}
+      </button>
+    );
 
   const renderRow = (item) => {
+    if (!matchesFilter(item, nodeProgress, statusFilter)) return null;
+
     if (item.type === 'subgroup') {
       return (
         <div key={item.id} className="lr-group">
@@ -126,9 +142,11 @@ export default function LinearRoadmap({
           id={`lr-node-${item.id}`}
           className={`lr-row is-${status} ${isNext ? 'is-next' : ''}`}
         >
-          {kids
-            ? <ProgressRing counts={counts} />
-            : <StatusToggle status={status} title={item.title} onToggle={() => onToggleStatus?.(item)} />}
+          {kids ? (
+            <ProgressRing counts={counts} />
+          ) : (
+            <StatusToggle status={status} title={item.title} onToggle={() => onToggleStatus?.(item)} />
+          )}
 
           <button type="button" className="lr-row-open" onClick={() => onNodeClick?.(item)}>
             <span className="lr-row-title">
@@ -149,6 +167,8 @@ export default function LinearRoadmap({
   };
 
   const renderStep = (item) => {
+    if (!matchesFilter(item, nodeProgress, statusFilter)) return null;
+
     const kids = hasChildren(item);
     const counts = tally(item, nodeProgress);
     const status = aggregateStatus(counts);
@@ -162,9 +182,13 @@ export default function LinearRoadmap({
         className={`lr-step is-${status} ${isNext ? 'is-next' : ''}`}
       >
         <div className="lr-step-main">
-          {kids
-            ? <span className="lr-ring-wrap"><ProgressRing counts={counts} /></span>
-            : <StatusToggle status={status} title={item.title} onToggle={() => onToggleStatus?.(item)} />}
+          {kids ? (
+            <span className="lr-ring-wrap">
+              <ProgressRing counts={counts} />
+            </span>
+          ) : (
+            <StatusToggle status={status} title={item.title} onToggle={() => onToggleStatus?.(item)} />
+          )}
 
           <button type="button" className="lr-step-open" onClick={() => onNodeClick?.(item)}>
             <span className="lr-step-title">
@@ -202,6 +226,8 @@ export default function LinearRoadmap({
   };
 
   const renderSection = (item, index) => {
+    if (!matchesFilter(item, nodeProgress, statusFilter)) return null;
+
     const counts = tally(item, nodeProgress);
     const complete = counts.total > 0 && counts.done === counts.total;
     const open = isOpen(item.id);
@@ -219,7 +245,6 @@ export default function LinearRoadmap({
           aria-expanded={open}
         >
           <span className="lr-section-copy">
-            <span className="lr-eyebrow">Section {index + 1}</span>
             <span className="lr-section-title">{item.title}</span>
           </span>
 
@@ -239,22 +264,47 @@ export default function LinearRoadmap({
 
         {open && (
           <div className="lr-section-body">
-            {item.children.map(child => (child.type === 'section' ? renderSection(child, index) : renderStep(child)))}
+            {item.children.map((child) =>
+              child.type === 'section' ? renderSection(child, index) : renderStep(child),
+            )}
           </div>
         )}
       </section>
     );
   };
 
+  const visibleItems = (roadmap.items || []).filter((item) =>
+    matchesFilter(item, nodeProgress, statusFilter),
+  );
+
   let sectionIndex = 0;
+
+  if (visibleItems.length === 0) {
+    return (
+      <div className="lr-container">
+        <div className="lr-empty">
+          <p>
+            {statusFilter === 'done'
+              ? 'No completed steps yet. Mark any topic as Done to see it here.'
+              : 'Every step in this roadmap is complete.'}
+          </p>
+          {onResetFilter && (
+            <button type="button" className="btn btn-secondary btn-sm" onClick={onResetFilter}>
+              Show all steps
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="lr-container">
-      {(roadmap.items || []).map(item => (
+      {(roadmap.items || []).map((item) =>
         item.type === 'section'
           ? renderSection(item, sectionIndex++)
-          : renderStep(item)
-      ))}
+          : renderStep(item),
+      )}
     </div>
   );
 }
