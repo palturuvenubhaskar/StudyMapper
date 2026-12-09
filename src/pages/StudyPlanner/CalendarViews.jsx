@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   CheckCircle2,
@@ -10,6 +11,7 @@ import {
   Flag,
   Flame,
   Plus,
+  Calendar as CalendarIcon,
 } from 'lucide-react';
 import {
   startOfDay,
@@ -28,25 +30,36 @@ const TIME_SLOTS = [
 
 const WEEKDAY_HEADERS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
+const DEFAULT_TONE = {
+  dot: 'var(--brand-sf-pink-800)',
+  bg: 'var(--modality-tutor-bg)',
+  ink: 'var(--modality-tutor-ink)',
+  surface: 'var(--modality-tutor-surface)',
+};
+
 function CalendarTaskCard({
   task,
   dayIndex,
   subject,
-  subjectColor,
+  subjectTone,
   compact = false,
   onToggleComplete,
   onSelectTask,
 }) {
-  const accentColor = subject ? subjectColor.get(subject.id) : 'var(--accent-brand)';
+  const tone = (subject && subjectTone?.get(subject.id)) || DEFAULT_TONE;
+  const isExam = task.type === 'exam';
+  const isCram = task.type === 'cram';
 
   return (
     <div
       className={`sp-cal-task ${compact ? 'sp-cal-task--compact' : ''} ${
         task.completed ? 'sp-cal-task--done' : ''
-      } ${task.type === 'exam' ? 'sp-cal-task--exam' : ''} ${
-        task.type === 'cram' ? 'sp-cal-task--cram' : ''
-      }`}
-      style={{ '--task-accent': accentColor }}
+      } ${isExam ? 'sp-cal-task--exam' : ''} ${isCram ? 'sp-cal-task--cram' : ''}`}
+      style={{
+        '--task-dot': isExam ? 'var(--destructive)' : isCram ? 'var(--brand-sf-peach-800)' : tone.dot,
+        '--task-bg': isExam ? 'var(--error-background)' : isCram ? 'var(--modality-warm-bg)' : tone.bg,
+        '--task-ink': isExam ? 'var(--error-foreground)' : isCram ? 'var(--modality-warm-ink)' : tone.ink,
+      }}
     >
       <button
         type="button"
@@ -68,27 +81,41 @@ function CalendarTaskCard({
         title={task.title}
       >
         <span className="sp-cal-task-title">{task.title}</span>
+
         {!compact && (
           <span className="sp-cal-task-meta">
-            {subject && <span className="sp-cal-task-subject">{subject.title}</span>}
-            {task.type === 'cram' && (
+            {subject && (
+              <span className="sp-cal-task-subject">
+                <span className="sp-cal-subject-dot" aria-hidden="true" />
+                {subject.title}
+              </span>
+            )}
+            {isCram && (
               <span className="sp-cal-badge sp-cal-badge--cram">
                 <Flame size={11} aria-hidden="true" />
                 Cram
               </span>
             )}
-            {task.type === 'exam' && (
+            {isExam && (
               <span className="sp-cal-badge sp-cal-badge--exam">
                 <Flag size={11} aria-hidden="true" />
                 Exam
               </span>
             )}
-            <span className="tabular-nums">{formatDuration(task.durationMinutes || 25)}</span>
+            <span className="sp-cal-task-dur-pill tabular-nums">
+              {formatDuration(task.durationMinutes || 25)}
+            </span>
           </span>
         )}
+
         {compact && (
-          <span className="sp-cal-task-dur tabular-nums">
-            {formatDuration(task.durationMinutes || 25)}
+          <span className="sp-cal-task-compact-foot">
+            <span className="sp-cal-subject-dot" aria-hidden="true" />
+            <span className="sp-cal-task-dur tabular-nums">
+              {formatDuration(task.durationMinutes || 25)}
+            </span>
+            {isCram && <span className="sp-cal-mini-tag sp-cal-mini-tag--cram">Cram</span>}
+            {isExam && <span className="sp-cal-mini-tag sp-cal-mini-tag--exam">Exam</span>}
           </span>
         )}
       </button>
@@ -103,7 +130,7 @@ export function DayView({
   planStart,
   getDayTasks,
   getTaskSubject,
-  subjectColor,
+  subjectTone,
   onToggleComplete,
   onSelectTask,
   onQuickAddForDate,
@@ -113,22 +140,31 @@ export function DayView({
   const isToday = isSameDay(focusDate, today);
   const isExamDay = examDay && isSameDay(focusDate, examDay);
   const totalMinutes = tasks.reduce((sum, task) => sum + (task.durationMinutes || 0), 0);
+  const doneCount = tasks.filter((t) => t.completed).length;
 
   return (
     <div className="sp-day-view" data-testid="calendar-day-view">
       <div className="sp-day-view-head">
         <div>
-          <h3>
-            {focusDate.toLocaleDateString(undefined, {
-              weekday: 'long',
-              month: 'long',
-              day: 'numeric',
-            })}
-          </h3>
-          <p className="sp-panel-sub">
+          <div className="sp-day-title-row">
+            <h3>
+              {focusDate.toLocaleDateString(undefined, {
+                weekday: 'long',
+                month: 'long',
+                day: 'numeric',
+              })}
+            </h3>
+            {isToday && <span className="sp-day-flag sp-day-flag--today">Today</span>}
+            {isExamDay && (
+              <span className="sp-day-flag sp-day-flag--exam">
+                <Flag size={11} aria-hidden="true" />
+                Exam day
+              </span>
+            )}
+          </div>
+          <p className="sp-panel-sub tabular-nums">
             {tasks.length} {tasks.length === 1 ? 'block' : 'blocks'} · {formatDuration(totalMinutes)}
-            {isToday && ' · Today'}
-            {isExamDay && ' · Exam day'}
+            {tasks.length > 0 && ` · ${doneCount}/${tasks.length} completed`}
           </p>
         </div>
         <button
@@ -144,14 +180,30 @@ export function DayView({
       <div className="sp-slots">
         {TIME_SLOTS.map((slot) => {
           const slotTasks = tasks.filter((t) => (t.timeSlot || 'morning') === slot.id);
+          const slotMinutes = slotTasks.reduce((sum, t) => sum + (t.durationMinutes || 0), 0);
+
           return (
             <section key={slot.id} className="sp-slot" aria-label={`${slot.label} slot`}>
               <header className="sp-slot-head">
-                <span className="sp-slot-label">{slot.label}</span>
-                <span className="sp-slot-time tabular-nums">{slot.window}</span>
+                <div className="sp-slot-title-group">
+                  <span className="sp-slot-time tabular-nums">{slot.window}</span>
+                  <span className="sp-slot-label">{slot.label}</span>
+                  {slotMinutes > 0 && (
+                    <span className="sp-slot-dur tabular-nums">{formatDuration(slotMinutes)}</span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className="sp-slot-add"
+                  onClick={() => onQuickAddForDate(toDateKey(focusDate), slot.id)}
+                  aria-label={`Add block to ${slot.label.toLowerCase()}`}
+                  title={`Add block to ${slot.label.toLowerCase()}`}
+                >
+                  <Plus size={14} aria-hidden="true" />
+                </button>
               </header>
               {slotTasks.length === 0 ? (
-                <p className="sp-slot-empty">No sessions scheduled for {slot.label.toLowerCase()}.</p>
+                <p className="sp-slot-empty">Open window — click + to schedule a session.</p>
               ) : (
                 <div className="sp-slot-list">
                   {slotTasks.map((task) => (
@@ -160,7 +212,7 @@ export function DayView({
                       task={task}
                       dayIndex={dayIndex}
                       subject={getTaskSubject(task)}
-                      subjectColor={subjectColor}
+                      subjectTone={subjectTone}
                       onToggleComplete={onToggleComplete}
                       onSelectTask={onSelectTask}
                     />
@@ -182,10 +234,11 @@ export function WeekView({
   planStart,
   getDayTasks,
   getTaskSubject,
-  subjectColor,
+  subjectTone,
   onToggleComplete,
   onSelectTask,
   onDrillToDay,
+  onQuickAddForDate,
 }) {
   const weekStart = getStartOfWeek(focusDate);
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
@@ -206,30 +259,47 @@ export function WeekView({
               isExamDay ? 'sp-week-col--exam' : ''
             }`}
           >
-            <button
-              type="button"
-              className="sp-week-col-head"
-              onClick={() => onDrillToDay(date)}
-              title="Open Day view"
-            >
-              <span className="sp-week-col-dow">
-                {date.toLocaleDateString(undefined, { weekday: 'short' })}
-              </span>
-              <span className="sp-week-col-num tabular-nums">{date.getDate()}</span>
-              {isExamDay && (
-                <span className="sp-cal-badge sp-cal-badge--exam">
-                  <Flag size={10} aria-hidden="true" />
-                  Exam
-                </span>
+            <div className="sp-week-col-top">
+              <button
+                type="button"
+                className="sp-week-col-head"
+                onClick={() => onDrillToDay(date)}
+                title="Open Day view"
+              >
+                <div className="sp-week-col-row">
+                  <span className="sp-week-col-dow">
+                    {date.toLocaleDateString(undefined, { weekday: 'short' })}
+                  </span>
+                  {isToday && <span className="sp-week-today-dot" title="Today" />}
+                </div>
+                <div className="sp-week-col-row">
+                  <span className="sp-week-col-num tabular-nums">{date.getDate()}</span>
+                  {isExamDay ? (
+                    <span className="sp-cal-badge sp-cal-badge--exam">
+                      <Flag size={10} aria-hidden="true" />
+                      Exam
+                    </span>
+                  ) : dayMinutes > 0 ? (
+                    <span className="sp-week-col-mins tabular-nums">{formatDuration(dayMinutes)}</span>
+                  ) : null}
+                </div>
+              </button>
+              {onQuickAddForDate && (
+                <button
+                  type="button"
+                  className="sp-week-col-add"
+                  onClick={() => onQuickAddForDate(toDateKey(date))}
+                  aria-label={`Add block on ${date.toDateString()}`}
+                  title="Add block"
+                >
+                  <Plus size={13} aria-hidden="true" />
+                </button>
               )}
-              {!isExamDay && dayMinutes > 0 && (
-                <span className="sp-week-col-mins tabular-nums">{formatDuration(dayMinutes)}</span>
-              )}
-            </button>
+            </div>
 
             <div className="sp-week-col-tasks">
               {tasks.length === 0 ? (
-                <span className="sp-week-col-empty">Rest</span>
+                <span className="sp-week-col-empty">Open day</span>
               ) : (
                 tasks.map((task) => (
                   <CalendarTaskCard
@@ -237,7 +307,7 @@ export function WeekView({
                     task={task}
                     dayIndex={dayIndex}
                     subject={getTaskSubject(task)}
-                    subjectColor={subjectColor}
+                    subjectTone={subjectTone}
                     compact
                     onToggleComplete={onToggleComplete}
                     onSelectTask={onSelectTask}
@@ -259,7 +329,7 @@ export function MonthView({
   planStart,
   getDayTasks,
   getTaskSubject,
-  subjectColor,
+  subjectTone,
   onToggleComplete,
   onSelectTask,
   onDrillToDay,
@@ -313,7 +383,7 @@ export function MonthView({
                     task={task}
                     dayIndex={dayIndex}
                     subject={getTaskSubject(task)}
-                    subjectColor={subjectColor}
+                    subjectTone={subjectTone}
                     compact
                     onToggleComplete={onToggleComplete}
                     onSelectTask={onSelectTask}
@@ -340,17 +410,26 @@ export function MonthView({
 export function MicroPlanModal({
   selected,
   planStart,
-  subjectColor,
+  subjectTone,
   onClose,
   onToggleComplete,
   onMoveTask,
   onDeleteTask,
 }) {
+  useEffect(() => {
+    if (!selected) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selected, onClose]);
+
   if (!selected) return null;
 
   const { task, dayIndex, subject } = selected;
   const scheduledDate = addDays(planStart, dayIndex);
-  const accentColor = subject ? subjectColor.get(subject.id) : 'var(--accent-brand)';
+  const tone = (subject && subjectTone?.get(subject.id)) || DEFAULT_TONE;
 
   return (
     <div
@@ -364,19 +443,30 @@ export function MicroPlanModal({
         <header className="sp-modal-head">
           <div className="sp-modal-badges">
             {subject && (
-              <span className="sp-modal-subject">
-                <span
-                  className="sp-legend-dot"
-                  style={{ background: accentColor }}
-                  aria-hidden="true"
-                />
+              <span
+                className="sp-modal-subject"
+                style={{ '--pill-bg': tone.bg, '--pill-ink': tone.ink, '--pill-dot': tone.dot }}
+              >
+                <span className="sp-legend-dot" style={{ background: tone.dot }} aria-hidden="true" />
                 {subject.title}
               </span>
             )}
-            <span className="sp-modal-chip">
+            <span className="sp-modal-chip tabular-nums">
               <Clock size={12} aria-hidden="true" />
               {formatDuration(task.durationMinutes || 25)}
             </span>
+            {task.type === 'cram' && (
+              <span className="sp-cal-badge sp-cal-badge--cram">
+                <Flame size={11} aria-hidden="true" />
+                Cram
+              </span>
+            )}
+            {task.type === 'exam' && (
+              <span className="sp-cal-badge sp-cal-badge--exam">
+                <Flag size={11} aria-hidden="true" />
+                Exam
+              </span>
+            )}
           </div>
           <button type="button" className="sp-modal-close" onClick={onClose} aria-label="Close">
             <X size={18} />
@@ -387,21 +477,24 @@ export function MicroPlanModal({
           {task.title}
         </h3>
         <p className="sp-modal-date">
-          {scheduledDate.toLocaleDateString(undefined, {
-            weekday: 'long',
-            month: 'short',
-            day: 'numeric',
-          })}{' '}
-          · {(task.timeSlot || 'morning').replace(/^\w/, (c) => c.toUpperCase())}
+          <CalendarIcon size={13} aria-hidden="true" />
+          <span>
+            {scheduledDate.toLocaleDateString(undefined, {
+              weekday: 'long',
+              month: 'short',
+              day: 'numeric',
+            })}{' '}
+            · {(task.timeSlot || 'morning').replace(/^\w/, (c) => c.toUpperCase())}
+          </span>
         </p>
 
         <div className="sp-microplan-box">
           <h4>Session micro-plan</h4>
-          <ul>
+          <ol className="sp-microplan-steps">
             {(task.microPlan || []).map((step, i) => (
               <li key={i}>{step}</li>
             ))}
-          </ul>
+          </ol>
         </div>
 
         <div className="sp-modal-controls">
@@ -426,9 +519,9 @@ export function MicroPlanModal({
               value={task.timeSlot || 'morning'}
               onChange={(e) => onMoveTask(dayIndex, task, dayIndex, e.target.value)}
             >
-              <option value="morning">Morning</option>
-              <option value="afternoon">Afternoon</option>
-              <option value="evening">Evening</option>
+              <option value="morning">Morning (09:00)</option>
+              <option value="afternoon">Afternoon (14:00)</option>
+              <option value="evening">Evening (18:00)</option>
             </select>
           </label>
         </div>
@@ -439,6 +532,7 @@ export function MicroPlanModal({
             className="btn btn-secondary"
             onClick={() => onToggleComplete(dayIndex, task)}
           >
+            <CheckCircle2 size={15} aria-hidden="true" />
             {task.completed ? 'Mark incomplete' : 'Mark complete'}
           </button>
 

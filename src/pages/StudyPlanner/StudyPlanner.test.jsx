@@ -119,4 +119,40 @@ describe('StudyPlanner Interactive Calendar UI', () => {
       expect(cramCount).toBe(2);
     });
   });
+
+  it('allows editing the target role from the header pill and inside Plan setup', async () => {
+    await seedPlannerData();
+    renderPlanner();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('calendar-week-view')).toBeInTheDocument();
+    });
+
+    // Edit inline from header pill
+    fireEvent.click(screen.getByRole('button', { name: /Edit target role: Ace Systems Finals/i }));
+    const inlineInput = screen.getByLabelText('Target role or goal');
+    fireEvent.change(inlineInput, { target: { value: 'AI Engineer' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save target role' }));
+
+    await waitFor(async () => {
+      expect(screen.getByRole('button', { name: /Edit target role: AI Engineer/i })).toBeInTheDocument();
+      const prof = await db.student_profiles.get('p1');
+      expect(prof.career_goal).toBe('AI Engineer');
+    });
+
+    // Also editable inside Plan setup
+    fireEvent.click(screen.getByRole('button', { name: /Plan setup/i }));
+    const setupInput = screen.getByLabelText('Target role or learning goal');
+    expect(setupInput).toHaveValue('AI Engineer');
+    fireEvent.change(setupInput, { target: { value: 'ML Systems Engineer' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(async () => {
+      expect(
+        screen.getByRole('button', { name: /Edit target role: ML Systems Engineer/i })
+      ).toBeInTheDocument();
+      const prof = await db.student_profiles.get('p1');
+      expect(prof.career_goal).toBe('ML Systems Engineer');
+    });
+  });
 });
