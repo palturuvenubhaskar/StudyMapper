@@ -415,7 +415,7 @@ body:has(.practice-workspace) .ai-fab {
   padding: 13px 15px;
   border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  background: #181716;
+  background: #0f172a;
   color: #f3f2ec;
   font-size: 0.8125rem;
   line-height: 1.6;
@@ -734,7 +734,7 @@ body:has(.practice-workspace) .ai-fab {
   overflow: hidden;
   border-radius: var(--practice-radius);
   border: 1px solid rgba(255, 255, 255, 0.09);
-  background: #181716;
+  background: #0f172a;
   box-shadow: var(--shadow-lg);
 }
 
@@ -743,7 +743,7 @@ body:has(.practice-workspace) .ai-fab {
   height: 100%;
   display: flex;
   flex-direction: column;
-  background: #181716;
+  background: #0f172a;
 }
 
 .practice-editor .code-toolbar,
@@ -821,14 +821,14 @@ body:has(.practice-workspace) .ai-fab {
 
 .practice-editor .lang-option:hover,
 .lesson-editor .lang-option:hover {
-  background: #322f2b;
-  color: #faf9f5;
+  background: #1e293b;
+  color: #f8fafc;
 }
 
 .practice-editor .lang-option.active,
 .lesson-editor .lang-option.active {
   color: var(--brand-sf-lime-500);
-  background: rgba(188, 248, 135, 0.14);
+  background: rgba(110, 231, 183, 0.14);
 }
 
 .practice-editor .toolbar-btn,
@@ -840,7 +840,7 @@ body:has(.practice-workspace) .ai-fab {
   border: none;
   border-radius: 7px;
   background: transparent;
-  color: #b8b4ab;
+  color: #94a3b8;
   font: inherit;
   font-size: 0.78rem;
   font-weight: 600;
@@ -851,8 +851,8 @@ body:has(.practice-workspace) .ai-fab {
 
 .practice-editor .toolbar-btn:hover,
 .lesson-editor .toolbar-btn:hover {
-  background: #2b2926;
-  color: #faf9f5;
+  background: #1e293b;
+  color: #f8fafc;
 }
 
 .practice-editor .toolbar-btn-ai,
@@ -862,7 +862,7 @@ body:has(.practice-workspace) .ai-fab {
 
 .practice-editor .toolbar-btn-ai:hover,
 .lesson-editor .toolbar-btn-ai:hover {
-  background: rgba(245, 213, 255, 0.12);
+  background: rgba(199, 210, 254, 0.12);
   color: var(--brand-sf-pink-300);
 }
 
@@ -871,7 +871,7 @@ body:has(.practice-workspace) .ai-fab {
   width: 1px;
   height: 18px;
   margin: 0 3px;
-  background: #383530;
+  background: #334155;
 }
 
 .practice-editor .toolbar-action-btn,
@@ -890,21 +890,21 @@ body:has(.practice-workspace) .ai-fab {
 .practice-editor .toolbar-run-btn {
   padding: 6px 13px;
   border-radius: var(--radius-full);
-  border: 1px solid #45413b;
-  background: #292724;
-  color: #f7f6ef;
+  border: 1px solid #334155;
+  background: #1e293b;
+  color: #f6f8fb;
 }
 
 .practice-editor .toolbar-run-btn:hover:not(:disabled) {
-  background: #33302c;
-  border-color: #5c574f;
+  background: #283548;
+  border-color: #475569;
 }
 
 .toolbar-run-icon {
   color: var(--brand-sf-lime-500);
 }
 
-/* High-contrast Lime primary CTA inside the charcoal editor toolbar */
+/* High-contrast Emerald primary CTA inside the slate editor toolbar */
 .practice-editor .toolbar-submit-btn,
 .lesson-editor .toolbar-submit-btn,
 .lesson-editor .is-learn-cta {
@@ -912,7 +912,7 @@ body:has(.practice-workspace) .ai-fab {
   border: none;
   border-radius: var(--radius-full);
   background: var(--brand-sf-lime-500);
-  color: #191919;
+  color: #0f172a;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 
@@ -920,7 +920,7 @@ body:has(.practice-workspace) .ai-fab {
 .lesson-editor .toolbar-submit-btn:hover:not(:disabled),
 .lesson-editor .is-learn-cta:hover:not(:disabled) {
   background: var(--brand-sf-lime-400);
-  color: #191919;
+  color: #0f172a;
 }
 
 .practice-editor .toolbar-action-btn:disabled,
@@ -1388,7 +1388,7 @@ body:has(.practice-workspace) .ai-fab {
 .ai-drawer-prose pre {
   padding: 12px;
   border-radius: 10px;
-  background: #181716;
+  background: #0f172a;
   color: #f3f2ec;
   overflow-x: auto;
 }

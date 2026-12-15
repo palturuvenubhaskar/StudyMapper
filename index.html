@@ -5,8 +5,8 @@
     <link rel="icon" href="/STUDYMAPPER%20LOGO.png" sizes="any" type="image/png" />
     <link rel="apple-touch-icon" href="/STUDYMAPPER%20LOGO.png" />
     <link rel="manifest" href="/manifest.json" />
-    <meta name="theme-color" content="#f7f6ef" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#191919" />
+    <meta name="theme-color" content="#f6f8fb" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1120" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -22,7 +22,7 @@
             ? stored
             : (stored === 'system' ? (prefersDark ? 'dark' : 'light') : 'light');
           document.documentElement.setAttribute('data-theme', theme);
-          document.documentElement.style.backgroundColor = theme === 'dark' ? '#191919' : '#f7f6ef';
+          document.documentElement.style.backgroundColor = theme === 'dark' ? '#0b1120' : '#f6f8fb';
         } catch (e) {}
       })();
     </script>

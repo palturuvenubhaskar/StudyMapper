@@ -18,11 +18,11 @@
 .lp-preview-window {
   position: relative;
   overflow: hidden;
-  border: 8px solid #171717;
+  border: 8px solid #14161b;
   border-radius: 26px;
-  background: #171717;
-  box-shadow: 0 40px 80px -50px rgba(25, 25, 25, 0.55),
-    0 16px 34px -26px rgba(25, 25, 25, 0.35);
+  background: #14161b;
+  box-shadow: 0 40px 80px -50px rgba(15, 23, 42, 0.55),
+    0 16px 34px -26px rgba(15, 23, 42, 0.35);
   transform: rotateX(2.5deg);
   transform-origin: center bottom;
   transition: transform 0.5s var(--ease-calm, cubic-bezier(0.32, 0.72, 0, 1));
@@ -39,8 +39,8 @@
   height: 40px;
   padding: 0 14px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  background: #171717;
-  color: #a3a3a3;
+  background: #14161b;
+  color: #9ca3af;
 }
 
 .lp-preview-dots {
@@ -88,8 +88,8 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: #f7f6ef;
-  color: #171717;
+  background: #f6f8fb;
+  color: #14161b;
   font-family: var(--lp-serif);
   font-size: 0.68rem;
   font-weight: 700;
@@ -99,7 +99,7 @@
   display: grid;
   grid-template-columns: 50px minmax(0, 1fr);
   min-height: 0;
-  background: #171717;
+  background: #14161b;
 }
 
 .lp-preview-rail {
@@ -108,7 +108,7 @@
   align-items: center;
   gap: 10px;
   padding: 14px 0;
-  background: #171717;
+  background: #14161b;
 }
 
 .lp-rail-logo {
@@ -123,12 +123,12 @@
   width: 32px;
   height: 32px;
   border-radius: 10px;
-  color: #8f8f8c;
+  color: #9ca3af;
 }
 
 .lp-rail-item.is-active {
-  background: #2e2e2c;
-  color: #f9f284;
+  background: #272b34;
+  color: #f7d060;
 }
 
 .lp-preview-main {

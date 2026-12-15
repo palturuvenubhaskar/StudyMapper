@@ -891,29 +891,29 @@ label.set-row-label {
 }
 
 .preview-light {
-  background: #ffffff;
+  background: #f6f8fb;
 }
 
 .preview-dark {
-  background: #15151a;
+  background: #0b1120;
 }
 
 .preview-system {
-  background: linear-gradient(90deg, #ffffff 0%, #ffffff 50%, #15151a 50%, #15151a 100%);
+  background: linear-gradient(90deg, #f6f8fb 0%, #f6f8fb 50%, #0b1120 50%, #0b1120 100%);
 }
 
 .preview-rail {
   width: 20px;
   flex-shrink: 0;
-  background: color-mix(in srgb, #64748b 14%, transparent);
+  background: #14161b;
 }
 
 .preview-dark .preview-rail {
-  background: #24242c;
+  background: #0e1014;
 }
 
 .preview-system .preview-rail {
-  background: linear-gradient(90deg, #eef2f7 0%, #eef2f7 50%, #24242c 50%, #24242c 100%);
+  background: linear-gradient(90deg, #14161b 0%, #14161b 50%, #0e1014 50%, #0e1014 100%);
 }
 
 .preview-body {

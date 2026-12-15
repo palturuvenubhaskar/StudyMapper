@@ -15,10 +15,10 @@ export function ThemeProvider({ children }) {
 
       if (activeTheme === 'dark') {
         document.documentElement.setAttribute('data-theme', 'dark');
-        document.documentElement.style.backgroundColor = '#191919';
+        document.documentElement.style.backgroundColor = '#0b1120';
       } else {
         document.documentElement.setAttribute('data-theme', 'light');
-        document.documentElement.style.backgroundColor = '#f7f6ef';
+        document.documentElement.style.backgroundColor = '#f6f8fb';
       }
     };
 

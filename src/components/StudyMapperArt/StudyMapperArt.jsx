@@ -13,41 +13,41 @@ export function StudyMapperAvatarSvg({ size = 42, className = '' }) {
       aria-hidden="true"
       className={className}
     >
-      <circle cx="24" cy="24" r="23" fill="#E4BEF0" stroke="#191919" strokeWidth="1.5" />
+      <circle cx="24" cy="24" r="23" fill="#A5B4FC" stroke="#0f172a" strokeWidth="1.5" />
       {/* Companion dog/owl silhouette line-art inspired by StudyMapper avatar */}
       <path
         d="M15.5 22.5C15.5 17 19.3 13 24 13C28.7 13 32.5 17 32.5 22.5V30.5C32.5 33.5 30.2 35.5 27.2 35.5H20.8C17.8 35.5 15.5 33.5 15.5 30.5V22.5Z"
-        fill="#FAF9F5"
-        stroke="#191919"
+        fill="#FAFBFD"
+        stroke="#0f172a"
         strokeWidth="1.7"
         strokeLinejoin="round"
       />
       {/* Ears */}
       <path
         d="M16 18.5C13.2 18.5 11.5 21 12.2 24C12.7 26.2 14.3 26.8 15.5 26.2"
-        fill="#F9F284"
-        stroke="#191919"
+        fill="#F7D060"
+        stroke="#0f172a"
         strokeWidth="1.7"
         strokeLinecap="round"
       />
       <path
         d="M32 18.5C34.8 18.5 36.5 21 35.8 24C35.3 26.2 33.7 26.8 32.5 26.2"
-        fill="#F9F284"
-        stroke="#191919"
+        fill="#F7D060"
+        stroke="#0f172a"
         strokeWidth="1.7"
         strokeLinecap="round"
       />
       {/* Glasses / Eyes */}
-      <circle cx="20.3" cy="23.2" r="2.7" stroke="#191919" strokeWidth="1.5" />
-      <circle cx="27.7" cy="23.2" r="2.7" stroke="#191919" strokeWidth="1.5" />
-      <path d="M23 23.2H25" stroke="#191919" strokeWidth="1.5" strokeLinecap="round" />
-      <circle cx="20.5" cy="23.2" r="0.9" fill="#191919" />
-      <circle cx="27.5" cy="23.2" r="0.9" fill="#191919" />
+      <circle cx="20.3" cy="23.2" r="2.7" stroke="#0f172a" strokeWidth="1.5" />
+      <circle cx="27.7" cy="23.2" r="2.7" stroke="#0f172a" strokeWidth="1.5" />
+      <path d="M23 23.2H25" stroke="#0f172a" strokeWidth="1.5" strokeLinecap="round" />
+      <circle cx="20.5" cy="23.2" r="0.9" fill="#0f172a" />
+      <circle cx="27.5" cy="23.2" r="0.9" fill="#0f172a" />
       {/* Smile & nose */}
-      <ellipse cx="24" cy="27" rx="1.6" ry="1.1" fill="#191919" />
+      <ellipse cx="24" cy="27" rx="1.6" ry="1.1" fill="#0f172a" />
       <path
         d="M21.8 29.8C22.6 31 25.4 31 26.2 29.8"
-        stroke="#191919"
+        stroke="#0f172a"
         strokeWidth="1.5"
         strokeLinecap="round"
       />
@@ -73,7 +73,7 @@ export function HeroBirdsSvg({ className = '' }) {
       {/* Left small bird */}
       <path
         d="M35 129C34 114 45 102 58 103C66 104 71 111 71 119C71 127 64 134 55 134H37L24 139L35 129Z"
-        fill="var(--background, #f7f6ef)"
+        fill="var(--background, #f6f8fb)"
         stroke="currentColor"
         strokeWidth="2.2"
         strokeLinejoin="round"
@@ -86,7 +86,7 @@ export function HeroBirdsSvg({ className = '' }) {
       {/* Tall center bird looking right */}
       <path
         d="M93 121C92 103 97 82 99 66C100 54 108 46 117 48C125 50 129 59 125 70C122 79 124 91 127 101C130 111 125 126 111 128L91 132L93 121Z"
-        fill="var(--background, #f7f6ef)"
+        fill="var(--background, #f6f8fb)"
         stroke="currentColor"
         strokeWidth="2.3"
         strokeLinejoin="round"
@@ -99,7 +99,7 @@ export function HeroBirdsSvg({ className = '' }) {
       {/* Right plump bird looking left */}
       <path
         d="M142 114C142 100 153 91 166 93C179 95 186 108 182 122C179 131 170 136 158 135L188 138L165 135C151 134 142 125 142 114Z"
-        fill="var(--background, #f7f6ef)"
+        fill="var(--background, #f6f8fb)"
         stroke="currentColor"
         strokeWidth="2.2"
         strokeLinejoin="round"
@@ -130,7 +130,7 @@ export function HeroSceneSvg({ className = '' }) {
       {/* Steaming Coffee Mug on Left */}
       <path
         d="M32 222H68V266C68 272.6 62.6 278 56 278H44C37.4 278 32 272.6 32 266V222Z"
-        fill="var(--background, #f7f6ef)"
+        fill="var(--background, #f6f8fb)"
         stroke="currentColor"
         strokeWidth="2.6"
         strokeLinejoin="round"
@@ -146,7 +146,7 @@ export function HeroSceneSvg({ className = '' }) {
       {/* Student Torso + Bun */}
       <path
         d="M214 146C214 114 238 92 268 92C298 92 322 114 322 146C322 152 320 159 317 166"
-        fill="var(--background, #f7f6ef)"
+        fill="var(--background, #f6f8fb)"
         stroke="currentColor"
         strokeWidth="2.6"
         strokeLinecap="round"
@@ -168,7 +168,7 @@ export function HeroSceneSvg({ className = '' }) {
       {/* Student shoulders */}
       <path
         d="M174 278C178 216 218 176 268 176C318 176 356 214 362 278"
-        fill="var(--background, #f7f6ef)"
+        fill="var(--background, #f6f8fb)"
         stroke="currentColor"
         strokeWidth="2.8"
         strokeLinejoin="round"
@@ -176,7 +176,7 @@ export function HeroSceneSvg({ className = '' }) {
       {/* Companion Mascot peeking beside student on right */}
       <path
         d="M352 214C352 184 374 162 402 162C430 162 452 184 452 214V278H352V214Z"
-        fill="var(--background, #f7f6ef)"
+        fill="var(--background, #f6f8fb)"
         stroke="currentColor"
         strokeWidth="2.6"
         strokeLinejoin="round"
@@ -184,14 +184,14 @@ export function HeroSceneSvg({ className = '' }) {
       {/* Floppy ears */}
       <path
         d="M353 190C336 192 328 208 334 226C338 238 348 238 353 230"
-        fill="var(--background, #f7f6ef)"
+        fill="var(--background, #f6f8fb)"
         stroke="currentColor"
         strokeWidth="2.5"
         strokeLinecap="round"
       />
       <path
         d="M451 190C468 192 476 208 470 226C466 238 456 238 451 230"
-        fill="var(--background, #f7f6ef)"
+        fill="var(--background, #f6f8fb)"
         stroke="currentColor"
         strokeWidth="2.5"
         strokeLinecap="round"
@@ -213,7 +213,7 @@ export function HeroSceneSvg({ className = '' }) {
         width="24"
         height="16"
         rx="8"
-        fill="var(--background, #f7f6ef)"
+        fill="var(--background, #f6f8fb)"
         stroke="currentColor"
         strokeWidth="2.4"
       />
@@ -223,7 +223,7 @@ export function HeroSceneSvg({ className = '' }) {
         width="24"
         height="16"
         rx="8"
-        fill="var(--background, #f7f6ef)"
+        fill="var(--background, #f6f8fb)"
         stroke="currentColor"
         strokeWidth="2.4"
       />
@@ -231,7 +231,7 @@ export function HeroSceneSvg({ className = '' }) {
       {/* Open Laptop in front */}
       <path
         d="M114 278L130 184H294L312 278H114Z"
-        fill="var(--background, #f7f6ef)"
+        fill="var(--background, #f6f8fb)"
         stroke="currentColor"
         strokeWidth="2.8"
         strokeLinejoin="round"
@@ -246,46 +246,46 @@ export function HeroPictographSvg({ type }) {
     case 'sound':
       return (
         <svg viewBox="0 0 68 60" fill="none" aria-hidden="true" className="w-full h-full">
-          <circle cx="34" cy="30" r="26" fill="#FAF9F5" stroke="#191919" strokeWidth="2.2" />
-          <path d="M22 25H29L38 18V42L29 35H22V25Z" fill="#F5D5FF" stroke="#191919" strokeWidth="2.1" strokeLinejoin="round" />
-          <path d="M44 23C47 26.5 47 33.5 44 37" stroke="#191919" strokeWidth="2.2" strokeLinecap="round" />
-          <path d="M49 19C54 24.5 54 35.5 49 41" stroke="#191919" strokeWidth="2.2" strokeLinecap="round" />
+          <circle cx="34" cy="30" r="26" fill="#FAFBFD" stroke="#0f172a" strokeWidth="2.2" />
+          <path d="M22 25H29L38 18V42L29 35H22V25Z" fill="#C7D2FE" stroke="#0f172a" strokeWidth="2.1" strokeLinejoin="round" />
+          <path d="M44 23C47 26.5 47 33.5 44 37" stroke="#0f172a" strokeWidth="2.2" strokeLinecap="round" />
+          <path d="M49 19C54 24.5 54 35.5 49 41" stroke="#0f172a" strokeWidth="2.2" strokeLinecap="round" />
         </svg>
       );
     case 'slides':
       return (
         <svg viewBox="0 0 94 71" fill="none" aria-hidden="true" className="w-full h-full">
-          <rect x="6" y="6" width="82" height="58" rx="10" fill="#FAF9F5" stroke="#191919" strokeWidth="2.2" />
-          <path d="M47 6V64" stroke="#191919" strokeWidth="2" />
-          <path d="M16 20H37M16 30H37M16 40H32" stroke="#191919" strokeWidth="2.1" strokeLinecap="round" />
-          <rect x="55" y="18" width="24" height="16" rx="4" fill="#F9F284" stroke="#191919" strokeWidth="1.9" />
-          <path d="M55 43H78M55 51H71" stroke="#191919" strokeWidth="2.1" strokeLinecap="round" />
+          <rect x="6" y="6" width="82" height="58" rx="10" fill="#FAFBFD" stroke="#0f172a" strokeWidth="2.2" />
+          <path d="M47 6V64" stroke="#0f172a" strokeWidth="2" />
+          <path d="M16 20H37M16 30H37M16 40H32" stroke="#0f172a" strokeWidth="2.1" strokeLinecap="round" />
+          <rect x="55" y="18" width="24" height="16" rx="4" fill="#F7D060" stroke="#0f172a" strokeWidth="1.9" />
+          <path d="M55 43H78M55 51H71" stroke="#0f172a" strokeWidth="2.1" strokeLinecap="round" />
         </svg>
       );
     case 'video':
       return (
         <svg viewBox="0 0 66 61" fill="none" aria-hidden="true" className="w-full h-full">
-          <rect x="5" y="8" width="56" height="45" rx="11" fill="#BBEEF0" stroke="#191919" strokeWidth="2.2" />
-          <path d="M27 22L44 30.5L27 39V22Z" fill="#191919" stroke="#191919" strokeWidth="1.8" strokeLinejoin="round" />
+          <rect x="5" y="8" width="56" height="45" rx="11" fill="#93C5FD" stroke="#0f172a" strokeWidth="2.2" />
+          <path d="M27 22L44 30.5L27 39V22Z" fill="#0f172a" stroke="#0f172a" strokeWidth="1.8" strokeLinejoin="round" />
         </svg>
       );
     case 'flashcards':
       return (
         <svg viewBox="0 0 68 60" fill="none" aria-hidden="true" className="w-full h-full">
-          <rect x="10" y="14" width="42" height="34" rx="8" fill="#BCF887" stroke="#191919" strokeWidth="2.1" transform="rotate(-6 10 14)" />
-          <rect x="18" y="11" width="42" height="34" rx="8" fill="#FAF9F5" stroke="#191919" strokeWidth="2.1" />
-          <path d="M26 24H52M26 33H44" stroke="#191919" strokeWidth="2.1" strokeLinecap="round" />
+          <rect x="10" y="14" width="42" height="34" rx="8" fill="#6EE7B7" stroke="#0f172a" strokeWidth="2.1" transform="rotate(-6 10 14)" />
+          <rect x="18" y="11" width="42" height="34" rx="8" fill="#FAFBFD" stroke="#0f172a" strokeWidth="2.1" />
+          <path d="M26 24H52M26 33H44" stroke="#0f172a" strokeWidth="2.1" strokeLinecap="round" />
         </svg>
       );
     case 'star':
     default:
       return (
         <svg viewBox="0 0 66 61" fill="none" aria-hidden="true" className="w-full h-full">
-          <circle cx="33" cy="30" r="25" fill="#FFCA98" stroke="#191919" strokeWidth="2.2" />
+          <circle cx="33" cy="30" r="25" fill="#FCA58A" stroke="#0f172a" strokeWidth="2.2" />
           <path
             d="M33 14L37.8 24.4L49.2 25.8L40.8 33.6L43 45L33 39.4L23 45L25.2 33.6L16.8 25.8L28.2 24.4L33 14Z"
-            fill="#FAF9F5"
-            stroke="#191919"
+            fill="#FAFBFD"
+            stroke="#0f172a"
             strokeWidth="2"
             strokeLinejoin="round"
           />
@@ -320,7 +320,7 @@ export function PerchedMascotSvg({ className = '' }) {
       {/* Peeking companion resting paws on upper frame edge */}
       <path
         d="M36 164V112C36 74 62 46 92 46C122 46 146 74 146 112V164"
-        fill="var(--background, #f7f6ef)"
+        fill="var(--background, #f6f8fb)"
         stroke="currentColor"
         strokeWidth="2.8"
         strokeLinejoin="round"
@@ -328,14 +328,14 @@ export function PerchedMascotSvg({ className = '' }) {
       {/* Left/right floppy ears */}
       <path
         d="M38 78C18 82 10 104 18 122C24 134 34 132 38 118"
-        fill="#F9F284"
+        fill="#F7D060"
         stroke="currentColor"
         strokeWidth="2.6"
         strokeLinecap="round"
       />
       <path
         d="M144 78C164 82 172 104 164 122C158 134 148 132 144 118"
-        fill="#F9F284"
+        fill="#F7D060"
         stroke="currentColor"
         strokeWidth="2.6"
         strokeLinecap="round"
@@ -350,8 +350,8 @@ export function PerchedMascotSvg({ className = '' }) {
       <ellipse cx="92" cy="116" rx="7" ry="5" fill="currentColor" />
       <path d="M78 128C85 137 99 137 106 128" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
       {/* Rested paws */}
-      <rect x="44" y="146" width="32" height="18" rx="9" fill="#FAF9F5" stroke="currentColor" strokeWidth="2.6" />
-      <rect x="108" y="146" width="32" height="18" rx="9" fill="#FAF9F5" stroke="currentColor" strokeWidth="2.6" />
+      <rect x="44" y="146" width="32" height="18" rx="9" fill="#FAFBFD" stroke="currentColor" strokeWidth="2.6" />
+      <rect x="108" y="146" width="32" height="18" rx="9" fill="#FAFBFD" stroke="currentColor" strokeWidth="2.6" />
     </svg>
   );
 }
@@ -361,12 +361,12 @@ export function MascotOwnerSvg({ className = '' }) {
     <svg viewBox="0 0 220 180" fill="none" aria-hidden="true" className={className}>
       <path d="M18 168H202" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
       {/* Stack of books & sitting mascot */}
-      <rect x="28" y="140" width="76" height="28" rx="6" fill="#F5D5FF" stroke="currentColor" strokeWidth="2.4" />
-      <rect x="34" y="114" width="66" height="26" rx="6" fill="#BBEEF0" stroke="currentColor" strokeWidth="2.4" />
+      <rect x="28" y="140" width="76" height="28" rx="6" fill="#C7D2FE" stroke="currentColor" strokeWidth="2.4" />
+      <rect x="34" y="114" width="66" height="26" rx="6" fill="#93C5FD" stroke="currentColor" strokeWidth="2.4" />
       {/* Companion looking up at deck */}
       <path
         d="M114 168V118C114 96 130 82 150 82C170 82 186 96 186 118V168"
-        fill="var(--background, #f7f6ef)"
+        fill="var(--background, #f6f8fb)"
         stroke="currentColor"
         strokeWidth="2.5"
       />
@@ -384,8 +384,8 @@ export function ResearchStatIconSvg({ variant = 1, className = '' }) {
       <svg viewBox="0 0 92 76" fill="none" aria-hidden="true" className={className}>
         <path d="M12 64L34 42L50 52L78 16" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
         <path d="M62 16H78V32" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-        <circle cx="34" cy="42" r="4" fill="#F9F284" stroke="currentColor" strokeWidth="2" />
-        <circle cx="50" cy="52" r="4" fill="#BCF887" stroke="currentColor" strokeWidth="2" />
+        <circle cx="34" cy="42" r="4" fill="#F7D060" stroke="currentColor" strokeWidth="2" />
+        <circle cx="50" cy="52" r="4" fill="#6EE7B7" stroke="currentColor" strokeWidth="2" />
       </svg>
     );
   }
@@ -394,14 +394,14 @@ export function ResearchStatIconSvg({ variant = 1, className = '' }) {
       <svg viewBox="0 0 48 82" fill="none" aria-hidden="true" className={className}>
         <path d="M24 70V24" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
         <path d="M24 24L10 38M24 24L38 38" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-        <circle cx="24" cy="12" r="6" fill="#F5D5FF" stroke="currentColor" strokeWidth="2.2" />
+        <circle cx="24" cy="12" r="6" fill="#C7D2FE" stroke="currentColor" strokeWidth="2.2" />
       </svg>
     );
   }
   return (
     <svg viewBox="0 0 95 76" fill="none" aria-hidden="true" className={className}>
       <circle cx="48" cy="40" r="24" stroke="currentColor" strokeWidth="2.6" />
-      <path d="M48 25V40L59 48" stroke="#BBEEF0" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M48 25V40L59 48" stroke="#93C5FD" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
       <path d="M40 10H56" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
     </svg>
   );
@@ -410,25 +410,25 @@ export function ResearchStatIconSvg({ variant = 1, className = '' }) {
 export function FooterSceneSvg({ className = '' }) {
   return (
     <svg viewBox="0 0 528 393" fill="none" aria-hidden="true" className={className}>
-      <rect x="26" y="42" width="476" height="318" rx="28" fill="#242220" stroke="rgba(247,246,239,0.22)" strokeWidth="2" />
-      {/* Stylized desk notebooks & study map constellation in StudyMapper pastels */}
-      <rect x="64" y="86" width="180" height="220" rx="18" fill="#191919" stroke="rgba(247,246,239,0.28)" strokeWidth="2" />
-      <rect x="86" y="112" width="68" height="24" rx="12" fill="#F9F284" />
-      <path d="M86 164H214M86 186H194M86 208H206M86 230H168" stroke="rgba(247,246,239,0.65)" strokeWidth="2.5" strokeLinecap="round" />
-      <rect x="86" y="256" width="128" height="24" rx="8" fill="#BCF887" />
+      <rect x="26" y="42" width="476" height="318" rx="28" fill="#151F34" stroke="rgba(246,248,251,0.22)" strokeWidth="2" />
+      {/* Stylized desk notebooks & study map constellation in Crisp Editorial Slate */}
+      <rect x="64" y="86" width="180" height="220" rx="18" fill="#0B1120" stroke="rgba(246,248,251,0.28)" strokeWidth="2" />
+      <rect x="86" y="112" width="68" height="24" rx="12" fill="#F7D060" />
+      <path d="M86 164H214M86 186H194M86 208H206M86 230H168" stroke="rgba(246,248,251,0.65)" strokeWidth="2.5" strokeLinecap="round" />
+      <rect x="86" y="256" width="128" height="24" rx="8" fill="#6EE7B7" />
 
       {/* Overlapping Floating Flashcard */}
       <g transform="rotate(4 355 155)">
-        <rect x="278" y="76" width="196" height="148" rx="20" fill="#F5D5FF" stroke="#191919" strokeWidth="2.4" />
-        <path d="M306 122H444M306 146H410" stroke="#191919" strokeWidth="2.6" strokeLinecap="round" />
-        <rect x="306" y="176" width="64" height="24" rx="12" fill="#191919" />
+        <rect x="278" y="76" width="196" height="148" rx="20" fill="#C7D2FE" stroke="#0F172A" strokeWidth="2.4" />
+        <path d="M306 122H444M306 146H410" stroke="#0F172A" strokeWidth="2.6" strokeLinecap="round" />
+        <rect x="306" y="176" width="64" height="24" rx="12" fill="#0F172A" />
       </g>
 
-      {/* Bottom right teal streak / progress badge */}
-      <rect x="292" y="246" width="174" height="84" rx="18" fill="#BBEEF0" stroke="#191919" strokeWidth="2.4" />
-      <circle cx="332" cy="288" r="18" fill="#191919" />
-      <path d="M325 288L330 293L340 282" stroke="#BCF887" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M364 278H438M364 298H422" stroke="#191919" strokeWidth="2.8" strokeLinecap="round" />
+      {/* Bottom right cobalt streak / progress badge */}
+      <rect x="292" y="246" width="174" height="84" rx="18" fill="#93C5FD" stroke="#0F172A" strokeWidth="2.4" />
+      <circle cx="332" cy="288" r="18" fill="#0F172A" />
+      <path d="M325 288L330 293L340 282" stroke="#6EE7B7" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M364 278H438M364 298H422" stroke="#0F172A" strokeWidth="2.8" strokeLinecap="round" />
     </svg>
   );
 }
@@ -439,20 +439,20 @@ export function FooterSceneSvg({ className = '' }) {
  */
 export function FolderShapeSvg({ tone = 'lemon', className = '' }) {
   const fills = {
-    lemon: '#F9F284',
-    lime: '#BCF887',
-    pink: '#F5D5FF',
-    teal: '#BBEEF0',
-    peach: '#FFCA98',
-    muted: 'var(--muted, #eceae0)',
+    lemon: '#F7D060',
+    lime: '#6EE7B7',
+    pink: '#C7D2FE',
+    teal: '#93C5FD',
+    peach: '#FCA58A',
+    muted: 'var(--muted, #eaeff5)',
   };
   const backFills = {
-    lemon: '#DED877',
-    lime: '#ACE37D',
-    pink: '#E4BEF0',
-    teal: '#A6D9DB',
-    peach: '#FFAA6B',
-    muted: 'var(--border, #d6d3ca)',
+    lemon: '#EAB308',
+    lime: '#34D399',
+    pink: '#A5B4FC',
+    teal: '#60A5FA',
+    peach: '#FB7155',
+    muted: 'var(--border, #cbd5e1)',
   };
 
   const front = fills[tone] || fills.lemon;
@@ -478,7 +478,7 @@ export function FolderShapeSvg({ tone = 'lemon', className = '' }) {
         height="186"
         rx="16"
         fill={front}
-        stroke="rgba(25, 25, 25, 0.14)"
+        stroke="rgba(15, 23, 42, 0.14)"
         strokeWidth="1.2"
       />
     </svg>
@@ -490,14 +490,14 @@ export function FolderShapeSvg({ tone = 'lemon', className = '' }) {
  */
 export function ModalityTileIcon({ kind, size = 36 }) {
   const palette = {
-    notes: { bg: 'var(--product-notes, #F9F284)', fg: '#191919' },
-    flashcards: { bg: 'var(--product-flashcards, #BCF887)', fg: '#191919' },
-    banks: { bg: 'var(--product-tests, #BBEEF0)', fg: '#191919' },
-    exams: { bg: 'var(--brand-sf-blue-400, #CAF2F3)', fg: '#191919' },
-    planner: { bg: 'var(--product-tutor-me, #F5D5FF)', fg: '#191919' },
-    coach: { bg: 'var(--brand-sf-pink-600, #E4BEF0)', fg: '#191919' },
-    roadmap: { bg: 'var(--brand-sf-peach-500, #FFCA98)', fg: '#191919' },
-    coding: { bg: 'var(--brand-charcoal-500, #252525)', fg: '#F9F284' },
+    notes: { bg: 'var(--product-notes, #F7D060)', fg: '#0f172a' },
+    flashcards: { bg: 'var(--product-flashcards, #6EE7B7)', fg: '#0f172a' },
+    banks: { bg: 'var(--product-tests, #93C5FD)', fg: '#0f172a' },
+    exams: { bg: 'var(--brand-sf-blue-400, #B5D6FD)', fg: '#0f172a' },
+    planner: { bg: 'var(--product-tutor-me, #C7D2FE)', fg: '#0f172a' },
+    coach: { bg: 'var(--brand-sf-pink-600, #A5B4FC)', fg: '#0f172a' },
+    roadmap: { bg: 'var(--brand-sf-peach-500, #FCA58A)', fg: '#0f172a' },
+    coding: { bg: 'var(--brand-charcoal-500, #1e293b)', fg: '#F7D060' },
   };
   const { bg, fg } = palette[kind] || palette.notes;
 

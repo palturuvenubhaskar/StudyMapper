@@ -223,10 +223,10 @@ export default function Dashboard() {
                     aria-label="Switch active study subject"
                   >
                     <span className="sf-material-tiles" aria-hidden="true">
-                      <span className="sf-material-tile" style={{ background: '#f9f284' }}>
+                      <span className="sf-material-tile" style={{ background: '#f7d060' }}>
                         <BookOpen size={11} />
                       </span>
-                      <span className="sf-material-tile" style={{ background: '#bbeef0' }}>
+                      <span className="sf-material-tile" style={{ background: '#93c5fd' }}>
                         <FileText size={11} />
                       </span>
                     </span>
@@ -351,11 +351,11 @@ export default function Dashboard() {
             {subjects.length === 0 && qbanks.length === 0 ? (
               <div className="sf-empty-folder-stage-card" onClick={() => navigate('/create')} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate('/create'); }}>
                 <div className="sf-fanned-stage" aria-hidden="true">
-                  <div className="sf-leaf" style={{ '--x': '-130', '--angle': '-18deg', background: '#f5d5ff' }}>Plan</div>
-                  <div className="sf-leaf" style={{ '--x': '-65', '--angle': '-9deg', background: '#bcf887' }}>Cards</div>
-                  <div className="sf-leaf" style={{ '--x': '0', '--angle': '0deg', background: '#f9f284' }}>Notes</div>
-                  <div className="sf-leaf" style={{ '--x': '65', '--angle': '9deg', background: '#bbeef0' }}>Mock</div>
-                  <div className="sf-leaf" style={{ '--x': '130', '--angle': '18deg', background: '#ffca98' }}>Code</div>
+                  <div className="sf-leaf" style={{ '--x': '-130', '--angle': '-18deg', background: '#c7d2fe' }}>Plan</div>
+                  <div className="sf-leaf" style={{ '--x': '-65', '--angle': '-9deg', background: '#6ee7b7' }}>Cards</div>
+                  <div className="sf-leaf" style={{ '--x': '0', '--angle': '0deg', background: '#f7d060' }}>Notes</div>
+                  <div className="sf-leaf" style={{ '--x': '65', '--angle': '9deg', background: '#93c5fd' }}>Mock</div>
+                  <div className="sf-leaf" style={{ '--x': '130', '--angle': '18deg', background: '#fca58a' }}>Code</div>
                   <div className="sf-fanned-plus">
                     <Plus size={22} />
                   </div>

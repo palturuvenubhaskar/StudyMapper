@@ -84,7 +84,7 @@
 }
 
 [data-theme='dark'] .lr-section.is-complete .lr-section-marker {
-  color: #191919;
+  color: #0f172a;
 }
 
 .lr-section-head {
@@ -472,7 +472,7 @@
 }
 
 [data-theme='dark'] .lr-check.is-done {
-  color: #191919;
+  color: #0f172a;
 }
 
 .lr-ring {

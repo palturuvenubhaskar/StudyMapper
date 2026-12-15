@@ -348,17 +348,17 @@
 
 .review-btn-4--hard {
   color: var(--brand-off-black);
-  border-color: var(--eval-again, #f9f284);
-  background: var(--brand-sf-lemon-300, #fef9c3);
+  border-color: var(--eval-again, #eab308);
+  background: var(--brand-sf-lemon-300, #fde68a);
 }
-.review-btn-4--hard:hover { background: var(--brand-sf-lemon-500, #fde047); }
+.review-btn-4--hard:hover { background: var(--brand-sf-lemon-500, #f7d060); }
 
 .review-btn-4--good {
   color: var(--brand-off-black);
-  border-color: var(--eval-easy, #bcf887);
-  background: var(--brand-sf-lime-300, #dcfce7);
+  border-color: var(--eval-easy, #34d399);
+  background: var(--brand-sf-lime-300, #a7f3d0);
 }
-.review-btn-4--good:hover { background: var(--brand-sf-lime-500, #86efac); }
+.review-btn-4--good:hover { background: var(--brand-sf-lime-500, #6ee7b7); }
 
 .review-btn-4--easy {
   color: #1e3a5f;

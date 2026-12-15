@@ -11,30 +11,30 @@
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  background: #f7f6ef;
+  background: #f6f8fb;
 }
 
 .login-page {
-  --lg-bg: #f7f6ef;
-  --lg-bg-soft: #eceae0;
+  --lg-bg: #f6f8fb;
+  --lg-bg-soft: #eaeff5;
   --lg-surface: #ffffff;
-  --lg-surface-2: #faf9f5;
-  --lg-ink: #191919;
-  --lg-ink-2: #37342e;
-  --lg-muted: #716d66;
-  --lg-line: #e5e5e5;
-  --lg-line-strong: rgba(25, 25, 25, 0.16);
-  --lg-line-soft: rgba(25, 25, 25, 0.08);
-  --lg-dark: #171717;
-  --lg-cream: #faf9f5;
-  --lg-lemon: #f9f284;
-  --lg-aqua: #bbeef0;
-  --lg-pink: #f5d5ff;
-  --lg-peach: #ffca98;
-  --lg-mint: #bcf887;
+  --lg-surface-2: #fafbfd;
+  --lg-ink: #0f172a;
+  --lg-ink-2: #334155;
+  --lg-muted: #64748b;
+  --lg-line: #dde4ee;
+  --lg-line-strong: rgba(15, 23, 42, 0.16);
+  --lg-line-soft: rgba(15, 23, 42, 0.08);
+  --lg-dark: #0f172a;
+  --lg-cream: #f8fafc;
+  --lg-lemon: #f7d060;
+  --lg-aqua: #93c5fd;
+  --lg-pink: #c7d2fe;
+  --lg-peach: #fca58a;
+  --lg-mint: #6ee7b7;
   --lg-serif: "Bitter", ui-serif, Georgia, "Times New Roman", serif;
-  --lg-shadow: 0 24px 60px -34px rgba(25, 25, 25, 0.24);
-  --lg-shadow-soft: 0 14px 34px -24px rgba(25, 25, 25, 0.18);
+  --lg-shadow: 0 24px 60px -34px rgba(15, 23, 42, 0.24);
+  --lg-shadow-soft: 0 14px 34px -24px rgba(15, 23, 42, 0.18);
 
   position: relative;
   display: flex;
@@ -319,8 +319,8 @@
   gap: 4px;
   padding: 3px 8px;
   border-radius: 999px;
-  background: rgba(188, 248, 135, 0.16);
-  color: #bcf887;
+  background: rgba(110, 231, 183, 0.16);
+  color: #6ee7b7;
   font-size: 0.62rem;
   font-weight: 600;
   white-space: nowrap;
@@ -1034,13 +1034,13 @@
 }
 
 [data-theme='dark'] .lg-float-streak {
-  background: rgba(255, 202, 152, 0.18);
-  color: #ffca98;
+  background: rgba(252, 165, 138, 0.18);
+  color: #fca58a;
 }
 
 [data-theme='dark'] .lg-unit.is-done .lg-unit-icon {
-  background: rgba(187, 238, 240, 0.2);
-  color: #bbeef0;
+  background: rgba(147, 197, 253, 0.2);
+  color: #93c5fd;
 }
 
 [data-theme='dark'] .lg-error-alert {

@@ -388,7 +388,7 @@ body:has(.lesson-workspace) .ai-fab {
   padding: 14px 16px;
   border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  background: #181716;
+  background: #0f172a;
   color: #f3f2ec;
   font-size: 0.8125rem;
   line-height: 1.65;
@@ -611,7 +611,7 @@ body:has(.lesson-workspace) .ai-fab {
   overflow: hidden;
   border-radius: var(--lesson-radius);
   border: 1px solid rgba(255, 255, 255, 0.09);
-  background: #181716;
+  background: #0f172a;
   box-shadow: var(--shadow-lg);
 }
 
@@ -619,7 +619,7 @@ body:has(.lesson-workspace) .ai-fab {
   height: 100%;
   display: flex;
   flex-direction: column;
-  background: #181716;
+  background: #0f172a;
 }
 
 .lesson-editor .code-toolbar {
@@ -649,8 +649,8 @@ body:has(.lesson-workspace) .ai-fab {
 }
 
 .lesson-editor .toolbar-btn:hover {
-  background: #2b2926;
-  color: #faf9f5;
+  background: #1e293b;
+  color: #f8fafc;
 }
 
 .lesson-editor .toolbar-btn-ai {
@@ -658,7 +658,7 @@ body:has(.lesson-workspace) .ai-fab {
 }
 
 .lesson-editor .toolbar-divider {
-  background: #383530;
+  background: #334155;
 }
 
 .lesson-editor .lang-chip {
@@ -667,9 +667,9 @@ body:has(.lesson-workspace) .ai-fab {
   gap: 7px;
   padding: 5px 11px;
   border-radius: 8px;
-  border: 1px solid #383530;
-  background: #272522;
-  color: #f3f2ec;
+  border: 1px solid #334155;
+  background: #1e293b;
+  color: #f1f5f9;
   font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: 0.01em;
@@ -680,7 +680,7 @@ body:has(.lesson-workspace) .ai-fab {
   height: 7px;
   border-radius: 50%;
   background: var(--brand-sf-lime-500);
-  box-shadow: 0 0 0 3px rgba(188, 248, 135, 0.2);
+  box-shadow: 0 0 0 3px rgba(110, 231, 183, 0.2);
 }
 
 .lesson-editor .is-learn-cta {
@@ -688,14 +688,14 @@ body:has(.lesson-workspace) .ai-fab {
   border: none;
   border-radius: var(--radius-full);
   background: var(--brand-sf-lime-500);
-  color: #191919;
+  color: #0f172a;
   font-weight: 700;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 
 .lesson-editor .is-learn-cta:hover:not(:disabled) {
   background: var(--brand-sf-lime-400);
-  color: #191919;
+  color: #0f172a;
 }
 
 .lesson-editor .is-learn-cta:disabled {
@@ -884,7 +884,7 @@ body:has(.lesson-workspace) .ai-fab {
   padding: 12px;
   border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  background: #181716;
+  background: #0f172a;
   color: #f3f2ec;
   font-size: 0.78rem;
   overflow-x: auto;

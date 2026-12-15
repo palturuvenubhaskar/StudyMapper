@@ -427,24 +427,24 @@
   transform: translateX(calc(-50% + 266px)) translateY(84px) rotate(8.5deg);
 }
 
-/* StudyMapper Solid Modality Card Faces */
-.lp-stack-card.is-mint { background: #eceae0; }
-.lp-stack-card.is-lemon { background: #f9f284; }
-.lp-stack-card.is-lilac { background: #f5d5ff; }
-.lp-stack-card.is-peach { background: #ffca98; }
-.lp-stack-card.is-aqua { background: #bbeef0; }
-.lp-stack-card.is-pink { background: #f5d5ff; }
-.lp-stack-card.is-sand { background: #f3f2ec; }
-.lp-stack-card.is-sky { background: #bcf887; }
+/* Crisp Editorial Slate Modality Card Faces */
+.lp-stack-card.is-mint { background: #eaeff5; }
+.lp-stack-card.is-lemon { background: #f7d060; }
+.lp-stack-card.is-lilac { background: #c7d2fe; }
+.lp-stack-card.is-peach { background: #fca58a; }
+.lp-stack-card.is-aqua { background: #93c5fd; }
+.lp-stack-card.is-pink { background: #c7d2fe; }
+.lp-stack-card.is-sand { background: #f1f5f9; }
+.lp-stack-card.is-sky { background: #6ee7b7; }
 
-[data-theme='dark'] .lp-stack-card.is-mint { background: #262522; }
-[data-theme='dark'] .lp-stack-card.is-lemon { background: #2c2715; }
-[data-theme='dark'] .lp-stack-card.is-lilac { background: #2a1d30; }
-[data-theme='dark'] .lp-stack-card.is-peach { background: #2e1f14; }
-[data-theme='dark'] .lp-stack-card.is-aqua { background: #142a2c; }
-[data-theme='dark'] .lp-stack-card.is-pink { background: #2a1d30; }
-[data-theme='dark'] .lp-stack-card.is-sand { background: #24221e; }
-[data-theme='dark'] .lp-stack-card.is-sky { background: #1c2914; }
+[data-theme='dark'] .lp-stack-card.is-mint { background: #1e293b; }
+[data-theme='dark'] .lp-stack-card.is-lemon { background: #241d09; }
+[data-theme='dark'] .lp-stack-card.is-lilac { background: #191f42; }
+[data-theme='dark'] .lp-stack-card.is-peach { background: #2e1712; }
+[data-theme='dark'] .lp-stack-card.is-aqua { background: #10203a; }
+[data-theme='dark'] .lp-stack-card.is-pink { background: #191f42; }
+[data-theme='dark'] .lp-stack-card.is-sand { background: #182238; }
+[data-theme='dark'] .lp-stack-card.is-sky { background: #0d261c; }
 
 .lp-stack-mobile-only {
   display: none;

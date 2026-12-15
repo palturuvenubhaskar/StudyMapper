@@ -1,7 +1,7 @@
 /* ============================================================
-   STUDYMAPPER — StudyMapper-Aligned Design System
-   Warm off-white editorial paper + deep charcoal workspace rail
-   + modality-coded study accents (Pink, Lemon, Teal, Lime, Peach).
+   STUDYMAPPER — Crisp Editorial Slate Design System
+   Cool off-white editorial paper + deep navy-slate workspace rail
+   + modality-coded study accents (Indigo, Cobalt, Amber, Emerald, Coral).
    ============================================================ */
 
 :root {
@@ -14,109 +14,109 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* --- Core Neutrals & Brand Primitives --- */
-  --brand-off-black: #191919;
-  --brand-dark-grey: #37342e;
-  --brand-off-white: #f7f6ef;
-  --brand-off-white-tint: #eeecde;
-  --brand-pale-grey: #dfded6;
-  --brand-light-grey: #b2b1a9;
+  --brand-off-black: #0f172a;
+  --brand-dark-grey: #334155;
+  --brand-off-white: #f6f8fb;
+  --brand-off-white-tint: #eaeff5;
+  --brand-pale-grey: #dde4ee;
+  --brand-light-grey: #94a3b8;
 
-  --brand-primary-50: #faf9f5;
-  --brand-primary-100: #f7f6ef;
-  --brand-primary-150: #f3f2ec;
-  --brand-primary-200: #eceae0;
-  --brand-primary-300: #d6d3ca;
-  --brand-primary-400: #b8b4ab;
-  --brand-primary-500: #928e86;
-  --brand-primary-600: #716d66;
-  --brand-primary-700: #524e48;
-  --brand-primary-800: #37342e;
-  --brand-primary-900: #242220;
-  --brand-primary-950: #191919;
+  --brand-primary-50: #fafbfd;
+  --brand-primary-100: #f6f8fb;
+  --brand-primary-150: #f1f5f9;
+  --brand-primary-200: #eaeff5;
+  --brand-primary-300: #cbd5e1;
+  --brand-primary-400: #94a3b8;
+  --brand-primary-500: #64748b;
+  --brand-primary-600: #475569;
+  --brand-primary-700: #334155;
+  --brand-primary-800: #1e293b;
+  --brand-primary-900: #151f34;
+  --brand-primary-950: #0f172a;
 
-  --brand-charcoal-50: #f8f8f8;
-  --brand-charcoal-100: #f2f2f2;
-  --brand-charcoal-200: #e4e4e4;
-  --brand-charcoal-300: #989898;
-  --brand-charcoal-400: #30302f;
-  --brand-charcoal-500: #252525;
-  --brand-charcoal-600: #1b1b1b;
-  --brand-charcoal-700: #151515;
-  --brand-charcoal-800: #0c0c0c;
-  --brand-charcoal-900: #080808;
+  --brand-charcoal-50: #f8fafc;
+  --brand-charcoal-100: #f1f5f9;
+  --brand-charcoal-200: #e2e8f0;
+  --brand-charcoal-300: #94a3b8;
+  --brand-charcoal-400: #334155;
+  --brand-charcoal-500: #1e293b;
+  --brand-charcoal-600: #151f34;
+  --brand-charcoal-700: #0f172a;
+  --brand-charcoal-800: #0b1120;
+  --brand-charcoal-900: #070b14;
 
   /* --- 5 Modality Color Scales --- */
-  /* Pink — Study Plan, AI Tutor, Explainers, Audio Recap */
-  --brand-sf-pink-50: #fdfcff;
-  --brand-sf-pink-100: #fcf6ff;
-  --brand-sf-pink-200: #fbf0ff;
-  --brand-sf-pink-300: #f9e7ff;
-  --brand-sf-pink-400: #f8e0ff;
-  --brand-sf-pink-500: #f5d5ff;
-  --brand-sf-pink-600: #e4bef0;
-  --brand-sf-pink-700: #cd8de1;
-  --brand-sf-pink-800: #c05cdf;
-  --brand-sf-pink-900: #8a00b5;
-  --brand-sf-pink-950: #3d0050;
-  --brand-sf-pink-1050: #201224;
-  --brand-sf-pink-1100: #311e36;
+  /* Indigo / Periwinkle — Study Plan, AI Tutor, Explainers, Audio Recap */
+  --brand-sf-pink-50: #f8f9ff;
+  --brand-sf-pink-100: #f0f3ff;
+  --brand-sf-pink-200: #e4eaff;
+  --brand-sf-pink-300: #d2dcff;
+  --brand-sf-pink-400: #c0ceff;
+  --brand-sf-pink-500: #c7d2fe;
+  --brand-sf-pink-600: #a5b4fc;
+  --brand-sf-pink-700: #6366f1;
+  --brand-sf-pink-800: #4f46e5;
+  --brand-sf-pink-900: #3730a3;
+  --brand-sf-pink-950: #1e1b4b;
+  --brand-sf-pink-1050: #13162d;
+  --brand-sf-pink-1100: #1b2040;
 
-  /* Blue / Teal — Question Banks, Mock Exams, Assessment */
-  --brand-sf-blue-50: #fafeff;
-  --brand-sf-blue-100: #f1feff;
-  --brand-sf-blue-200: #e1feff;
-  --brand-sf-blue-300: #d5fdff;
-  --brand-sf-blue-400: #caf2f3;
-  --brand-sf-blue-500: #bbeef0;
-  --brand-sf-blue-600: #a6d9db;
-  --brand-sf-blue-700: #00b5c2;
-  --brand-sf-blue-800: #00929c;
-  --brand-sf-blue-900: #006d75;
-  --brand-sf-blue-950: #00363a;
-  --brand-sf-blue-1050: #001e1f;
-  --brand-sf-blue-1100: #002d30;
+  /* Cobalt / Cerulean — Question Banks, Mock Exams, Assessment */
+  --brand-sf-blue-50: #f5faff;
+  --brand-sf-blue-100: #ebf4ff;
+  --brand-sf-blue-200: #dbeafe;
+  --brand-sf-blue-300: #c8e0fe;
+  --brand-sf-blue-400: #b5d6fd;
+  --brand-sf-blue-500: #93c5fd;
+  --brand-sf-blue-600: #60a5fa;
+  --brand-sf-blue-700: #2563eb;
+  --brand-sf-blue-800: #1d4ed8;
+  --brand-sf-blue-900: #1e40af;
+  --brand-sf-blue-950: #172554;
+  --brand-sf-blue-1050: #0c192f;
+  --brand-sf-blue-1100: #122342;
 
-  /* Lemon — Notes, Reader, Live Capture */
-  --brand-sf-lemon-50: #fffff5;
-  --brand-sf-lemon-100: #ffffe9;
-  --brand-sf-lemon-200: #feffcd;
-  --brand-sf-lemon-300: #fdffaf;
-  --brand-sf-lemon-400: #fdff96;
-  --brand-sf-lemon-500: #f9f284;
-  --brand-sf-lemon-600: #ded877;
-  --brand-sf-lemon-700: #d8b000;
-  --brand-sf-lemon-800: #b89600;
-  --brand-sf-lemon-900: #907600;
-  --brand-sf-lemon-1050: #1d1807;
-  --brand-sf-lemon-1100: #2c2612;
+  /* Warm Amber / Gold — Notes, Reader, Live Capture */
+  --brand-sf-lemon-50: #fffdf5;
+  --brand-sf-lemon-100: #fef9e7;
+  --brand-sf-lemon-200: #fef3c7;
+  --brand-sf-lemon-300: #fde68a;
+  --brand-sf-lemon-400: #fcd34d;
+  --brand-sf-lemon-500: #f7d060;
+  --brand-sf-lemon-600: #eab308;
+  --brand-sf-lemon-700: #ca8a04;
+  --brand-sf-lemon-800: #a16207;
+  --brand-sf-lemon-900: #784706;
+  --brand-sf-lemon-1050: #1f1909;
+  --brand-sf-lemon-1100: #2d240d;
 
-  /* Lime — Flashcards, Coding Practice, Arcade */
-  --brand-sf-lime-50: #fafff5;
-  --brand-sf-lime-100: #f4ffeb;
-  --brand-sf-lime-200: #ebffda;
-  --brand-sf-lime-300: #dfffc3;
-  --brand-sf-lime-400: #d7ffb4;
-  --brand-sf-lime-500: #bcf887;
-  --brand-sf-lime-600: #ace37d;
-  --brand-sf-lime-700: #6aba00;
-  --brand-sf-lime-800: #4c8100;
-  --brand-sf-lime-900: #355800;
-  --brand-sf-lime-1050: #121c07;
-  --brand-sf-lime-1100: #1e2b0f;
+  /* Emerald / Mint — Flashcards, Coding Practice, Arcade */
+  --brand-sf-lime-50: #f4fdf8;
+  --brand-sf-lime-100: #e6fbf0;
+  --brand-sf-lime-200: #d1fae5;
+  --brand-sf-lime-300: #a7f3d0;
+  --brand-sf-lime-400: #86efac;
+  --brand-sf-lime-500: #6ee7b7;
+  --brand-sf-lime-600: #34d399;
+  --brand-sf-lime-700: #10b981;
+  --brand-sf-lime-800: #059669;
+  --brand-sf-lime-900: #065f46;
+  --brand-sf-lime-1050: #091e17;
+  --brand-sf-lime-1100: #0f2b22;
 
-  /* Peach — Hard SRS, Warnings, Editorial Highlights */
-  --brand-sf-peach-50: #fffaf5;
-  --brand-sf-peach-100: #fff5ec;
-  --brand-sf-peach-200: #ffeddb;
-  --brand-sf-peach-300: #ffe3c8;
-  --brand-sf-peach-400: #ffd6b0;
-  --brand-sf-peach-500: #ffca98;
-  --brand-sf-peach-600: #ffaa6b;
-  --brand-sf-peach-700: #f98538;
-  --brand-sf-peach-800: #d65500;
-  --brand-sf-peach-900: #933a00;
-  --brand-sf-peach-1050: #261305;
-  --brand-sf-peach-1100: #391f0c;
+  /* Coral / Terracotta — Hard SRS, Warnings, Editorial Highlights */
+  --brand-sf-peach-50: #fff8f6;
+  --brand-sf-peach-100: #ffefe9;
+  --brand-sf-peach-200: #ffe0d6;
+  --brand-sf-peach-300: #ffd0c2;
+  --brand-sf-peach-400: #ffbda8;
+  --brand-sf-peach-500: #fca58a;
+  --brand-sf-peach-600: #fb7155;
+  --brand-sf-peach-700: #e14933;
+  --brand-sf-peach-800: #c23622;
+  --brand-sf-peach-900: #881d10;
+  --brand-sf-peach-1050: #27120e;
+  --brand-sf-peach-1100: #381b15;
 
   /* Shorthand Brand Faces */
   --brand-pink: var(--brand-sf-pink-500);
@@ -126,63 +126,63 @@
   --brand-peach: var(--brand-sf-peach-500);
 
   /* --- Semantic Surface Tokens (Light Default) --- */
-  --background: #f7f6ef;
-  --foreground: #191919;
-  --raised: #faf9f5;
+  --background: #f6f8fb;
+  --foreground: #0f172a;
+  --raised: #fafbfd;
   --card: #ffffff;
-  --card-foreground: #191919;
+  --card-foreground: #0f172a;
   --popover: #ffffff;
-  --popover-foreground: #191919;
-  --surface-invert: #191919;
-  --surface-invert-foreground: #f7f6ef;
+  --popover-foreground: #0f172a;
+  --surface-invert: #0f172a;
+  --surface-invert-foreground: #f6f8fb;
 
-  --primary: #191919;
-  --primary-foreground: #faf9f5;
-  --secondary: #eceae0;
-  --secondary-foreground: #191919;
-  --muted: #eceae0;
-  --muted-foreground: #716d66;
-  --semi-muted: #f3f2ec;
-  --semi-muted-foreground: #716d66;
-  --mid-muted: #f1f0e9;
-  --very-muted-foreground: #b8b4ab;
-  --accent: #f2f0e8;
-  --accent-foreground: #191919;
+  --primary: #0f172a;
+  --primary-foreground: #f8fafc;
+  --secondary: #eaeff5;
+  --secondary-foreground: #0f172a;
+  --muted: #eaeff5;
+  --muted-foreground: #64748b;
+  --semi-muted: #f1f5f9;
+  --semi-muted-foreground: #64748b;
+  --mid-muted: #edf1f7;
+  --very-muted-foreground: #94a3b8;
+  --accent: #edf1f7;
+  --accent-foreground: #0f172a;
 
-  --transparent-hover: rgba(25, 25, 25, 0.05);
-  --border: #e5e5e5;
-  --border-subtle: rgba(25, 25, 25, 0.08);
-  --border-strong: rgba(25, 25, 25, 0.16);
+  --transparent-hover: rgba(15, 23, 42, 0.05);
+  --border: #dde4ee;
+  --border-subtle: rgba(15, 23, 42, 0.08);
+  --border-strong: rgba(15, 23, 42, 0.16);
   --input: #ffffff;
-  --ring: #191919;
-  --ring-offset: #f7f6ef;
+  --ring: #0f172a;
+  --ring-offset: #f6f8fb;
 
-  /* --- High-Contrast Dark Charcoal App Rail --- */
-  --sidebar: #171717;
-  --sidebar-surface: #292929;
-  --sidebar-foreground: #a3a3a3;
-  --sidebar-primary: #faf9f5;
-  --sidebar-primary-foreground: #171717;
-  --sidebar-accent: #262626;
-  --sidebar-accent-foreground: #fafafa;
-  --sidebar-border: rgba(255, 255, 255, 0.1);
-  --sidebar-ring: #525252;
+  /* --- High-Contrast Neutral Graphite App Rail --- */
+  --sidebar: #14161b;
+  --sidebar-surface: #1d2027;
+  --sidebar-foreground: #9ca3af;
+  --sidebar-primary: #f8fafc;
+  --sidebar-primary-foreground: #14161b;
+  --sidebar-accent: #272b34;
+  --sidebar-accent-foreground: #f8fafc;
+  --sidebar-border: rgba(255, 255, 255, 0.09);
+  --sidebar-ring: #4b5563;
 
   /* --- Semantic Status, Modality & SRS Tokens --- */
-  --success: #6aba00;
-  --success-light: #bcf887;
-  --success-background: #f4ffeb;
-  --success-foreground: #355800;
+  --success: #059669;
+  --success-light: #6ee7b7;
+  --success-background: #ecfdf5;
+  --success-foreground: #065f46;
 
-  --warning: #d8b000;
-  --warning-light: #feffcd;
-  --warning-background: #fffff5;
-  --warning-foreground: #604e00;
+  --warning: #d97706;
+  --warning-light: #fde68a;
+  --warning-background: #fffbeb;
+  --warning-foreground: #78350f;
 
-  --info: #00b5c2;
-  --info-light: #caf2f3;
-  --info-background: #fafeff;
-  --info-foreground: #006d75;
+  --info: #2563eb;
+  --info-light: #bfdbfe;
+  --info-background: #eff6ff;
+  --info-foreground: #1e40af;
 
   --destructive: #dc2626;
   --destructive-foreground: #fef2f2;
@@ -204,11 +204,11 @@
   --eval-again: var(--brand-sf-lemon-600);
 
   --confidence-low: #fed7aa;
-  --confidence-mid: #f8e0ff;
-  --confidence-high: #d7ffb4;
+  --confidence-mid: #e4eaff;
+  --confidence-high: #d1fae5;
   --confidence-low-foreground: #7c2d12;
-  --confidence-mid-foreground: #8a00b5;
-  --confidence-high-foreground: #355800;
+  --confidence-mid-foreground: #3730a3;
+  --confidence-high-foreground: #065f46;
 
   /* Modality Semantic Surfaces */
   --modality-notes-bg: var(--brand-sf-lemon-200);
@@ -242,11 +242,11 @@
   --radius-full: 9999px;
 
   /* --- Elevation Shadows --- */
-  --shadow-sm: 0 1px 2px 0 rgba(25, 25, 25, 0.05);
-  --shadow: 0 1px 3px 0 rgba(25, 25, 25, 0.08), 0 1px 2px -1px rgba(25, 25, 25, 0.06);
-  --shadow-md: 0 4px 10px -2px rgba(25, 25, 25, 0.07), 0 2px 4px -2px rgba(25, 25, 25, 0.05);
-  --shadow-lg: 0 12px 24px -6px rgba(25, 25, 25, 0.09), 0 4px 8px -4px rgba(25, 25, 25, 0.05);
-  --shadow-xl: 0 20px 32px -10px rgba(25, 25, 25, 0.12), 0 8px 12px -6px rgba(25, 25, 25, 0.06);
+  --shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
+  --shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.08), 0 1px 2px -1px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 4px 10px -2px rgba(15, 23, 42, 0.07), 0 2px 4px -2px rgba(15, 23, 42, 0.05);
+  --shadow-lg: 0 12px 24px -6px rgba(15, 23, 42, 0.09), 0 4px 8px -4px rgba(15, 23, 42, 0.05);
+  --shadow-xl: 0 20px 32px -10px rgba(15, 23, 42, 0.12), 0 8px 12px -6px rgba(15, 23, 42, 0.06);
 
   /* --- Motion (StudyMapper Motion System) --- */
   --ease-calm: cubic-bezier(0.32, 0.72, 0, 1);
@@ -313,7 +313,7 @@
 
   --accent-primary: var(--primary);
   --accent-primary-fg: var(--primary-foreground);
-  --accent-primary-hover: #2d2c28;
+  --accent-primary-hover: #1e293b;
   --accent-brand: var(--brand-sf-blue-800);
   --accent-brand-soft: var(--brand-sf-blue-200);
   --accent: var(--accent-brand);
@@ -328,76 +328,76 @@
   --shadow-glass: var(--shadow-md);
   --shadow-glow: 0 0 0 3px var(--brand-sf-blue-300);
 
-  --scrollbar-thumb: rgba(25, 25, 25, 0.14);
-  --scrollbar-thumb-hover: rgba(25, 25, 25, 0.3);
+  --scrollbar-thumb: rgba(15, 23, 42, 0.14);
+  --scrollbar-thumb-hover: rgba(15, 23, 42, 0.3);
 }
 
 /* ============================================================
-   DARK MODE THEME (#191919 Warm Charcoal)
+   DARK MODE THEME (#0b1120 Deep Midnight Slate)
    ============================================================ */
 [data-theme='dark'] {
   color-scheme: dark;
 
-  --scrollbar-thumb: rgba(250, 249, 245, 0.16);
-  --scrollbar-thumb-hover: rgba(250, 249, 245, 0.34);
+  --scrollbar-thumb: rgba(241, 245, 249, 0.16);
+  --scrollbar-thumb-hover: rgba(241, 245, 249, 0.34);
 
-  --background: #191919;
-  --foreground: #faf9f5;
-  --raised: #1f1d1c;
-  --card: #242220;
-  --card-foreground: #faf9f5;
-  --popover: #2c2926;
-  --popover-foreground: #faf9f5;
-  --surface-invert: #faf9f5;
-  --surface-invert-foreground: #191919;
+  --background: #0b1120;
+  --foreground: #f1f5f9;
+  --raised: #11192c;
+  --card: #151f34;
+  --card-foreground: #f1f5f9;
+  --popover: #1b2640;
+  --popover-foreground: #f1f5f9;
+  --surface-invert: #f1f5f9;
+  --surface-invert-foreground: #0f172a;
 
-  --primary: #eceae0;
-  --primary-foreground: #191919;
-  --secondary: #242220;
-  --secondary-foreground: #faf9f5;
-  --muted: #37342e;
-  --muted-foreground: #b8b4ab;
-  --semi-muted: #242220;
-  --semi-muted-foreground: #b8b4ab;
-  --mid-muted: #2c2926;
-  --very-muted-foreground: #716d66;
-  --accent: #2e2b26;
-  --accent-foreground: #faf9f5;
+  --primary: #e2e8f0;
+  --primary-foreground: #0f172a;
+  --secondary: #1a253c;
+  --secondary-foreground: #f1f5f9;
+  --muted: #25324c;
+  --muted-foreground: #94a3b8;
+  --semi-muted: #151f34;
+  --semi-muted-foreground: #94a3b8;
+  --mid-muted: #1b2640;
+  --very-muted-foreground: #64748b;
+  --accent: #1e293b;
+  --accent-foreground: #f1f5f9;
 
-  --transparent-hover: rgba(250, 249, 245, 0.07);
-  --border: rgba(255, 255, 255, 0.11);
-  --border-subtle: rgba(255, 255, 255, 0.06);
-  --border-strong: rgba(255, 255, 255, 0.18);
-  --input: rgba(255, 255, 255, 0.06);
-  --ring: #b8b4ab;
-  --ring-offset: #191919;
+  --transparent-hover: rgba(241, 245, 249, 0.07);
+  --border: rgba(226, 232, 240, 0.11);
+  --border-subtle: rgba(226, 232, 240, 0.06);
+  --border-strong: rgba(226, 232, 240, 0.18);
+  --input: rgba(226, 232, 240, 0.06);
+  --ring: #94a3b8;
+  --ring-offset: #0b1120;
 
-  --sidebar: #141413;
-  --sidebar-surface: #1d1c1a;
-  --sidebar-foreground: #a3a3a3;
-  --sidebar-primary: #faf9f5;
-  --sidebar-primary-foreground: #171717;
-  --sidebar-accent: #262523;
-  --sidebar-accent-foreground: #fafafa;
-  --sidebar-border: rgba(255, 255, 255, 0.09);
+  --sidebar: #0e1014;
+  --sidebar-surface: #16181e;
+  --sidebar-foreground: #9ca3af;
+  --sidebar-primary: #f8fafc;
+  --sidebar-primary-foreground: #14161b;
+  --sidebar-accent: #22262f;
+  --sidebar-accent-foreground: #f8fafc;
+  --sidebar-border: rgba(255, 255, 255, 0.08);
 
-  --success: #bcf887;
-  --success-light: #40552a;
-  --success-background: #1e2b0f;
-  --success-foreground: #f4ffeb;
+  --success: #6ee7b7;
+  --success-light: #065f46;
+  --success-background: #091e17;
+  --success-foreground: #d1fae5;
 
   --warning: #fcd34d;
-  --warning-light: #92400e;
-  --warning-background: #451a03;
-  --warning-foreground: #fde68a;
+  --warning-light: #78350f;
+  --warning-background: #241704;
+  --warning-foreground: #fef3c7;
 
-  --info: #a6d9db;
-  --info-light: #00929c;
-  --info-background: #00363a;
-  --info-foreground: #d5fdff;
+  --info: #93c5fd;
+  --info-light: #1d4ed8;
+  --info-background: #0c192f;
+  --info-foreground: #dbeafe;
 
   --destructive: #f87171;
-  --destructive-foreground: #191919;
+  --destructive-foreground: #0f172a;
   --error: #f87171;
   --error-light: #991b1b;
   --error-background: #450a0a;
@@ -407,7 +407,7 @@
   --study-plan-covered: var(--brand-sf-pink-800);
   --study-plan-covered-strong: var(--brand-sf-pink-700);
   --study-plan-mastered: var(--brand-sf-pink-300);
-  --study-plan-exam-marker: #2c3a55;
+  --study-plan-exam-marker: #1e3a5f;
 
   --eval-easy: var(--brand-sf-lime-500);
   --eval-good: var(--brand-sf-pink-500);
@@ -415,11 +415,11 @@
   --eval-again: var(--brand-sf-lemon-500);
 
   --confidence-low: #9a3412;
-  --confidence-mid: #c05cdf;
-  --confidence-high: #4c8100;
+  --confidence-mid: #4f46e5;
+  --confidence-high: #059669;
   --confidence-low-foreground: #ffedd5;
-  --confidence-mid-foreground: #fcf6ff;
-  --confidence-high-foreground: #f4ffeb;
+  --confidence-mid-foreground: #eef2ff;
+  --confidence-high-foreground: #ecfdf5;
 
   --modality-notes-bg: var(--brand-sf-lemon-1050);
   --modality-notes-surface: var(--brand-sf-lemon-1100);
@@ -444,13 +444,13 @@
   --shadow-xl: 0 24px 40px -12px rgba(0, 0, 0, 0.65);
 
   /* Legacy Dark Overrides */
-  --text-secondary: #d6d3ca;
+  --text-secondary: #cbd5e1;
   --text-accent: var(--brand-sf-blue-500);
-  --accent-primary-hover: #faf9f5;
+  --accent-primary-hover: #f8fafc;
   --accent-brand: var(--brand-sf-blue-500);
-  --accent-brand-soft: rgba(187, 238, 240, 0.14);
+  --accent-brand-soft: rgba(147, 197, 253, 0.14);
   --accent-hover: var(--brand-sf-blue-400);
-  --shadow-glow: 0 0 0 3px rgba(187, 238, 240, 0.25);
+  --shadow-glow: 0 0 0 3px rgba(147, 197, 253, 0.25);
 }
 
 /* ============================================================
@@ -1122,8 +1122,8 @@ textarea {
   margin: 1.25em 0;
 }
 .markdown-body pre {
-  background: #171717;
-  color: #faf9f5;
+  background: #0f172a;
+  color: #f8fafc;
   padding: 16px 18px;
   border-radius: var(--radius-lg);
   overflow-x: auto;

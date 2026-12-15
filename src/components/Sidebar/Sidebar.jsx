@@ -21,7 +21,7 @@ import { StudyMapperAvatarSvg } from '../StudyMapperArt/StudyMapperArt';
 import { NAV_CATEGORIES, isNavPathActive } from '../../config/navCatalog';
 import './Sidebar.css';
 
-const FOLDER_TONES = ['#f9f284', '#bcf887', '#bbeef0', '#f5d5ff', '#ffca98'];
+const FOLDER_TONES = ['#f7d060', '#6ee7b7', '#93c5fd', '#c7d2fe', '#fca58a'];
 
 export default function Sidebar({
   onSearchClick,
@@ -334,7 +334,7 @@ export default function Sidebar({
                   onClick={() => goTo(activeSubject ? `/subject/${activeSubject.id}` : '/dashboard')}
                 >
                   <span className="sf-drawer-folder-badge" aria-hidden="true">
-                    <Folder size={15} fill="#f9f284" stroke="#191919" strokeWidth={1.6} />
+                    <Folder size={15} fill="#f7d060" stroke="#0f172a" strokeWidth={1.6} />
                   </span>
                   <span className="sf-drawer-ctx-name">
                     {activeSubject ? activeSubject.title : 'Study Workspace'}
@@ -431,7 +431,7 @@ export default function Sidebar({
                       className="sidebar-folder-item"
                       onClick={() => goTo('/create')}
                     >
-                      <span className="sidebar-folder-dot" style={{ background: '#f9f284' }} />
+                      <span className="sidebar-folder-dot" style={{ background: '#f7d060' }} />
                       <span className="sidebar-folder-name">Create first subject…</span>
                     </button>
                   ) : (

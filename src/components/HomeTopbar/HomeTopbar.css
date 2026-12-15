@@ -147,9 +147,9 @@
 }
 
 .sf-topbar-btn.is-plan-active {
-  background: var(--study-plan-covered-ultra-low, #fcf6ff);
-  border-color: var(--study-plan-assessment-border, #f5d5ff);
-  color: var(--study-plan-mastered, #8a00b5);
+  background: var(--study-plan-covered-ultra-low, #f0f3ff);
+  border-color: var(--study-plan-assessment-border, #c7d2fe);
+  color: var(--study-plan-mastered, #3730a3);
 }
 
 .sf-topbar-btn.is-primary {

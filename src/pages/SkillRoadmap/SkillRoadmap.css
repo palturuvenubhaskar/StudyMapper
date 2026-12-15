@@ -1357,7 +1357,7 @@
 }
 
 [data-theme='dark'] .fc-done-check {
-  stroke: #191919;
+  stroke: #0f172a;
 }
 
 .fc-conn {
@@ -1515,7 +1515,7 @@
   height: 24px;
   border-radius: 50%;
   background: var(--brand-sf-pink-500);
-  color: #191919;
+  color: #0f172a;
 }
 
 .fc-tutor-title {
@@ -1682,7 +1682,7 @@
 }
 
 [data-theme='dark'] .rd-panel-check-box.is-done {
-  color: #191919;
+  color: #0f172a;
 }
 
 .rd-status-buttons {
@@ -2043,7 +2043,7 @@
 }
 
 [data-theme='dark'] .timeline-dot.dot-completed {
-  color: #191919;
+  color: #0f172a;
 }
 
 .timeline-line {
