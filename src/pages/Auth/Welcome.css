@@ -57,12 +57,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 52px;
-  height: 52px;
   margin-bottom: 14px;
-  border-radius: var(--radius-xl);
-  background: var(--brand-sf-lemon-500);
-  color: var(--brand-off-black);
 }
 
 .welcome-title {

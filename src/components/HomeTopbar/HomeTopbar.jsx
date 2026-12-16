@@ -17,6 +17,7 @@ import { db } from '../../data/db';
 import { getAllQuestionBanks, getAllSubjects } from '../../data/repository';
 import { getGamificationProfile } from '../../core/gamification/xpEngine';
 import PomodoroTimer from '../PomodoroTimer/PomodoroTimer';
+import { StudyMapperAvatarSvg } from '../StudyMapperArt/StudyMapperArt';
 import './HomeTopbar.css';
 
 const ROUTE_LABELS = {
@@ -261,10 +262,11 @@ export default function HomeTopbar({
             <>
               <button
                 type="button"
-                className="sf-crumb-link"
+                className="sf-crumb-link sf-crumb-brand"
                 onClick={() => navigate('/dashboard')}
               >
-                StudyMapper
+                <StudyMapperAvatarSvg size={18} />
+                <span>StudyMapper</span>
               </button>
               <ChevronRight size={13} className="sf-crumb-sep" aria-hidden="true" />
               <span className="sf-crumb-current">

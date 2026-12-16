@@ -2,8 +2,18 @@
    StudyMapper Monochrome Ink & Pastel SVG Artwork
    Self-contained vector illustrations for Landing, Nav, & Home Folders
    ============================================================ */
+import { useId } from 'react';
 
 export function StudyMapperAvatarSvg({ size = 42, className = '' }) {
+  const uid = useId();
+  const bgId = `${uid}-bg`;
+  const headId = `${uid}-head`;
+  const earId = `${uid}-ear`;
+  const capId = `${uid}-cap`;
+  const goldId = `${uid}-gold`;
+  const eyeId = `${uid}-eye`;
+  const lensId = `${uid}-lens`;
+
   return (
     <svg
       width={size}
@@ -13,41 +23,96 @@ export function StudyMapperAvatarSvg({ size = 42, className = '' }) {
       aria-hidden="true"
       className={className}
     >
-      <circle cx="24" cy="24" r="23" fill="#A5B4FC" stroke="#0f172a" strokeWidth="1.5" />
-      {/* Companion dog/owl silhouette line-art inspired by StudyMapper avatar */}
+      <defs>
+        <radialGradient id={bgId} cx="35%" cy="28%" r="75%">
+          <stop offset="0%" stopColor="#C7D2FE" />
+          <stop offset="55%" stopColor="#A5B4FC" />
+          <stop offset="100%" stopColor="#6366F1" />
+        </radialGradient>
+        <linearGradient id={headId} x1="24" y1="18" x2="24" y2="38" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="70%" stopColor="#F8FAFC" />
+          <stop offset="100%" stopColor="#E2E8F0" />
+        </linearGradient>
+        <linearGradient id={earId} x1="12" y1="24" x2="12" y2="32" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="100%" stopColor="#CBD5E1" />
+        </linearGradient>
+        <linearGradient id={capId} x1="12" y1="9" x2="36" y2="18" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#334155" />
+          <stop offset="100%" stopColor="#0F172A" />
+        </linearGradient>
+        <linearGradient id={goldId} x1="36" y1="13" x2="36" y2="22" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FDE68A" />
+          <stop offset="100%" stopColor="#F59E0B" />
+        </linearGradient>
+        <linearGradient id={eyeId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#4338CA" />
+          <stop offset="100%" stopColor="#6366F1" />
+        </linearGradient>
+        <linearGradient id={lensId} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.85" />
+          <stop offset="55%" stopColor="#E0E7FF" stopOpacity="0.7" />
+          <stop offset="100%" stopColor="#C7D2FE" stopOpacity="0.85" />
+        </linearGradient>
+      </defs>
+      {/* Luminous periwinkle-indigo badge */}
+      <circle cx="24" cy="24" r="22.5" fill={`url(#${bgId})`} stroke="#0F172A" strokeWidth="1.5" />
+      <circle cx="24" cy="24" r="21.4" stroke="#FFFFFF" strokeOpacity="0.35" strokeWidth="0.9" />
+      {/* Soft ambient shadow behind head */}
+      <ellipse cx="24" cy="37.8" rx="10" ry="2.2" fill="#1E1B4B" fillOpacity="0.22" />
+      {/* Sculpted white ear pods */}
+      <rect x="9.4" y="24.2" width="4.2" height="7.4" rx="2.1" fill={`url(#${earId})`} stroke="#0F172A" strokeWidth="1.4" />
+      <rect x="34.4" y="24.2" width="4.2" height="7.4" rx="2.1" fill={`url(#${earId})`} stroke="#0F172A" strokeWidth="1.4" />
+      <path d="M11.4 26.4V29.4" stroke="#94A3B8" strokeWidth="1" strokeLinecap="round" />
+      <path d="M36.6 26.4V29.4" stroke="#94A3B8" strokeWidth="1" strokeLinecap="round" />
+      {/* Ceramic robot head */}
+      <rect x="13" y="18.6" width="22" height="18.8" rx="6.8" fill={`url(#${headId})`} stroke="#0F172A" strokeWidth="1.5" />
+      <path d="M16 19.8C18.5 21.4 29.5 21.4 32 19.8" stroke="#94A3B8" strokeOpacity="0.35" strokeWidth="1.8" strokeLinecap="round" />
+      {/* Beveled mortarboard cap & gold tassel */}
       <path
-        d="M15.5 22.5C15.5 17 19.3 13 24 13C28.7 13 32.5 17 32.5 22.5V30.5C32.5 33.5 30.2 35.5 27.2 35.5H20.8C17.8 35.5 15.5 33.5 15.5 30.5V22.5Z"
-        fill="#FAFBFD"
-        stroke="#0f172a"
-        strokeWidth="1.7"
+        d="M16.8 14.8V18.2C16.8 19.3 20 20.2 24 20.2C28 20.2 31.2 19.3 31.2 18.2V14.8"
+        fill="#1E293B"
+        stroke="#0F172A"
+        strokeWidth="1.4"
         strokeLinejoin="round"
       />
-      {/* Ears */}
       <path
-        d="M16 18.5C13.2 18.5 11.5 21 12.2 24C12.7 26.2 14.3 26.8 15.5 26.2"
-        fill="#F7D060"
-        stroke="#0f172a"
-        strokeWidth="1.7"
-        strokeLinecap="round"
+        d="M24 7.6L38 12.8L24 18L10 12.8L24 7.6Z"
+        fill={`url(#${capId})`}
+        stroke="#0F172A"
+        strokeWidth="1.4"
+        strokeLinejoin="round"
       />
+      <path d="M12.2 12.7L24 8.4L35.4 12.6" stroke="#94A3B8" strokeOpacity="0.45" strokeWidth="0.8" strokeLinecap="round" />
+      <ellipse cx="24" cy="12.6" rx="1.4" ry="0.9" fill={`url(#${goldId})`} />
+      <path d="M36 13.5V19.2" stroke="#0F172A" strokeWidth="2.5" strokeLinecap="round" />
+      <path d="M36 13.5V19.2" stroke={`url(#${goldId})`} strokeWidth="1.3" strokeLinecap="round" />
       <path
-        d="M32 18.5C34.8 18.5 36.5 21 35.8 24C35.3 26.2 33.7 26.8 32.5 26.2"
-        fill="#F7D060"
-        stroke="#0f172a"
-        strokeWidth="1.7"
-        strokeLinecap="round"
+        d="M34.7 19.2C34.7 18.6 37.3 18.6 37.3 19.2L37.8 21.6H34.2L34.7 19.2Z"
+        fill={`url(#${goldId})`}
+        stroke="#0F172A"
+        strokeWidth="1.15"
+        strokeLinejoin="round"
       />
-      {/* Glasses / Eyes */}
-      <circle cx="20.3" cy="23.2" r="2.7" stroke="#0f172a" strokeWidth="1.5" />
-      <circle cx="27.7" cy="23.2" r="2.7" stroke="#0f172a" strokeWidth="1.5" />
-      <path d="M23 23.2H25" stroke="#0f172a" strokeWidth="1.5" strokeLinecap="round" />
-      <circle cx="20.5" cy="23.2" r="0.9" fill="#0f172a" />
-      <circle cx="27.5" cy="23.2" r="0.9" fill="#0f172a" />
-      {/* Smile & nose */}
-      <ellipse cx="24" cy="27" rx="1.6" ry="1.1" fill="#0f172a" />
+      {/* Editorial glasses with crystal sheen */}
+      <path d="M13.2 25.6H15.1M32.9 25.6H34.8" stroke="#0F172A" strokeWidth="1.3" strokeLinecap="round" />
+      <rect x="15.1" y="23.1" width="7.6" height="6.6" rx="2.4" fill={`url(#${lensId})`} stroke="#0F172A" strokeWidth="1.35" />
+      <rect x="25.3" y="23.1" width="7.6" height="6.6" rx="2.4" fill={`url(#${lensId})`} stroke="#0F172A" strokeWidth="1.35" />
+      <path d="M22.7 25.6C23.5 25 24.5 25 25.3 25.6" stroke="#0F172A" strokeWidth="1.35" strokeLinecap="round" />
+      {/* Luminous indigo AI pill eyes & catchlights */}
+      <rect x="17.7" y="24.4" width="2.4" height="4" rx="1.2" fill={`url(#${eyeId})`} />
+      <rect x="27.9" y="24.4" width="2.4" height="4" rx="1.2" fill={`url(#${eyeId})`} />
+      <circle cx="18.5" cy="25.4" r="0.6" fill="#FFFFFF" fillOpacity="0.9" />
+      <circle cx="28.7" cy="25.4" r="0.6" fill="#FFFFFF" fillOpacity="0.9" />
+      <path d="M16.4 24.4L17.4 23.9" stroke="#FFFFFF" strokeOpacity="0.85" strokeWidth="0.9" strokeLinecap="round" />
+      <path d="M26.6 24.4L27.6 23.9" stroke="#FFFFFF" strokeOpacity="0.85" strokeWidth="0.9" strokeLinecap="round" />
+      {/* Warm cheek glow & friendly smile */}
+      <ellipse cx="16.4" cy="31" rx="1.3" ry="0.7" fill="#FCA5A5" fillOpacity="0.45" />
+      <ellipse cx="31.6" cy="31" rx="1.3" ry="0.7" fill="#FCA5A5" fillOpacity="0.45" />
       <path
-        d="M21.8 29.8C22.6 31 25.4 31 26.2 29.8"
-        stroke="#0f172a"
+        d="M21.4 32.8C22.5 33.9 25.5 33.9 26.6 32.8"
+        stroke="#0F172A"
         strokeWidth="1.5"
         strokeLinecap="round"
       />

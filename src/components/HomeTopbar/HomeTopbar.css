@@ -58,6 +58,12 @@
   background: var(--transparent-hover);
 }
 
+.sf-crumb-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .sf-crumb-sep {
   color: var(--muted-foreground);
   opacity: 0.6;

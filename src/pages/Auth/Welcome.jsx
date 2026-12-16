@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Calendar, TrendingUp, BookOpen, MessageSquare, X, ArrowRight } from 'lucide-react';
+import { Search, Calendar, TrendingUp, MessageSquare, X, ArrowRight } from 'lucide-react';
+import { StudyMapperAvatarSvg } from '../../components/StudyMapperArt/StudyMapperArt';
 import './Welcome.css';
 
 export default function Welcome({ onClose }) {
@@ -65,7 +66,7 @@ export default function Welcome({ onClose }) {
 
         <div className="welcome-header">
           <div className="welcome-badge" aria-hidden="true">
-            <BookOpen size={28} />
+            <StudyMapperAvatarSvg size={54} />
           </div>
           <h1 id="welcome-title" className="welcome-title">
             Welcome to StudyMapper!
