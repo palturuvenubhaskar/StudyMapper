@@ -441,7 +441,7 @@ export default function RoadmapFlowchart({
           <span className="fc-tutor-dot" aria-hidden="true">
             <Sparkles size={13} />
           </span>
-          <span className="fc-tutor-title">AI Coach</span>
+          <span className="fc-tutor-title">Buddy</span>
           <span className="fc-tutor-sub">Ask about this roadmap</span>
         </button>
       </div>

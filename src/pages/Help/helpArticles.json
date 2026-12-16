@@ -23,7 +23,7 @@
         "id": "manage-sources",
         "heading": "Attach extra files anytime",
         "paragraphs": [
-          "You can upload more lecture slides, textbooks, or problem sets inside Subject View under Sources. Attached materials are indexed locally in IndexedDB and grounded automatically when you generate notes or ask AI Coach."
+          "You can upload more lecture slides, textbooks, or problem sets inside Subject View under Sources. Attached materials are indexed locally in IndexedDB and grounded automatically when you generate notes or ask Buddy."
         ]
       }
     ],
@@ -45,7 +45,7 @@
         ],
         "bullets": [
           "Reading existing notes, flashcards, bookmarks, and planner events works completely offline.",
-          "Only AI generation actions (creating new notes, AI Coach replies, oral roleplay, or code review) require an active internet connection.",
+          "Only AI generation actions (creating new notes, Buddy replies, oral roleplay, or code review) require an active internet connection.",
           "Data stays tied to the browser profile you study in — back it up regularly if you switch devices."
         ]
       }
@@ -55,9 +55,9 @@
   {
     "id": "getting-started-3",
     "category": "getting-started",
-    "title": "Workspace shortcuts and split-screen AI Coach",
+    "title": "Workspace shortcuts and split-screen Buddy",
     "readTime": "2 min read",
-    "excerpt": "Jump anywhere with Command Palette and keep the AI Coach docked beside notes or coding exercises.",
+    "excerpt": "Jump anywhere with Command Palette and keep Buddy docked beside notes or coding exercises.",
     "content": "StudyMapper is designed around fast keyboard jumping and side-by-side coaching so you do not lose your place while studying.",
     "sections": [
       {
@@ -65,12 +65,12 @@
         "heading": "Built-in navigation shortcuts",
         "bullets": [
           "Press Ctrl+K (or Cmd+K on macOS) anywhere to search subjects, topics, tools, and guides.",
-          "Click Ask AI Coach in the dark left rail (or Subject/Topic toolbars) to dock the assistant beside your page.",
-          "Drag the resize handle between the main workspace and AI Coach pane, or click Expand for a full-width coaching view."
+          "Click Ask Buddy in the dark left rail (or Subject/Topic toolbars) to dock the assistant beside your page.",
+          "Drag the resize handle between the main workspace and Buddy pane, or click Expand for a full-width coaching view."
         ]
       }
     ],
-    "tip": "While reading Topic Notes, highlight any confusing sentence to trigger the inline Ask AI Coach or Explain Simply popover."
+    "tip": "While reading Topic Notes, highlight any confusing sentence to trigger the inline Ask Buddy or Explain Simply popover."
   },
   {
     "id": "ai-features-1",
@@ -120,11 +120,11 @@
         "bullets": [
           "Direct mode delivers complete explanations, formulas, and worked examples right away.",
           "Tutor Me mode guides you with hints, questions, and quick checks before revealing full solutions.",
-          "Use the Source selector above the AI Coach input to restrict citations to your current subject materials."
+          "Use the Source selector above the Buddy input to restrict citations to your current subject materials."
         ]
       }
     ],
-    "tip": "You can also switch between preset teaching styles (Default Coach, Exam Prepper, Concept Builder) or define custom instructions inside AI Coach."
+    "tip": "You can also switch between preset teaching styles (Default Coach, Exam Prepper, Concept Builder) or define custom instructions inside Buddy."
   },
   {
     "id": "study-tools-1",

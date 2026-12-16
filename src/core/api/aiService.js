@@ -1685,7 +1685,7 @@ export const BUILT_IN_AI_PLUGINS = [
     id: 'exam',
     name: 'Exam Mode',
     description: 'Focuses on mark-scoring structure, common traps, and quick drills.',
-    instruction: 'Frame answers like an exam coach: highlight high-yield keywords, point out common exam traps, structure points cleanly for grading, and suggest how points are awarded.',
+    instruction: 'Frame answers like an exam coach: highlight high-yield keywords, point out common exam traps, structure points cleanly for grading, and finish with a quick 2-question drill.',
     is_builtin: true,
   },
   {
@@ -1699,7 +1699,7 @@ export const BUILT_IN_AI_PLUGINS = [
     id: 'eli5',
     name: 'Feynman ELI5',
     description: 'Zero-jargon intuition built around everyday analogies.',
-    instruction: 'Explain everything in plain everyday language with zero unexplained jargon. Use a relatable real-world analogy and check whether each step makes intuitive sense.',
+    instruction: 'Explain everything in plain everyday language with zero unexplained jargon. Use a relatable real-world analogy so the core mechanism clicks effortlessly.',
     is_builtin: true,
   },
 ];
@@ -1713,11 +1713,11 @@ export const callAIAssistantStream = async (
   const isCodingMentor = (currentContext || '').includes('practicing coding');
 
   const baseSystem = isCodingMentor
-    ? `You are the StudyMapper AI Coding Mentor. You act as an expert pair programmer and algorithmic guide.
+    ? `You are the StudyMapper Coding Mentor. You act as an expert pair programmer and algorithmic guide.
 Provide detailed explanations of algorithms, detect logical errors, explain compiler errors, analyze time/space complexity, and suggest optimizations.
 Be concise, practical, and highly responsive to the student's coding needs.
 Use markdown for formatting. Include code blocks where helpful.`
-    : `You are Spark.E, the StudyMapper AI Tutor integrated directly into the student's learning platform.
+    : `You are Buddy, the StudyMapper Tutor integrated directly into the student's learning platform.
 You act as a helpful mentor, tutor, and study guide.
 Be concise, practical, and highly responsive to the student's needs.
 Use markdown for formatting. Include code blocks, tables, and bullet points where helpful.`;
@@ -1841,7 +1841,7 @@ export const generateFlashcardMnemonic = async (front, back) => {
 export const askLiveLecturePrompt = (question, rollingTranscript, lectureTitle = 'Live Lecture') => [
   {
     role: 'system',
-    content: `You are Sparky, a real-time classroom companion. A student is listening to "${lectureTitle}" and missed or wants clarity on something just said.
+    content: `You are Buddy, a real-time classroom companion. A student is listening to "${lectureTitle}" and missed or wants clarity on something just said.
 Answer concisely in 2-4 sentences grounded ONLY in the rolling lecture transcript provided. Cite key timestamps or flagged points if helpful.`,
   },
   {
@@ -1930,7 +1930,7 @@ Return ONLY valid JSON matching:
 export const generateExplainerStoryboardPrompt = (topicTitle, contentString) => [
   {
     role: 'system',
-    content: `You are Sparky Visuals, an educational visual storyboard creator.
+    content: `You are Buddy Visuals, an educational visual storyboard creator.
 Turn the study material into 5 to 7 sequential visual slides suitable for narrated playback.
 Return ONLY a valid JSON array matching:
 [

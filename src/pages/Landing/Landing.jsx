@@ -156,7 +156,7 @@ const NAV_MENUS = {
           { kind: 'exams', title: 'Mock Exams', desc: 'Timed exam simulation with topic breakdown', path: '/qb/create' },
           { kind: 'roadmap', title: 'Skill Roadmaps', desc: 'Prerequisite-ordered career paths', path: '/roadmap' },
           { kind: 'coding', title: 'Coding Lab', desc: 'Run Python against test cases in browser', path: '/coding' },
-          { kind: 'coach', title: 'AI Coach', desc: '24/7 Socratic tutoring inside your notes', path: '/dashboard' },
+          { kind: 'coach', title: 'Buddy', desc: '24/7 Socratic tutoring inside your notes', path: '/dashboard' },
         ],
       },
     ],

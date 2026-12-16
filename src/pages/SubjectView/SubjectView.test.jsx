@@ -110,8 +110,8 @@ describe('SubjectView Course Tool Hub & Readiness Stats', () => {
     expect(screen.getByText('84%')).toBeInTheDocument();
     expect(screen.getByText(/50% mastered \(1\/2\)/i)).toBeInTheDocument();
 
-    // Scoped AI Coach button
-    fireEvent.click(screen.getByRole('button', { name: /AI Coach/i }));
+    // Scoped Buddy button
+    fireEvent.click(screen.getByRole('button', { name: /Buddy/i }));
     expect(coachSpy).toHaveBeenCalledWith(expect.stringContaining('Computer Networks'));
 
     // Upcoming Phase 3 pill shows info toast cleanly

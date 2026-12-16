@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   getAISessions,
@@ -132,6 +132,10 @@ export default function AIAssistant({
 
   const [digest, setDigest] = useState(null);
   const [digestLoading, setDigestLoading] = useState(false);
+  const [digestVersion, setDigestVersion] = useState(0);
+  const skipSessionLoadRef = useRef(null);
+  const digestUserRef = useRef(userId);
+  const hasDigestRef = useRef(false);
 
   const [panelWidth, setPanelWidth] = useState(() => {
     return parseInt(localStorage.getItem('studymapper_ai_width'), 10) || 460;
@@ -139,13 +143,31 @@ export default function AIAssistant({
   const [isResizing, setIsResizing] = useState(false);
 
   useEffect(() => {
-    if (!isOpen || digest) return undefined;
+    const bump = () => setDigestVersion((v) => v + 1);
+    window.addEventListener('studymapper:xp', bump);
+    return () => window.removeEventListener('studymapper:xp', bump);
+  }, []);
+
+  useEffect(() => {
+    if (digestUserRef.current !== userId) {
+      digestUserRef.current = userId;
+      hasDigestRef.current = false;
+      setDigest(null);
+    }
+  }, [userId]);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    if (hasDigestRef.current && activeSessionId !== null) return undefined;
     let cancelled = false;
-    setDigestLoading(true);
+    if (!hasDigestRef.current) setDigestLoading(true);
     (async () => {
       try {
         const morningData = await generateMorningDigest(userId, true);
-        if (!cancelled && morningData) setDigest(morningData);
+        if (!cancelled && morningData) {
+          hasDigestRef.current = true;
+          setDigest(morningData);
+        }
       } catch (error) {
         console.error('Morning digest failed:', error);
       } finally {
@@ -155,7 +177,7 @@ export default function AIAssistant({
     return () => {
       cancelled = true;
     };
-  }, [isOpen, digest, userId]);
+  }, [isOpen, activeSessionId, userId, digestVersion]);
 
   useEffect(() => {
     const applyPendingOpen = () => {
@@ -164,6 +186,8 @@ export default function AIAssistant({
         setQueuedPrompt(nextPrompt);
         setActiveSessionId('new');
         setMessages([]);
+      } else {
+        setActiveSessionId((prev) => prev || 'new');
       }
       setIsOpen(true);
     };
@@ -222,10 +246,18 @@ export default function AIAssistant({
 
   useEffect(() => {
     if (activeSessionId && activeSessionId !== 'new') {
-      loadMessages(activeSessionId);
-    } else {
-      setMessages([]);
+      if (skipSessionLoadRef.current === activeSessionId) {
+        skipSessionLoadRef.current = null;
+        return undefined;
+      }
+      let cancelled = false;
+      loadMessages(activeSessionId, () => cancelled);
+      return () => {
+        cancelled = true;
+      };
     }
+    setMessages([]);
+    return undefined;
   }, [activeSessionId]);
 
   const loadSessions = async () => {
@@ -237,10 +269,12 @@ export default function AIAssistant({
     }
   };
 
-  const loadMessages = async (id) => {
+  const loadMessages = async (id, isCancelled = () => false) => {
     try {
       const m = await getAIMessages(id);
-      setMessages(m);
+      if (!isCancelled()) {
+        setMessages(m);
+      }
     } catch (err) {
       console.error('Error loading AI messages:', err);
     }
@@ -341,25 +375,25 @@ export default function AIAssistant({
           onMouseDown={() => setIsResizing(true)}
           role="separator"
           aria-orientation="vertical"
-          aria-label="Resize AI companion panel"
+          aria-label="Resize Buddy panel"
         />
       )}
 
-      {/* Floating Sparky Companion Launcher */}
+      {/* Floating Buddy Companion Launcher */}
       <button
         type="button"
         className="ai-fab"
         onClick={handleToggleOpen}
         style={{ display: isOpen ? 'none' : 'flex' }}
-        title="Open StudyMapper AI Companion"
-        aria-label="Open StudyMapper AI Companion"
+        title="Open StudyMapper Buddy"
+        aria-label="Open StudyMapper Buddy"
       >
         <StudyMapperAvatarSvg size={32} />
         {digest && !isOpen && <span className="coach-notification-dot" aria-hidden="true" />}
       </button>
 
       {/* Main Companion Shell */}
-      <div className="ai-sidebar" role="region" aria-label="StudyMapper AI Companion">
+      <div className="ai-sidebar" role="region" aria-label="StudyMapper Buddy">
         {/* Session History Rail */}
         <aside
           className={`ai-history-panel ${historyOpen ? 'is-open' : 'closed'}`}
@@ -501,10 +535,10 @@ export default function AIAssistant({
                 <StudyMapperAvatarSvg size={28} />
                 <div className="ai-brand-meta">
                   <h1 className="ai-brand-text">
-                    {isCoding ? 'AI Coding Mentor' : 'Sparky'}
+                    {isCoding ? 'Coding Mentor' : 'Buddy'}
                   </h1>
                   <span className="ai-brand-sub">
-                    {currentTopic ? currentTopic : isCoding ? 'Algorithm & Code Tutor' : 'StudyMapper AI'}
+                    {currentTopic ? currentTopic : isCoding ? 'Algorithm & Code Tutor' : 'StudyMapper'}
                   </span>
                 </div>
               </div>
@@ -542,7 +576,7 @@ export default function AIAssistant({
                 type="button"
                 className="ai-btn-ghost"
                 onClick={() => setIsOpen(false)}
-                aria-label="Close AI Companion"
+                aria-label="Close Buddy"
                 title="Close"
               >
                 <X size={18} />
@@ -553,7 +587,10 @@ export default function AIAssistant({
           {activeSessionId ? (
             <AIChatPanel
               sessionId={activeSessionId}
-              setSessionId={setActiveSessionId}
+              setSessionId={(nextId) => {
+                skipSessionLoadRef.current = nextId;
+                setActiveSessionId(nextId);
+              }}
               onSessionUpdated={loadSessions}
               messages={messages}
               setMessages={setMessages}
@@ -660,7 +697,7 @@ export default function AIAssistant({
                   onClick={() => setActiveSessionId('new')}
                 >
                   <MessageSquare size={17} aria-hidden="true" />
-                  <span>Ask Sparky in Chat</span>
+                  <span>Ask Buddy in Chat</span>
                   <ArrowRight size={15} aria-hidden="true" />
                 </button>
 

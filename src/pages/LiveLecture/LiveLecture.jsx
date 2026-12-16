@@ -459,7 +459,7 @@ export default function LiveLecture() {
           <span className="ll-eyebrow">Live Classroom Studio</span>
           <h1 className="ll-title">Live Lecture Recorder</h1>
           <p className="ll-subtitle">
-            Record lectures, capture live speech transcripts, flag key moments, ask AI mid-class,
+            Record lectures, capture live speech transcripts, flag key moments, ask Buddy mid-class,
             and convert sessions directly into Topic Notes and Flashcards.
           </p>
         </div>
@@ -706,11 +706,11 @@ export default function LiveLecture() {
         </section>
 
         <aside className="ll-side">
-          <section className="ll-qa-drawer card" aria-label="Ask AI about what was just said">
+          <section className="ll-qa-drawer card" aria-label="Ask Buddy about what was just said">
             <div className="ll-panel-head">
               <h2>
                 <MessageSquare size={16} aria-hidden="true" />
-                Ask AI what was just said
+                Ask Buddy what was just said
               </h2>
               <span className="ll-count-badge">Rolling buffer</span>
             </div>
@@ -723,7 +723,7 @@ export default function LiveLecture() {
               ) : (
                 qaMessages.map((msg) => (
                   <div key={msg.id} className={`ll-qa-msg is-${msg.role}`}>
-                    <strong>{msg.role === 'user' ? 'You' : 'Sparky'}</strong>
+                    <strong>{msg.role === 'user' ? 'You' : 'Buddy'}</strong>
                     <p>{msg.text}</p>
                   </div>
                 ))
@@ -734,7 +734,7 @@ export default function LiveLecture() {
               <input
                 type="text"
                 className="input"
-                aria-label="Ask AI about recent lecture"
+                aria-label="Ask Buddy about recent lecture"
                 placeholder="e.g. Why did the professor break circular wait?"
                 value={qaQuestion}
                 onChange={(e) => setQaQuestion(e.target.value)}

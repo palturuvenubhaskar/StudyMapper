@@ -50,7 +50,7 @@ Each learning modality uses a dedicated semantic palette (`--modality-*-bg`, `--
 
 | Modality | Palette | Base Face (`-500`) | Primary Use |
 | :--- | :--- | :--- | :--- |
-| Tutor / AI Coach | Indigo / Periwinkle (`--brand-sf-pink-*`) | `#c7d2fe` | AI Coach CTA, planner highlights, mastery badges |
+| Tutor / Buddy | Indigo / Periwinkle (`--brand-sf-pink-*`) | `#c7d2fe` | Buddy CTA, planner highlights, mastery badges |
 | Assessments / QBs | Cobalt / Cerulean (`--brand-sf-blue-*`) | `#93c5fd` | Question banks, analytics series, mock exams |
 | Notes / Capture | Warm Amber / Gold (`--brand-sf-lemon-*`) | `#f7d060` | Brand mark, notes, active editor cues, "Again" recall cue |
 | Practice / Progress | Emerald / Mint (`--brand-sf-lime-*`) | `#6ee7b7` | Flashcards, coding practice, pass states, "Easy" spaced-repetition action |

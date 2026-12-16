@@ -161,11 +161,11 @@ export default function CodeEditorPanel({
             type="button"
             className="toolbar-btn toolbar-btn-ai"
             onClick={() => onAskAI && onAskAI()}
-            title="Ask the AI tutor for a code review"
-            aria-label="Ask AI tutor"
+            title="Ask Buddy for a code review"
+            aria-label="Ask Buddy"
           >
             <Sparkles size={14} />
-            <span className="toolbar-btn-text">AI Review</span>
+            <span className="toolbar-btn-text">Buddy Review</span>
           </button>
 
           <div className="toolbar-divider" aria-hidden="true" />

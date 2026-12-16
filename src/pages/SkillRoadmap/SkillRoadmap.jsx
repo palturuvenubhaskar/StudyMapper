@@ -318,7 +318,7 @@ export default function SkillRoadmap() {
                   }
                 >
                   <Sparkles size={14} aria-hidden="true" />
-                  Ask AI Coach
+                  Ask Buddy
                 </button>
                 <button
                   type="button"
@@ -444,7 +444,7 @@ export default function SkillRoadmap() {
                           }
                         >
                           <Sparkles size={13} aria-hidden="true" />
-                          Study with AI Coach
+                          Study with Buddy
                         </button>
                       </div>
                     </article>

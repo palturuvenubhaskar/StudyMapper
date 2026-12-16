@@ -47,7 +47,7 @@ const QUICK_ACTIONS = [
   { id: 'banks', kind: 'banks', title: 'Question Bank', hover: 'Build mark sets', path: '/qb/create' },
   { id: 'exams', kind: 'exams', title: 'Mock Exam', hover: 'Sit timed paper', action: 'mock' },
   { id: 'planner', kind: 'planner', title: 'Study Plan', hover: 'Map exam dates', path: '/planner' },
-  { id: 'coach', kind: 'coach', title: 'AI Coach', hover: 'Ask tutor live', action: 'coach' },
+  { id: 'coach', kind: 'coach', title: 'Buddy', hover: 'Ask tutor live', action: 'coach' },
   { id: 'roadmap', kind: 'roadmap', title: 'Roadmaps', hover: 'Explore skill path', path: '/roadmap' },
   { id: 'coding', kind: 'coding', title: 'Coding Lab', hover: 'Run Python code', path: '/coding' },
 ];
@@ -247,7 +247,7 @@ export default function Dashboard() {
                         className="sf-composer-input"
                         value={promptValue}
                         onChange={(e) => setPromptValue(e.target.value)}
-                        aria-label="Ask StudyMapper AI Coach"
+                        aria-label="Ask StudyMapper Buddy"
                       />
                       {!promptValue && (
                         <span key={placeholderIdx} className="sf-composer-placeholder">
@@ -258,7 +258,7 @@ export default function Dashboard() {
                     <button
                       type="submit"
                       className="sf-composer-send"
-                      aria-label="Ask AI Coach"
+                      aria-label="Ask Buddy"
                     >
                       <ArrowUp size={17} />
                     </button>

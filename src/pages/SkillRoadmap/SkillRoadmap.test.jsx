@@ -78,7 +78,7 @@ describe('SkillRoadmap redesigned views', () => {
     // Open topic with subtopics in the inspector drawer
     fireEvent.click(screen.getByRole('button', { name: /^Transformer Models and LLMs$/i }));
     expect(screen.getByRole('complementary', { name: /Details for Transformer Models and LLMs/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Ask AI Coach about this topic/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Ask Buddy about this topic/i })).toBeInTheDocument();
   });
 
   it('opens Custom AI Roadmap setup and pre-fills goal from quick presets', async () => {

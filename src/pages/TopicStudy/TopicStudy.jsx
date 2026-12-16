@@ -1764,7 +1764,7 @@ export default function TopicStudy() {
               }}
             >
               <MessageSquare size={13} aria-hidden="true" />
-              <span>Ask AI Coach</span>
+              <span>Ask Buddy</span>
             </button>
 
             <button

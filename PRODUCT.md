@@ -26,7 +26,7 @@ Offline-first, local-storage-guaranteed study and placement suite combining stru
 
 ## Capabilities and Constraints
 
-- Routes and features to preserve across redesign: Landing (`/`), Dashboard (`/dashboard`), Login/Auth (`/login`, `/forgot-password`, `/reset-password`), Subject Creation & View (`/create`, `/subject/:subjectId`), Topic Study Notes & Podcast/Quiz/Concept Web (`/topic/:topicId`), SM-2 Flashcards (`/topic/:topicId/flashcards`), Question Banks & Mock Exams (`/qb/*`, `/mock-exam/*`), Adaptive Study Planner (`/planner`), Skill Roadmaps (`/roadmap/*`), Placement Prep (`/placement/*`), Coding Practice & Pyodide Workspace (`/coding/*`), Search (`/search`), Bookmarks (`/bookmarks`), AI Coach Panel (`AIAssistant`), Pomodoro Timer, Settings (`/settings/*`), Help/Support (`/help`, `/support`), Legal pages, and Error states.
+- Routes and features to preserve across redesign: Landing (`/`), Dashboard (`/dashboard`), Login/Auth (`/login`, `/forgot-password`, `/reset-password`), Subject Creation & View (`/create`, `/subject/:subjectId`), Topic Study Notes & Podcast/Quiz/Concept Web (`/topic/:topicId`), SM-2 Flashcards (`/topic/:topicId/flashcards`), Question Banks & Mock Exams (`/qb/*`, `/mock-exam/*`), Adaptive Study Planner (`/planner`), Skill Roadmaps (`/roadmap/*`), Placement Prep (`/placement/*`), Coding Practice & Pyodide Workspace (`/coding/*`), Search (`/search`), Bookmarks (`/bookmarks`), Buddy Panel (`AIAssistant`), Pomodoro Timer, Settings (`/settings/*`), Help/Support (`/help`, `/support`), Legal pages, and Error states.
 - No fabricated metrics, fake live telemetry, or broken navigation.
 - Light default: Warm Off-White (`#f7f6ef`) canvas with High-Contrast Dark Charcoal (`#171717`) app rail, plus full Dark Mode (`#191919`) toggle.
 

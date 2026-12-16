@@ -108,7 +108,7 @@ export default function MobileHeader({ onSearchClick }) {
                 openAICoach();
               }}
             >
-              <MessageSquare size={15} /> AI Coach
+              <MessageSquare size={15} /> Buddy
             </button>
           </div>
 

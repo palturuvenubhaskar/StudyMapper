@@ -112,7 +112,7 @@ describe('TopicStudy Depth/Level, Turn Into, and Selection Popover', () => {
     });
   });
 
-  it('shows Contextual Selection Popover on text selection and triggers AI Coach & ELI5 + Escape cleanup', async () => {
+  it('shows Contextual Selection Popover on text selection and triggers Buddy & ELI5 + Escape cleanup', async () => {
     await db.topic_contents.add({
       id: 'tc-1',
       topic_id: 't-vm',

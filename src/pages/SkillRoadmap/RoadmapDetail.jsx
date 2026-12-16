@@ -350,7 +350,7 @@ export default function RoadmapDetail({ roadmapId, onBack, onSelectRoadmap }) {
               }
             >
               <Sparkles size={14} aria-hidden="true" />
-              Ask AI Coach
+              Ask Buddy
             </button>
 
             <button
@@ -649,7 +649,7 @@ export default function RoadmapDetail({ roadmapId, onBack, onSelectRoadmap }) {
                   }
                 >
                   <Sparkles size={14} aria-hidden="true" />
-                  Ask AI Coach about this topic
+                  Ask Buddy about this topic
                 </button>
               </div>
             </div>

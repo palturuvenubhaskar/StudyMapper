@@ -5,6 +5,7 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import AIChatPanel from './AIChatPanel';
 import { ToastProvider } from '../ToastProvider/ToastProvider';
 import { db } from '../../data/db';
+import { saveSubjectSource } from '../../data/repository';
 import * as aiService from '../../core/api/aiService';
 
 beforeAll(() => {
@@ -73,10 +74,10 @@ describe('AIChatPanel Tutor Me, Teaching Plugins & Message Chips', () => {
     expect(screen.getByRole('button', { name: /Tutor Me/i })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('combobox', { name: /Teaching plugin/i })).toHaveValue('mnemonic');
 
-    fireEvent.change(screen.getByPlaceholderText(/Message AI Assistant/i), {
+    fireEvent.change(screen.getByPlaceholderText(/Message Buddy/i), {
       target: { value: 'Explain deadlock prevention' },
     });
-    fireEvent.keyDown(screen.getByPlaceholderText(/Message AI Assistant/i), { key: 'Enter' });
+    fireEvent.keyDown(screen.getByPlaceholderText(/Message Buddy/i), { key: 'Enter' });
 
     await waitFor(() => {
       expect(streamSpy).toHaveBeenCalledWith(
@@ -230,7 +231,7 @@ describe('AIChatPanel Tutor Me, Teaching Plugins & Message Chips', () => {
     window.removeEventListener('studymapper:jump-source', jumpListener);
   });
 
-  it('does not auto-scroll on empty chat state so the Sparky avatar stays unclipped', () => {
+  it('does not auto-scroll on empty chat state so the Buddy avatar stays unclipped', () => {
     const scrollSpy = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
     scrollSpy.mockClear();
 
@@ -243,5 +244,74 @@ describe('AIChatPanel Tutor Me, Teaching Plugins & Message Chips', () => {
     );
 
     expect(scrollSpy).not.toHaveBeenCalled();
+  });
+
+  it('shows non-overlapping starter cards and uses effective all-courses scope on dashboard without erasing saved subject preference', () => {
+    localStorage.setItem('studymapper_rag_scope', 'subject');
+
+    render(
+      <ToastProvider>
+        <MemoryRouter initialEntries={['/dashboard']}>
+          <Harness initialMessages={[]} />
+        </MemoryRouter>
+      </ToastProvider>,
+    );
+
+    expect(screen.getByText('Compare Concepts')).toBeInTheDocument();
+    expect(screen.getByText('Spot Weak Gaps')).toBeInTheDocument();
+    expect(screen.queryByText('Guided Walkthrough')).not.toBeInTheDocument();
+    expect(screen.queryByText('Build Recall Hooks')).not.toBeInTheDocument();
+
+    const scopeSelect = screen.getByRole('combobox', { name: /Grounding scope/i });
+    expect(scopeSelect).toHaveValue('all');
+    expect(screen.getByRole('option', { name: 'Current Topic' })).toBeDisabled();
+    expect(screen.getByRole('option', { name: 'Current Subject Sources' })).toBeDisabled();
+    expect(localStorage.getItem('studymapper_rag_scope')).toBe('subject');
+  });
+
+  it('keeps course grounding on short stop-word follow-ups like "why?"', async () => {
+    await db.subjects.add({ id: 'sub-os', title: 'OS', created_at: '2026-01-01T00:00:00Z' });
+    await saveSubjectSource('sub-os', {
+      fileName: 'os-notes.pdf',
+      mimeType: 'application/pdf',
+      pages: [
+        { page: 7, text: 'Belady anomaly increases page faults in FIFO replacement when frames increase.' },
+      ],
+    });
+
+    const streamSpy = vi
+      .spyOn(aiService, 'callAIAssistantStream')
+      .mockResolvedValue('FIFO lacks the stack property.');
+
+    render(
+      <ToastProvider>
+        <MemoryRouter initialEntries={['/subject/sub-os']}>
+          <Routes>
+            <Route
+              path="/subject/:subjectId"
+              element={
+                <Harness
+                  initialMessages={[
+                    { id: 'u-1', role: 'user', content: 'Explain Belady anomaly in FIFO' },
+                    { id: 'a-1', role: 'assistant', content: 'More frames can raise page faults [Source: os-notes.pdf, Page 7].' },
+                  ]}
+                />
+              }
+            />
+          </Routes>
+        </MemoryRouter>
+      </ToastProvider>,
+    );
+
+    fireEvent.change(screen.getByPlaceholderText(/Message Buddy/i), {
+      target: { value: 'why?' },
+    });
+    fireEvent.keyDown(screen.getByPlaceholderText(/Message Buddy/i), { key: 'Enter' });
+
+    await waitFor(() => {
+      expect(streamSpy).toHaveBeenCalledTimes(1);
+      const contextSent = streamSpy.mock.calls[0][1];
+      expect(contextSent).toContain('[Source: os-notes.pdf, Page 7]');
+    });
   });
 });

@@ -50,7 +50,7 @@ describe('HelpCenter and HelpArticle', () => {
     fireEvent.click(faqTrigger);
     expect(screen.getByText(/automatically step through fallback models/i)).toBeInTheDocument();
 
-    const askCoachButtons = screen.getAllByRole('button', { name: /Ask AI Coach/i });
+    const askCoachButtons = screen.getAllByRole('button', { name: /Ask Buddy/i });
     fireEvent.click(askCoachButtons[0]);
     expect(coachSpy).toHaveBeenCalledTimes(1);
   });

@@ -83,7 +83,7 @@ describe('LiveLecture page', () => {
     fireEvent.click(screen.getByRole('button', { name: /Flag important/i }));
     expect(screen.getByText(/Flagged moments \(1\)/i)).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText('Ask AI about recent lecture'), {
+    fireEvent.change(screen.getByLabelText('Ask Buddy about recent lecture'), {
       target: { value: 'What happens to cwnd in slow start?' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Send live question' }));

@@ -4,6 +4,8 @@ import { ToastProvider } from './components/ToastProvider/ToastProvider';
 import { ThemeProvider } from './context/ThemeProvider';
 import { PlacementStateProvider } from './context/PlacementStateContext';
 import { AuthProvider } from './context/AuthContext';
+import { useAuth } from './context/authState';
+import { getTopicById } from './data/repository';
 import { AudioRecapProvider } from './components/AudioRecapPlayer/AudioRecapContext';
 import PersistentMiniPlayer from './components/AudioRecapPlayer/PersistentMiniPlayer';
 import Dashboard from './pages/Dashboard/Dashboard';
@@ -115,6 +117,7 @@ function AppContent() {
     dismissBanner 
   } = useCookieConsent();
 
+  const { user } = useAuth() || {};
   const [showCookiePrefs, setShowCookiePrefs] = useState(false);
   const [currentActivity, setCurrentActivity] = useState('general');
   const [currentTopic, setCurrentTopic] = useState(null);
@@ -145,8 +148,9 @@ function AppContent() {
 
   // Detect current activity and topic based on URL
   useEffect(() => {
+    let cancelled = false;
     const path = location.pathname;
-    
+
     if (path === '/' || path === '/dashboard') {
       setCurrentActivity('general');
       setCurrentTopic(null);
@@ -159,15 +163,34 @@ function AppContent() {
     } else if (path === '/planner') {
       setCurrentActivity('planning');
       setCurrentTopic(null);
+    } else if (path.startsWith('/flashcards') || /^\/topic\/[^/]+\/flashcards/.test(path)) {
+      setCurrentActivity('flashcards');
+      const topicMatch = /^\/topic\/([^/]+)\/flashcards/.exec(path);
+      if (topicMatch?.[1]) {
+        setCurrentTopic(null);
+        getTopicById(topicMatch[1])
+          .then((topic) => {
+            if (!cancelled) setCurrentTopic(topic?.title || null);
+          })
+          .catch(() => {
+            if (!cancelled) setCurrentTopic(null);
+          });
+      } else {
+        setCurrentTopic(null);
+      }
     } else if (path.startsWith('/topic/')) {
       setCurrentActivity('topic');
-      // Extract topic ID and try to get topic title
-      const topicId = path.replace('/topic/', '');
-      // Could fetch topic title from store if needed
-      setCurrentTopic(topicId);
-    } else if (path.startsWith('/flashcards')) {
-      setCurrentActivity('flashcards');
+      const topicId = path.slice('/topic/'.length).split('/')[0];
       setCurrentTopic(null);
+      if (topicId) {
+        getTopicById(topicId)
+          .then((topic) => {
+            if (!cancelled) setCurrentTopic(topic?.title || null);
+          })
+          .catch(() => {
+            if (!cancelled) setCurrentTopic(null);
+          });
+      }
     } else if (path.startsWith('/subject/')) {
       setCurrentActivity('subject');
       setCurrentTopic(null);
@@ -175,6 +198,10 @@ function AppContent() {
       setCurrentActivity('general');
       setCurrentTopic(null);
     }
+
+    return () => {
+      cancelled = true;
+    };
   }, [location.pathname]);
 
   return (
@@ -274,7 +301,11 @@ function AppContent() {
         {isAppPage && <MobileNav />}
         {isAppPage && (
           <Suspense fallback={null}>
-            <AIAssistant currentActivity={currentActivity} currentTopic={currentTopic} />
+            <AIAssistant
+              userId={user?.id || 'guest'}
+              currentActivity={currentActivity}
+              currentTopic={currentTopic}
+            />
           </Suspense>
         )}
         <PersistentMiniPlayer />

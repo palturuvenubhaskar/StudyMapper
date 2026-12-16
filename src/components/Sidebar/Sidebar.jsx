@@ -271,8 +271,8 @@ export default function Sidebar({
             type="button"
             className="sf-rail-btn"
             onClick={() => openAICoach()}
-            aria-label="Ask AI Coach"
-            data-tooltip="Ask AI Coach"
+            aria-label="Ask Buddy"
+            data-tooltip="Ask Buddy"
           >
             <MessageSquare size={18} strokeWidth={1.6} />
           </button>

@@ -133,7 +133,7 @@ export function HelpCenter() {
               onClick={() => openAICoach('Help me troubleshoot or learn how to use StudyMapper.')}
             >
               <MessageSquare size={15} aria-hidden="true" />
-              <span>Ask AI Coach</span>
+              <span>Ask Buddy</span>
             </button>
             <Link to="/support" className="help-action-btn is-primary">
               <LifeBuoy size={15} aria-hidden="true" />
@@ -234,7 +234,7 @@ export function HelpCenter() {
               </span>
               <h2>No guides matched</h2>
               <p>
-                Nothing in {activeCategoryMeta ? activeCategoryMeta.name : 'the help library'} matched &ldquo;{trimmedQuery}&rdquo;. Reset filters or ask AI Coach directly.
+                Nothing in {activeCategoryMeta ? activeCategoryMeta.name : 'the help library'} matched &ldquo;{trimmedQuery}&rdquo;. Reset filters or ask Buddy directly.
               </p>
               <div className="help-empty-actions">
                 <button
@@ -253,7 +253,7 @@ export function HelpCenter() {
                   onClick={() => openAICoach(`Help me with: ${trimmedQuery || 'using StudyMapper'}`)}
                 >
                   <MessageSquare size={15} aria-hidden="true" />
-                  <span>Ask AI Coach</span>
+                  <span>Ask Buddy</span>
                 </button>
                 <Link to="/support" className="help-action-btn">
                   Contact Support
@@ -410,7 +410,7 @@ export function HelpCenter() {
           <section className="help-side-card help-support-card">
             <h2 className="help-side-heading">Still need a hand?</h2>
             <p className="help-support-copy">
-              Ask AI Coach for step-by-step workspace help or file a support ticket stored locally in your workspace.
+              Ask Buddy for step-by-step workspace help or file a support ticket stored locally in your workspace.
             </p>
             <div className="help-support-stack">
               <button
@@ -419,7 +419,7 @@ export function HelpCenter() {
                 onClick={() => openAICoach('Help me with a question about StudyMapper.')}
               >
                 <MessageSquare size={15} aria-hidden="true" />
-                <span>Ask AI Coach</span>
+                <span>Ask Buddy</span>
               </button>
               <Link to="/support" className="help-action-btn is-primary">
                 <LifeBuoy size={15} aria-hidden="true" />

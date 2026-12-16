@@ -47,7 +47,7 @@ import {
   formatAIError,
   generateFlashcardsPrompt,
 } from '../../core/api/aiService';
-import { buildGroundedAIContext } from '../../core/api/aiContextHelper';
+import { buildGroundedAIContext, tokenize } from '../../core/api/aiContextHelper';
 import { matchPath, useLocation, useNavigate } from 'react-router-dom';
 import { useToast } from '../ToastProvider/toastContext';
 import GeneratingState from '../GeneratingState/GeneratingState';
@@ -143,7 +143,7 @@ const ChatMessage = memo(function ChatMessage({
           </div>
         ) : (
           <>
-            <div className="ai-assistant-kicker">Sparky</div>
+            <div className="ai-assistant-kicker">Buddy</div>
             <div className="markdown-body">
               <MarkdownRenderer components={mdComponents}>
                 {formattedAssistant}
@@ -218,6 +218,7 @@ export default function AIChatPanel({
   const [isActionBusy, setIsActionBusy] = useState(false);
   const [streamingText, setStreamingText] = useState('');
   const [attachment, setAttachment] = useState(null);
+  const [isReadingAttachment, setIsReadingAttachment] = useState(false);
   const [sendError, setSendError] = useState(null);
 
   const [tutorMode, setTutorMode] = useState(
@@ -251,6 +252,14 @@ export default function AIChatPanel({
     setRagScope(nextScope);
     localStorage.setItem('studymapper_rag_scope', nextScope);
   };
+
+  const isTopicRoute = /^\/topic\/[^/]+/.test(location.pathname);
+  const isSubjectRoute = isTopicRoute || /^\/subject\/[^/]+/.test(location.pathname);
+  const effectiveScope = !isSubjectRoute
+    ? 'all'
+    : !isTopicRoute && ragScope === 'topic'
+      ? 'subject'
+      : ragScope;
 
   useEffect(() => {
     let active = true;
@@ -344,7 +353,7 @@ export default function AIChatPanel({
     el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
   }, [input]);
 
-  const handleFileAttach = (e) => {
+  const handleFileAttach = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -358,33 +367,79 @@ export default function AIChatPanel({
       'application/xml',
       'text/csv',
     ];
-    const validExts = [
+    const validTextExts = [
       '.js',
       '.jsx',
+      '.ts',
+      '.tsx',
       '.py',
       '.txt',
       '.md',
       '.json',
       '.html',
       '.css',
+      '.xml',
+      '.csv',
       '.java',
       '.cpp',
       '.c',
       '.h',
       '.hpp',
     ];
+    const docExts = ['.pdf', '.docx', '.pptx'];
+    const lowerName = (file.name || '').toLowerCase();
+    const isTextOrCode =
+      validTypes.includes(file.type) ||
+      (file.type && file.type.startsWith('text/')) ||
+      validTextExts.some((ext) => lowerName.endsWith(ext));
+    const isRichDocOrImage =
+      file.type === 'application/pdf' ||
+      file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
+      file.type === 'application/vnd.openxmlformats-officedocument.presentationml.presentation' ||
+      (file.type && file.type.startsWith('image/')) ||
+      docExts.some((ext) => lowerName.endsWith(ext));
 
-    const isValidType = validTypes.includes(file.type);
-    const isValidExt = validExts.some((ext) => file.name.toLowerCase().endsWith(ext));
+    const maxChars = 18000;
+    const clipContent = (raw) => {
+      const text = String(raw || '').trim();
+      if (text.length <= maxChars) return text;
+      return `${text.slice(0, maxChars)}\n\n...[truncated for chat context length]`;
+    };
 
-    if (isValidType || isValidExt) {
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        setAttachment({ name: file.name, content: ev.target.result });
-      };
-      reader.readAsText(file);
+    if (isTextOrCode) {
+      try {
+        const raw =
+          typeof file.text === 'function'
+            ? await file.text()
+            : await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (ev) => resolve(ev.target.result);
+                reader.onerror = () => reject(new Error('Failed to read file'));
+                reader.readAsText(file);
+              });
+        setAttachment({ name: file.name, content: clipContent(raw) });
+      } catch (err) {
+        console.error(err);
+        toast('Could not read this file.', 'error');
+      }
+    } else if (isRichDocOrImage) {
+      setIsReadingAttachment(true);
+      try {
+        const { extractTextFromFile } = await import('../../core/ocr/fileParserService');
+        const extracted = await extractTextFromFile(file);
+        if (!String(extracted || '').trim()) {
+          toast('No readable text could be extracted from this file.', 'error');
+        } else {
+          setAttachment({ name: file.name, content: clipContent(extracted) });
+        }
+      } catch (err) {
+        console.error(err);
+        toast(err?.message || 'Could not extract text from this file.', 'error');
+      } finally {
+        setIsReadingAttachment(false);
+      }
     } else {
-      toast('Currently, only text/code files are supported by the AI model.', 'error');
+      toast('Unsupported file type. Attach code, text, PDF, DOCX, PPTX, or an image.', 'error');
     }
     e.target.value = null;
   };
@@ -393,16 +448,15 @@ export default function AIChatPanel({
 
   const handleSend = async (overrideText = null) => {
     const textToSend = typeof overrideText === 'string' ? overrideText : input;
-    if ((!textToSend.trim() && !attachment) || isGenerating) return;
+    if ((!textToSend.trim() && !attachment) || isGenerating || isReadingAttachment) return;
 
-    let currentSessionId = sessionId && sessionId !== 'new' ? sessionId : null;
-    if (!currentSessionId) {
-      currentSessionId = await createAISession(
-        textToSend.substring(0, 30) + (textToSend.length > 30 ? '...' : ''),
-      );
-      if (setSessionId) setSessionId(currentSessionId);
-      if (onSessionUpdated) onSessionUpdated();
-    }
+    const existingSessionId = sessionId && sessionId !== 'new' ? sessionId : null;
+    const isNewSession = !existingSessionId;
+    const currentSessionId = existingSessionId
+      ? existingSessionId
+      : await createAISession(
+          textToSend.substring(0, 30) + (textToSend.length > 30 ? '...' : ''),
+        );
 
     let userContent = textToSend.trim();
     if (attachment) {
@@ -411,6 +465,10 @@ export default function AIChatPanel({
 
     const newUserMsg = await addAIMessage(currentSessionId, 'user', userContent);
     setMessages((prev) => [...prev, newUserMsg]);
+    if (isNewSession) {
+      if (setSessionId) setSessionId(currentSessionId);
+      if (onSessionUpdated) onSessionUpdated();
+    }
     if (typeof overrideText !== 'string') {
       setInput('');
     }
@@ -418,9 +476,20 @@ export default function AIChatPanel({
 
     let currentContext = null;
     try {
+      const rawQuery = textToSend.trim();
+      const priorUserQueries = messages
+        .filter((m) => m.role === 'user')
+        .slice(-2)
+        .map((m) => String(m.content || '').replace(/--- Attached File:[\s\S]*$/m, '').trim())
+        .filter(Boolean);
+      const retrievalQuery =
+        tokenize(rawQuery).length >= 2
+          ? rawQuery
+          : [...priorUserQueries, rawQuery].filter(Boolean).join(' ');
+
       const grounded = await buildGroundedAIContext(location, {
-        query: textToSend.trim(),
-        scope: ragScope,
+        query: retrievalQuery,
+        scope: effectiveScope,
       });
       currentContext = grounded.contextText;
       setGroundedCount(grounded.retrievedPassages.length);
@@ -534,7 +603,7 @@ export default function AIChatPanel({
       const topicMatch = matchPath('/topic/:topicId', location.pathname);
       const topicId = topicMatch?.params?.topicId || null;
       const topic = topicId ? await getTopicById(topicId) : null;
-      const scopeTitle = topic?.title || 'AI Coach Highlights';
+      const scopeTitle = topic?.title || 'Buddy Highlights';
 
       const prompt = generateFlashcardsPrompt(scopeTitle, message.content);
       const raw = await callOpenRouter(prompt);
@@ -545,12 +614,12 @@ export default function AIChatPanel({
       let deck = topicId ? await getFlashcardDeckForTopic(topicId) : null;
       if (!deck && !topicId) {
         const allDecks = await db.flashcard_decks.toArray();
-        deck = allDecks.find((d) => !d.topic_id && d.title === 'AI Coach Highlights') || null;
+        deck = allDecks.find((d) => !d.topic_id && (d.title === 'Buddy Highlights' || d.title === 'AI Coach Highlights')) || null;
       }
       if (!deck) {
         deck = await createFlashcardDeck(
           topicId,
-          topic ? `${topic.title} Flashcards` : 'AI Coach Highlights',
+          topic ? `${topic.title} Flashcards` : 'Buddy Highlights',
         );
       }
 
@@ -585,11 +654,11 @@ export default function AIChatPanel({
     setIsActionBusy(true);
     try {
       const res = await generateExplainerDeck({
-        topicTitle: 'Sparky Visual Breakdown',
+        topicTitle: 'Buddy Visual Breakdown',
         contentString: message.content,
         useAi: true,
       });
-      setVisualExplainer({ title: 'Sparky Visual Breakdown', slides: res.slides || [] });
+      setVisualExplainer({ title: 'Buddy Visual Breakdown', slides: res.slides || [] });
     } catch (err) {
       console.error(err);
       toast('Could not generate visual explainer slides.', 'error');
@@ -767,25 +836,25 @@ export default function AIChatPanel({
         icon: CheckSquare,
       },
       {
-        title: 'Guided Walkthrough',
-        hint: 'Guided hints instead of spoilers',
-        prompt: 'Guide me through a tough concept using Socratic hints.',
+        title: 'Compare Concepts',
+        hint: 'Side-by-side differences & trade-offs',
+        prompt: 'Compare two related concepts from my courses in a concise table with when to use each.',
         tone: 'pink',
-        icon: GraduationCap,
+        icon: Compass,
       },
       {
-        title: 'Build Recall Hooks',
-        hint: 'Mnemonics & sticky analogies',
-        prompt: 'Help me memorize tricky definitions using vivid mnemonics.',
+        title: 'Spot Weak Gaps',
+        hint: 'Diagnose blind spots before exams',
+        prompt: 'Help me identify likely weak areas and tricky edge cases across my current study materials.',
         tone: 'lime',
-        icon: Layers,
+        icon: Zap,
       },
     ];
   };
 
   return (
     <>
-      {/* Sparky Mode & Teaching Persona Strip */}
+      {/* Buddy Mode & Teaching Persona Strip */}
       <div className="ai-mode-strip" aria-label="Tutor mode and teaching plugins">
         <div className="ai-mode-toggle" role="group" aria-label="Tutor mode">
           <button
@@ -926,7 +995,7 @@ export default function AIChatPanel({
                 <h2>
                   {tutorMode === 'socratic'
                     ? 'Tutor Me is ready'
-                    : 'Ask Sparky anything'}
+                    : 'Ask Buddy anything'}
                 </h2>
                 <p>
                   {tutorMode === 'socratic'
@@ -999,7 +1068,7 @@ export default function AIChatPanel({
                 <StudyMapperAvatarSvg size={28} />
               </div>
               <div className="ai-message-bubble">
-                <div className="ai-assistant-kicker">Sparky</div>
+                <div className="ai-assistant-kicker">Buddy</div>
                 {streamingText ? (
                   <div className="markdown-body">
                     <MarkdownRenderer>
@@ -1066,15 +1135,24 @@ export default function AIChatPanel({
               <select
                 className="ai-scope-select"
                 aria-label="Grounding scope"
-                value={ragScope}
+                value={effectiveScope}
                 onChange={(e) => handleScopeChange(e.target.value)}
-                title="Select which course materials ground AI responses"
+                title={
+                  !isSubjectRoute
+                    ? 'Open a Subject or Topic to scope replies to that course; currently using All Courses'
+                    : 'Select which course materials ground responses'
+                }
               >
-                {SCOPE_OPTIONS.map((opt) => (
-                  <option key={opt.id} value={opt.id}>
-                    {opt.label}
-                  </option>
-                ))}
+                {SCOPE_OPTIONS.map((opt) => {
+                  const disabled =
+                    (opt.id === 'topic' && !isTopicRoute) ||
+                    (opt.id === 'subject' && !isSubjectRoute);
+                  return (
+                    <option key={opt.id} value={opt.id} disabled={disabled}>
+                      {opt.label}
+                    </option>
+                  );
+                })}
               </select>
             </div>
           </div>
@@ -1084,6 +1162,7 @@ export default function AIChatPanel({
               <input
                 type="file"
                 ref={fileInputRef}
+                accept=".txt,.md,.js,.jsx,.ts,.tsx,.py,.json,.html,.css,.xml,.csv,.java,.c,.cpp,.h,.hpp,.pdf,.docx,.pptx,image/*"
                 style={{ display: 'none' }}
                 onChange={handleFileAttach}
               />
@@ -1095,7 +1174,7 @@ export default function AIChatPanel({
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={handleKeyDown}
-                  placeholder="Message AI Assistant..."
+                  placeholder="Message Buddy..."
                   rows={1}
                   disabled={isGenerating}
                 />
@@ -1120,10 +1199,15 @@ export default function AIChatPanel({
                   type="button"
                   className="ai-composer-chip"
                   onClick={() => fileInputRef.current?.click()}
-                  title="Attach text or code file"
+                  disabled={isReadingAttachment || isGenerating}
+                  title="Attach code, text, PDF, DOCX, PPTX, or image"
                 >
-                  <Paperclip size={13} aria-hidden="true" />
-                  <span>Attach file</span>
+                  {isReadingAttachment ? (
+                    <Loader size={13} className="spin-icon" aria-hidden="true" />
+                  ) : (
+                    <Paperclip size={13} aria-hidden="true" />
+                  )}
+                  <span>{isReadingAttachment ? 'Reading file...' : 'Attach file'}</span>
                 </button>
 
                 {tutorMode === 'socratic' && (
@@ -1140,7 +1224,7 @@ export default function AIChatPanel({
         </div>
 
         <p className="ai-disclaimer">
-          Sparky grounds replies in your selected materials — verify key exam facts.
+          Buddy grounds replies in your selected materials — verify key exam facts.
         </p>
       </div>
     </>

@@ -402,7 +402,7 @@ export default function SubjectView() {
         >
           <span className="sv-tool-icon" aria-hidden="true"><MessageSquare size={15} /></span>
           <span className="sv-tool-text">
-            <strong>AI Coach</strong>
+            <strong>Buddy</strong>
             <small>Scoped to subject</small>
           </span>
         </button>
