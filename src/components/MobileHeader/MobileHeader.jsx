@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/authState';
-import { useTheme } from '../../context/themeContext';
-import { Menu, MessageSquare, Moon, Plus, Search, Sun, X } from 'lucide-react';
+import { Menu, MessageSquare, Plus, Search, X } from 'lucide-react';
 import { StudyMapperAvatarSvg } from '../StudyMapperArt/StudyMapperArt';
 import { NAV_CATEGORIES, isNavPathActive } from '../../config/navCatalog';
 import { openAICoach } from '../AIAssistant/coachBridge';
@@ -12,15 +11,8 @@ export default function MobileHeader({ onSearchClick }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
-  const { theme, setTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const headerRef = useRef(null);
-
-  const isDark =
-    theme === 'dark' ||
-    (theme === 'system' &&
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-color-scheme: dark)').matches);
 
   const userName = user?.name || 'Student';
   const initials = userName
@@ -65,14 +57,6 @@ export default function MobileHeader({ onSearchClick }) {
       </button>
 
       <div className="mobile-header-actions">
-        <button
-          type="button"
-          className="mobile-icon-btn"
-          onClick={() => setTheme(isDark ? 'light' : 'dark')}
-          aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-        >
-          {isDark ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
-        </button>
         <button type="button" className="mobile-icon-btn" onClick={onSearchClick} aria-label="Open search">
           <Search size={19} aria-hidden="true" />
         </button>
