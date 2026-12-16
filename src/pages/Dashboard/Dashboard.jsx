@@ -435,33 +435,31 @@ export default function Dashboard() {
             </div>
           )}
 
-          {/* 4. Resume Strip + Progress + Quests & 7-Day Focus Analytics */}
+          {/* 4. Resume Strip + Mastery Summary */}
           <section className="dashboard-snapshot" aria-label="Learning snapshot">
             <button
               type="button"
               className="resume-card card-button"
               onClick={() => navigate(resumeSubject ? `/subject/${resumeSubject.id}` : '/create')}
             >
-              {resumeSubject && (
-                <span className="resume-initial" aria-hidden="true">
-                  {resumeSubject.title.trim().charAt(0).toUpperCase()}
+              <span className="resume-top">
+                <span className="resume-kicker">
+                  <span className="resume-signal" aria-hidden="true" />
+                  {resumeSubject ? 'Continue learning' : 'Start here'}
                 </span>
-              )}
-              <span className="resume-kicker">
-                <span className="resume-signal" aria-hidden="true" />
-                {resumeSubject ? 'Continue learning' : 'Start here'}
-              </span>
-              <span className="resume-main">
-                <span className="resume-copy">
-                  <span className="resume-title">{resumeSubject ? resumeSubject.title : 'Create your first subject'}</span>
-                  <span className="resume-meta">
-                    {resumeSubject ? `${resumeProgress}% of topics studied` : 'Your first study map starts here.'}
-                  </span>
-                </span>
-                <span className="resume-action" aria-hidden="true">
-                  <Play size={20} fill="currentColor" />
+                <span className="resume-action-pill">
+                  <span>{resumeSubject ? 'Resume' : 'Get started'}</span>
+                  <Play size={12} fill="currentColor" aria-hidden="true" />
                 </span>
               </span>
+
+              <span className="resume-copy">
+                <span className="resume-title">{resumeSubject ? resumeSubject.title : 'Create your first subject'}</span>
+                <span className="resume-meta">
+                  {resumeSubject ? `${resumeProgress}% of topics studied` : 'Your first study map starts here.'}
+                </span>
+              </span>
+
               <span className="resume-footer">
                 <span className="resume-progress-track" aria-hidden="true">
                   <span className="resume-progress-fill" style={{ width: `${resumeProgress}%` }} />
@@ -470,29 +468,46 @@ export default function Dashboard() {
               </span>
             </button>
 
-            <div className="metric-card surface-card">
+            <div className="metric-card">
               <div className="metric-top">
-                <span className="metric-label">Avg progress</span>
-                <Award size={18} className="metric-icon metric-icon--amber" aria-hidden="true" />
-              </div>
-              <div className="metric-readout">
-                <span className="metric-value tabular-nums">
-                  {stats.avgProgress}<span className="metric-value-suffix">%</span>
+                <span className="metric-label">Avg mastery</span>
+                <span className="metric-icon-chip" aria-hidden="true">
+                  <Award size={15} />
                 </span>
               </div>
-              <div className="metric-progress">
-                <span className="metric-progress-track" aria-hidden="true">
-                  <span
-                    className="metric-progress-fill"
-                    style={{
-                      width: `${stats.avgProgress}%`,
-                      minWidth: stats.avgProgress > 0 ? '6px' : '0',
-                    }}
-                  />
-                </span>
-                <p className="metric-caption">
-                  {stats.totalUnits === 0 ? 'Add a subject to begin' : `${stats.totalUnits} active subjects`}
-                </p>
+
+              <div className="metric-body">
+                <div className="metric-ring-wrap">
+                  <svg viewBox="0 0 64 64" className="metric-ring-svg" aria-hidden="true">
+                    <circle cx="32" cy="32" r="26" className="metric-ring-bg" />
+                    <circle
+                      cx="32"
+                      cy="32"
+                      r="26"
+                      className="metric-ring-fill"
+                      style={{
+                        strokeDasharray: `${2 * Math.PI * 26}`,
+                        strokeDashoffset: `${2 * Math.PI * 26 * (1 - Math.max(0, Math.min(100, stats.avgProgress)) / 100)}`,
+                      }}
+                    />
+                  </svg>
+                  <span className="metric-ring-value tabular-nums">{stats.avgProgress}%</span>
+                </div>
+
+                <div className="metric-details">
+                  <span className="metric-primary-stat tabular-nums">
+                    {stats.totalUnits === 0
+                      ? 'No subjects yet'
+                      : `${stats.totalUnits} ${stats.totalUnits === 1 ? 'active subject' : 'active subjects'}`}
+                  </span>
+                  <span className="metric-caption">
+                    {stats.totalUnits === 0
+                      ? 'Add a subject to begin tracking'
+                      : qbanks.length > 0
+                        ? `${qbanks.length} question ${qbanks.length === 1 ? 'bank' : 'banks'} ready`
+                        : 'Across your study library'}
+                  </span>
+                </div>
               </div>
             </div>
           </section>
@@ -500,11 +515,11 @@ export default function Dashboard() {
           <GamificationDashboard userId="guest" />
 
           {/* Study Analytics */}
-          <div className="surface-card premium-card analytics-panel">
+          <section className="analytics-panel" aria-label="Study analytics">
             <div className="analytics-header">
               <div className="analytics-heading">
                 <span className="analytics-icon-chip" aria-hidden="true">
-                  <Activity size={18} />
+                  <Activity size={17} />
                 </span>
                 <div>
                   <h2>Study analytics</h2>
@@ -515,83 +530,113 @@ export default function Dashboard() {
             </div>
 
             <div className="analytics-grid">
-              <section className="analytics-chart-container" aria-label="Focus time over the last 7 days">
+              <div className="analytics-chart-container" aria-label="Focus time over the last 7 days">
                 <div className="analytics-stat-head">
                   <div>
                     <span className="analytics-stat-label">Focus time</span>
-                    <div className="analytics-stat-value">
+                    <div className="analytics-stat-value tabular-nums">
                       {weekMinutes}<span className="analytics-stat-unit">min</span>
                     </div>
                   </div>
-                  <span className="analytics-stat-meta">{avgMinutes} min/day avg</span>
+                  <span className="analytics-stat-meta tabular-nums">{avgMinutes} min/day avg</span>
                 </div>
 
-                <div className="focus-chart">
-                  <div className="focus-chart-grid" aria-hidden="true">
-                    <span /><span /><span /><span />
+                <div className="focus-chart-wrap">
+                  <div className="focus-y-axis tabular-nums" aria-hidden="true">
+                    <span>{maxStudyMinutes}m</span>
+                    <span>{Math.round(maxStudyMinutes / 2)}m</span>
+                    <span>0m</span>
                   </div>
-                  <div className="focus-chart-columns">
-                    {analytics.weekData.map((day, idx) => {
-                      const heightPct = Math.min((day.minutes / maxStudyMinutes) * 100, 100);
-                      const isToday = idx === analytics.weekData.length - 1;
-                      return (
-                        <div key={day.dateStr} className={`focus-column ${isToday ? 'is-today' : ''}`}>
-                          <div className="focus-bar-track">
-                            <div
-                              className="focus-bar-fill"
-                              style={{ height: `${heightPct}%`, minHeight: day.minutes > 0 ? '4px' : '0' }}
-                            >
-                              <span className="focus-bar-tooltip">{day.minutes} min</span>
-                            </div>
-                          </div>
-                          <span className="focus-day-label">{day.dayName}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                  {weekMinutes === 0 && (
-                    <div className="focus-chart-empty">
-                      <Timer size={16} aria-hidden="true" />
-                      <span>No focus sessions yet</span>
+
+                  <div className="focus-chart">
+                    <div className="focus-chart-grid" aria-hidden="true">
+                      <span /><span /><span />
                     </div>
-                  )}
+                    <div className="focus-chart-columns">
+                      {analytics.weekData.map((day, idx) => {
+                        const heightPct = Math.min((day.minutes / maxStudyMinutes) * 100, 100);
+                        const isToday = idx === analytics.weekData.length - 1;
+                        return (
+                          <div key={day.dateStr} className={`focus-column ${isToday ? 'is-today' : ''}`}>
+                            <div className="focus-bar-track">
+                              {day.minutes > 0 ? (
+                                <div
+                                  className="focus-bar-fill"
+                                  style={{ height: `${heightPct}%`, minHeight: '6px' }}
+                                >
+                                  <span className="focus-bar-tooltip tabular-nums">{day.minutes} min</span>
+                                </div>
+                              ) : (
+                                <span className="focus-bar-zero" aria-hidden="true" />
+                              )}
+                            </div>
+                            <span className="focus-day-label">{day.dayName}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    {weekMinutes === 0 && (
+                      <div className="focus-chart-empty">
+                        <Timer size={14} aria-hidden="true" />
+                        <span>No focus sessions yet</span>
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </section>
+              </div>
 
-              <section className="analytics-performance-container" aria-label="Mock exam performance">
+              <div className="analytics-performance-container" aria-label="Mock exam performance">
                 <div className="analytics-stat-head">
                   <div>
                     <span className="analytics-stat-label">Mock exams</span>
-                    <div className="analytics-stat-value">
+                    <div className="analytics-stat-value tabular-nums">
                       {analytics.mockAvg}<span className="analytics-stat-unit">%</span>
                     </div>
                   </div>
-                  <span className="analytics-stat-meta">{analytics.mockCount} taken</span>
+                  <span className="analytics-stat-meta tabular-nums">{analytics.mockCount} taken</span>
                 </div>
 
-                <div className="performance-card">
-                  <div
-                    className="radial-progress-wrapper"
-                    style={{
-                      background: `conic-gradient(var(--info) ${analytics.mockAvg * 3.6}deg, var(--border-strong) ${analytics.mockAvg * 3.6}deg)`,
-                    }}
-                  >
-                    <div className="radial-progress-inner">
-                      <span>{analytics.mockAvg}%</span>
-                    </div>
+                <div className="performance-body">
+                  <div className="performance-ring-wrap">
+                    <svg viewBox="0 0 84 84" className="performance-ring-svg" aria-hidden="true">
+                      <circle cx="42" cy="42" r="35" className="performance-ring-bg" />
+                      <circle
+                        cx="42"
+                        cy="42"
+                        r="35"
+                        className="performance-ring-fill"
+                        style={{
+                          strokeDasharray: `${2 * Math.PI * 35}`,
+                          strokeDashoffset: `${2 * Math.PI * 35 * (1 - Math.max(0, Math.min(100, analytics.mockAvg)) / 100)}`,
+                        }}
+                      />
+                    </svg>
+                    <span className="performance-ring-value tabular-nums">{analytics.mockAvg}%</span>
                   </div>
+
                   <div className="performance-info">
-                    <div className="performance-title">Average score</div>
-                    <div className="performance-subtitle">
-                      {analytics.mockCount === 0
-                        ? 'Take a mock exam to set a baseline.'
-                        : `Across ${analytics.mockCount} mock exam${analytics.mockCount === 1 ? '' : 's'}.`}
+                    <div className="performance-title">
+                      {analytics.mockCount === 0 ? 'No baseline yet' : 'Average score'}
                     </div>
+                    <p className="performance-subtitle">
+                      {analytics.mockCount === 0
+                        ? 'Take a timed mock exam to benchmark your readiness.'
+                        : `Across ${analytics.mockCount} completed mock exam${analytics.mockCount === 1 ? '' : 's'}.`}
+                    </p>
+                    <button
+                      type="button"
+                      className="performance-cta"
+                      onClick={() => handleQuickAction({ action: 'mock' })}
+                    >
+                      {qbanks.length > 0
+                        ? (analytics.mockCount === 0 ? 'Start mock exam' : 'Practice another')
+                        : 'Create question bank'}
+                    </button>
                   </div>
                 </div>
-              </section>
+              </div>
             </div>
-          </div>
+          </section>
         </div>
       )}
     </div>

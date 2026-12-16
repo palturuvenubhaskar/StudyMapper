@@ -1,72 +1,102 @@
 .gamification-dashboard {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .gamification-loading {
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: 200px;
+  min-height: 180px;
 }
 
-/* ---------- Progress hero ---------- */
+/* ---------- Progress Hero Strip ---------- */
 .gamification-hero {
-  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
-  padding: 24px 28px;
-  overflow: hidden;
+  gap: 20px 28px;
+  padding: 20px 24px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-xl);
   background: var(--card);
-  box-shadow: var(--shadow-sm);
-}
-
-.gamification-hero > * {
-  position: relative;
-  z-index: 1;
 }
 
 .gamification-hero-side {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   flex-shrink: 0;
+}
+
+.gamification-total-xp {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  padding-right: 2px;
+}
+
+.gamification-total-xp-label {
+  color: var(--muted-foreground);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.gamification-total-xp-value {
+  color: var(--foreground);
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.gamification-hero-divider {
+  width: 1px;
+  height: 36px;
+  background: var(--border);
 }
 
 .gamification-share {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 10px 14px;
+  height: 36px;
+  padding: 0 15px;
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-secondary);
+  border-radius: var(--radius-full);
+  background: var(--card);
+  color: var(--foreground);
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
-  transition: color var(--transition-fast), border-color var(--transition-fast),
-    background-color var(--transition-fast);
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
 }
 
 .gamification-share:hover {
-  border-color: var(--accent-brand);
-  background: var(--accent-brand-soft);
-  color: var(--text-primary);
+  border-color: var(--foreground);
+  background: var(--secondary);
 }
 
-/* ---------- Panels ---------- */
-.gamification-panels {
+/* ---------- 2-Column Asymmetric Workbench ---------- */
+.gamification-workbench {
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 0.9fr);
-  gap: 16px;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: 14px;
   align-items: stretch;
+}
+
+.gamification-side-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
 }
 
 .gamification-panel {
@@ -75,9 +105,8 @@
   min-width: 0;
   padding: 18px 20px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-xl);
   background: var(--card);
-  box-shadow: var(--shadow-sm);
 }
 
 .gamification-panel-head {
@@ -85,6 +114,8 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .gamification-panel-icon {
@@ -93,41 +124,42 @@
   place-items: center;
   width: 30px;
   height: 30px;
-  border-radius: var(--radius-md);
-  background: var(--modality-notes-surface);
-  color: var(--brand-off-black);
+  border-radius: 9px;
+  background: var(--modality-notes-bg);
+  color: var(--modality-notes-ink);
 }
 
 .weekly-panel .gamification-panel-icon {
-  background: var(--modality-tutor-surface);
-  color: var(--brand-off-black);
+  background: var(--modality-tutor-bg);
+  color: var(--modality-tutor-ink);
 }
 
 .achievements-panel .gamification-panel-icon {
-  background: var(--modality-warm-surface);
-  color: var(--brand-off-black);
-}
-
-[data-theme='dark'] .gamification-panel-icon {
-  color: var(--modality-notes-ink);
-}
-[data-theme='dark'] .weekly-panel .gamification-panel-icon {
-  color: var(--modality-tutor-ink);
-}
-[data-theme='dark'] .achievements-panel .gamification-panel-icon {
+  background: var(--modality-warm-bg);
   color: var(--modality-warm-ink);
 }
 
-.gamification-panel-head h3 {
+.gamification-panel-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
   min-width: 0;
+}
+
+.gamification-panel-head h3 {
   margin: 0;
-  overflow: hidden;
-  color: var(--text-primary);
-  font-size: 0.95rem;
+  color: var(--foreground);
+  font-size: 0.94rem;
   font-weight: 700;
   letter-spacing: -0.01em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.25;
+}
+
+.gamification-panel-sub {
+  color: var(--muted-foreground);
+  font-size: 0.7rem;
+  font-weight: 500;
+  line-height: 1.2;
 }
 
 .gamification-panel-meta {
@@ -136,17 +168,23 @@
   gap: 4px;
   margin-left: auto;
   flex-shrink: 0;
-  color: var(--text-muted);
-  font-size: 0.72rem;
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--semi-muted);
+  color: var(--text-secondary);
+  font-size: 0.7rem;
   font-weight: 600;
   white-space: nowrap;
 }
 
 .gamification-panel-meta.is-complete {
-  color: var(--success);
+  border-color: rgba(5, 150, 105, 0.25);
+  background: var(--success-background);
+  color: var(--success-foreground);
 }
 
-/* ---------- Quest / challenge rows ---------- */
+/* ---------- Quest & Challenge Rows ---------- */
 .quests-list {
   display: flex;
   flex: 1;
@@ -156,20 +194,19 @@
   list-style: none;
 }
 
+.quests-panel .quests-list {
+  justify-content: space-evenly;
+}
+
 .progress-row {
   display: flex;
   align-items: flex-start;
   gap: 12px;
   padding: 13px 0;
-  border-bottom: 1px solid var(--border-light);
-}
-
-.progress-row:first-child {
-  padding-top: 14px;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .progress-row:last-child {
-  padding-bottom: 8px;
   border-bottom: none;
 }
 
@@ -177,24 +214,28 @@
   display: grid;
   flex-shrink: 0;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  margin-top: 1px;
-  border: 1px solid var(--border-light);
-  border-radius: 9px;
-  background: var(--bg-surface-active);
+  width: 28px;
+  height: 28px;
+  margin-top: 2px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--semi-muted);
   color: var(--text-secondary);
 }
 
 .weekly-panel .progress-row-status {
-  border-color: var(--brand-sf-pink-400);
+  border-color: var(--brand-sf-pink-300);
   background: var(--modality-tutor-bg);
   color: var(--modality-tutor-ink);
 }
 
+[data-theme='dark'] .weekly-panel .progress-row-status {
+  border-color: rgba(199, 210, 254, 0.2);
+}
+
 .progress-row.completed .progress-row-status {
-  border-color: rgba(16, 185, 129, 0.24);
-  background: var(--success-soft);
+  border-color: rgba(5, 150, 105, 0.28);
+  background: var(--success-background);
   color: var(--success);
 }
 
@@ -202,7 +243,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
   min-width: 0;
 }
 
@@ -215,36 +256,44 @@
 
 .progress-row-title {
   min-width: 0;
-  color: var(--text-primary);
-  font-size: 0.875rem;
+  color: var(--foreground);
+  font-size: 0.86rem;
   font-weight: 600;
   line-height: 1.35;
 }
 
 .progress-row-count {
   flex-shrink: 0;
-  color: var(--text-muted);
+  color: var(--muted-foreground);
   font-size: 0.74rem;
   font-weight: 700;
 }
 
 .progress-row-track {
   width: 100%;
-  height: 4px;
+  height: 5px;
   overflow: hidden;
   border-radius: var(--radius-full);
-  background: var(--border-strong);
+  background: var(--secondary);
 }
 
 .progress-row-fill {
   height: 100%;
   border-radius: inherit;
-  background: var(--info);
-  transition: width 0.6s var(--ease-calm);
+  background: var(--brand-sf-blue-700);
+  transition: width 0.5s var(--ease-calm);
+}
+
+[data-theme='dark'] .progress-row-fill {
+  background: var(--brand-sf-blue-500);
 }
 
 .weekly-panel .progress-row-fill {
   background: var(--brand-sf-pink-700);
+}
+
+[data-theme='dark'] .weekly-panel .progress-row-fill {
+  background: var(--brand-sf-pink-500);
 }
 
 .progress-row.completed .progress-row-title {
@@ -265,26 +314,24 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  color: var(--text-muted);
-  font-size: 0.7rem;
+  font-size: 0.71rem;
   font-weight: 600;
 }
 
 .progress-row-state {
-  color: var(--text-muted);
+  color: var(--muted-foreground);
 }
 
 .progress-row-xp {
   flex-shrink: 0;
-  color: #b45309;
-  font-variant-numeric: tabular-nums;
+  color: var(--brand-sf-lemon-800);
 }
 
 [data-theme='dark'] .progress-row-xp {
-  color: #fbbf24;
+  color: var(--brand-sf-lemon-400);
 }
 
-/* ---------- Panel footer ---------- */
+/* ---------- Panel Footer ---------- */
 .gamification-panel-foot {
   display: flex;
   flex-wrap: wrap;
@@ -292,25 +339,28 @@
   justify-content: space-between;
   gap: 4px 12px;
   margin-top: auto;
-  padding-top: 12px;
-  border-top: 1px dashed var(--border-strong);
-  color: var(--text-muted);
-  font-size: 0.7rem;
+  padding-top: 11px;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--muted-foreground);
+  font-size: 0.72rem;
   font-weight: 600;
 }
 
 .gamification-foot-bonus {
-  color: #b45309;
+  color: var(--brand-sf-lemon-800);
+}
+
+.gamification-foot-bonus.is-earned {
+  color: var(--success);
 }
 
 [data-theme='dark'] .gamification-foot-bonus {
-  color: #fbbf24;
+  color: var(--brand-sf-lemon-400);
 }
 
 /* ---------- Achievements ---------- */
 .achievements-list {
   display: flex;
-  flex: 1;
   flex-direction: column;
   margin: 0;
   padding: 0;
@@ -321,16 +371,16 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--border-light);
+  padding: 12px 0 4px;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
-.achievement-item:first-child {
-  padding-top: 14px;
+.achievement-item + .achievement-item {
+  padding-bottom: 10px;
 }
 
 .achievement-item:last-child {
-  padding-bottom: 8px;
+  padding-bottom: 2px;
   border-bottom: none;
 }
 
@@ -352,50 +402,45 @@
 }
 
 .achievement-title {
-  overflow: hidden;
-  color: var(--text-primary);
+  color: var(--foreground);
   font-size: 0.85rem;
   font-weight: 600;
   line-height: 1.3;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .achievement-desc {
-  display: -webkit-box;
-  overflow: hidden;
   color: var(--text-secondary);
-  font-size: 0.72rem;
+  font-size: 0.73rem;
   font-weight: 500;
-  line-height: 1.4;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  line-height: 1.35;
 }
 
 .achievement-tier {
-  font-weight: 800;
+  font-weight: 700;
   text-transform: capitalize;
 }
 
 .achievement-xp {
   flex-shrink: 0;
-  color: var(--text-muted);
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: var(--semi-muted);
+  color: var(--text-secondary);
   font-size: 0.7rem;
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
 }
 
-/* ---------- Empty states ---------- */
+/* ---------- Empty States ---------- */
 .panel-empty {
   display: flex;
   flex: 1;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 28px 12px;
-  color: var(--text-muted);
+  gap: 6px;
+  padding: 22px 12px;
+  color: var(--muted-foreground);
   text-align: center;
 }
 
@@ -404,9 +449,9 @@
 }
 
 .panel-empty p {
-  max-width: 26ch;
+  max-width: 28ch;
   margin: 0;
-  color: var(--text-muted);
+  color: var(--muted-foreground);
   font-size: 0.78rem;
   font-weight: 500;
   line-height: 1.45;
@@ -414,42 +459,72 @@
 
 /* ---------- Responsive ---------- */
 @container dashboard (max-width: 760px) {
-  .gamification-panels {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .achievements-panel {
-    grid-column: 1 / -1;
+  .gamification-workbench {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @container dashboard (max-width: 620px) {
-  .gamification-panels {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .achievements-panel {
-    grid-column: auto;
-  }
-
   .gamification-hero {
-    padding: 20px;
+    padding: 18px;
   }
 
   .gamification-hero-side {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px 12px;
     width: 100%;
-    justify-content: space-between;
+  }
+
+  .gamification-hero-side .streak-flame-premium {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    width: 100%;
+  }
+
+  .gamification-total-xp {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .gamification-hero-divider {
+    display: none;
   }
 }
 
 @media (max-width: 768px) {
+  .gamification-workbench {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .gamification-hero {
-    padding: 20px;
+    padding: 18px;
   }
 
   .gamification-hero-side {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px 12px;
     width: 100%;
-    justify-content: space-between;
+  }
+
+  .gamification-hero-side .streak-flame-premium {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    width: 100%;
+  }
+
+  .gamification-total-xp {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .gamification-hero-divider {
+    display: none;
   }
 }
 

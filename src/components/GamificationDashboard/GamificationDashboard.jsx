@@ -33,9 +33,9 @@ import './GamificationDashboard.css';
 
 const TIER_COLORS = {
   bronze: '#c2703a',
-  silver: '#7c8ba1',
-  gold: '#d99a06',
-  diamond: '#2aa8c9',
+  silver: '#64748b',
+  gold: '#ca8a04',
+  diamond: '#2563eb',
 };
 
 const ICON_MAP = {
@@ -125,7 +125,7 @@ function ProgressRow({ title, progress, target, xp, icon: Icon, completed, varia
   return (
     <li className={`progress-row ${completed ? 'completed' : ''} ${variant || ''}`}>
       <span className="progress-row-status" aria-hidden="true">
-        {completed ? <Check size={15} strokeWidth={3} /> : <Icon size={15} />}
+        {completed ? <Check size={14} strokeWidth={2.75} /> : <Icon size={14} />}
       </span>
       <div className="progress-row-body">
         <div className="progress-row-head">
@@ -144,9 +144,9 @@ function ProgressRow({ title, progress, target, xp, icon: Icon, completed, varia
         </div>
         <div className="progress-row-meta">
           <span className="progress-row-state">
-            {completed ? 'Completed' : `${remaining} to go`}
+            {completed ? 'Completed' : `${remaining} remaining`}
           </span>
-          {xp ? <span className="progress-row-xp">+{xp} XP</span> : null}
+          {xp ? <span className="progress-row-xp tabular-nums">+{xp} XP</span> : null}
         </div>
       </div>
     </li>
@@ -158,6 +158,7 @@ export default function GamificationDashboard({ userId = 'guest' }) {
   const [quests, setQuests] = useState([]);
   const [weeklyChallenges, setWeeklyChallenges] = useState([]);
   const [recentAchievements, setRecentAchievements] = useState([]);
+  const [totalAchievements, setTotalAchievements] = useState(0);
   const [loading, setLoading] = useState(true);
 
   const loadData = useCallback(async (showSpinner = true) => {
@@ -176,9 +177,10 @@ export default function GamificationDashboard({ userId = 'guest' }) {
     }
 
     const userAchievements = await db.achievements.where('user_id').equals(userId).toArray();
+    setTotalAchievements(userAchievements.length);
     const hydrated = userAchievements
       .sort((a, b) => new Date(b.unlocked_at || 0) - new Date(a.unlocked_at || 0))
-      .slice(0, 5)
+      .slice(0, 4)
       .map(hydrateAchievement);
     setRecentAchievements(hydrated);
 
@@ -234,37 +236,50 @@ export default function GamificationDashboard({ userId = 'guest' }) {
   const allQuestsComplete = quests.length > 0 && questsDone === quests.length;
   const weeklyDone = weeklyChallenges.filter((c) => c.completed).length;
   const weeklyXpTotal = weeklyChallenges.reduce((sum, c) => sum + (c.xp_reward || 0), 0);
+  const weeklyXpEarned = weeklyChallenges.reduce((sum, c) => sum + (c.completed ? c.xp_reward || 0 : 0), 0);
 
   return (
     <section className="gamification-dashboard" aria-label="Your progress">
       <div className="gamification-hero">
         <LevelBadge level={profile.current_level} percentage={progress.percentage} progress={progress} />
+
         <div className="gamification-hero-side">
+          <div className="gamification-total-xp">
+            <span className="gamification-total-xp-label">Total XP</span>
+            <span className="gamification-total-xp-value tabular-nums">{profile.total_xp.toLocaleString()}</span>
+          </div>
+
+          <span className="gamification-hero-divider" aria-hidden="true" />
+
           <StreakFlame
             streakDays={profile.streak_days}
             longestStreak={profile.longest_streak}
             freezesRemaining={profile.streak_freezes ?? 0}
           />
+
           <button
             type="button"
             className="gamification-share"
             onClick={handleShare}
             title="Share my progress"
           >
-            <Share2 size={15} aria-hidden="true" />
+            <Share2 size={14} aria-hidden="true" />
             <span>Share</span>
           </button>
         </div>
       </div>
 
-      <div className="gamification-panels">
+      <div className="gamification-workbench">
         {/* Daily Quests */}
         <section className="gamification-panel quests-panel">
           <header className="gamification-panel-head">
             <span className="gamification-panel-icon" aria-hidden="true">
               <Target size={15} />
             </span>
-            <h3>Daily quests</h3>
+            <div className="gamification-panel-title-wrap">
+              <h3>Daily quests</h3>
+              <span className="gamification-panel-sub">Resets at midnight</span>
+            </div>
             <span className={`gamification-panel-meta ${allQuestsComplete ? 'is-complete' : ''}`}>
               {allQuestsComplete ? (
                 <>
@@ -275,6 +290,7 @@ export default function GamificationDashboard({ userId = 'guest' }) {
               )}
             </span>
           </header>
+
           <ul className="quests-list">
             {quests.map((q) => (
               <ProgressRow
@@ -288,101 +304,116 @@ export default function GamificationDashboard({ userId = 'guest' }) {
               />
             ))}
           </ul>
+
           <footer className="gamification-panel-foot">
-            <span>{XP_RULES.dailyQuest} XP per quest</span>
-            <span className="gamification-foot-bonus">+{XP_RULES.allQuestsCompleteBonus} XP for all</span>
+            <span className="tabular-nums">{XP_RULES.dailyQuest} XP per quest</span>
+            <span className={`gamification-foot-bonus ${allQuestsComplete ? 'is-earned' : ''}`}>
+              {allQuestsComplete ? 'Bonus unlocked' : `+${XP_RULES.allQuestsCompleteBonus} XP sweep bonus`}
+            </span>
           </footer>
         </section>
 
-        {/* Weekly Challenges */}
-        <section className="gamification-panel weekly-panel">
-          <header className="gamification-panel-head">
-            <span className="gamification-panel-icon" aria-hidden="true">
-              <Calendar size={15} />
-            </span>
-            <h3>Weekly challenges</h3>
-            <span className="gamification-panel-meta">{weeklyDone} of {weeklyChallenges.length} done</span>
-          </header>
-          {weeklyChallenges.length === 0 ? (
-            <div className="panel-empty">
-              <Calendar size={22} aria-hidden="true" />
-              <p>New challenges drop on Monday.</p>
-            </div>
-          ) : (
-            <ul className="quests-list">
-              {weeklyChallenges.map((c) => (
-                <ProgressRow
-                  key={c.id}
-                  title={c.title}
-                  progress={c.progress}
-                  target={c.target}
-                  xp={c.xp_reward}
-                  icon={CHALLENGE_ICONS[c.type] || Target}
-                  completed={c.completed}
-                  variant="weekly"
-                />
-              ))}
-            </ul>
-          )}
-          <footer className="gamification-panel-foot">
-            <span>{weeklyXpTotal} XP available</span>
-            <span>Resets Monday</span>
-          </footer>
-        </section>
+        {/* Right Stack: Weekly Challenges + Recent Achievements */}
+        <div className="gamification-side-stack">
+          <section className="gamification-panel weekly-panel">
+            <header className="gamification-panel-head">
+              <span className="gamification-panel-icon" aria-hidden="true">
+                <Calendar size={15} />
+              </span>
+              <div className="gamification-panel-title-wrap">
+                <h3>Weekly challenges</h3>
+                <span className="gamification-panel-sub">Resets Monday</span>
+              </div>
+              <span className="gamification-panel-meta tabular-nums">
+                {weeklyDone} of {weeklyChallenges.length} done
+              </span>
+            </header>
 
-        {/* Recent Achievements */}
-        <section className="gamification-panel achievements-panel">
-          <header className="gamification-panel-head">
-            <span className="gamification-panel-icon" aria-hidden="true">
-              <Trophy size={15} />
-            </span>
-            <h3>Recent achievements</h3>
-            {recentAchievements.length > 0 && (
-              <span className="gamification-panel-meta">{recentAchievements.length}</span>
+            {weeklyChallenges.length === 0 ? (
+              <div className="panel-empty">
+                <Calendar size={20} aria-hidden="true" />
+                <p>New challenges drop on Monday.</p>
+              </div>
+            ) : (
+              <ul className="quests-list">
+                {weeklyChallenges.map((c) => (
+                  <ProgressRow
+                    key={c.id}
+                    title={c.title}
+                    progress={c.progress}
+                    target={c.target}
+                    xp={c.xp_reward}
+                    icon={CHALLENGE_ICONS[c.type] || Target}
+                    completed={c.completed}
+                    variant="weekly"
+                  />
+                ))}
+              </ul>
             )}
-          </header>
-          {recentAchievements.length === 0 ? (
-            <div className="panel-empty">
-              <Trophy size={22} aria-hidden="true" />
-              <p>Study a topic to unlock your first badge.</p>
-            </div>
-          ) : (
-            <ul className="achievements-list">
-              {recentAchievements.map((ach) => {
-                const IconComponent = getAchievementIcon(ach.icon_name);
-                const tierColor = ach.tier ? TIER_COLORS[ach.tier] || TIER_COLORS.bronze : 'var(--accent-brand)';
-                return (
-                  <li key={ach.id} className="achievement-item">
-                    <span
-                      className="achievement-icon-wrapper"
-                      style={{ background: ach.tier ? `${tierColor}1f` : 'var(--accent-brand-soft)', color: tierColor }}
-                      aria-hidden="true"
-                    >
-                      <IconComponent size={18} />
-                    </span>
-                    <div className="achievement-info">
-                      <span className="achievement-title">{ach.title}</span>
-                      <span className="achievement-desc">
-                        {ach.tier && (
-                          <>
-                            <span className="achievement-tier" style={{ color: tierColor }}>
-                              {ach.tier}
-                            </span>
-                            {ach.description ? ' · ' : ''}
-                          </>
-                        )}
-                        {ach.description}
+
+            <footer className="gamification-panel-foot">
+              <span className="tabular-nums">{weeklyXpEarned} / {weeklyXpTotal} XP earned</span>
+              <span>Weekly pool</span>
+            </footer>
+          </section>
+
+          <section className="gamification-panel achievements-panel">
+            <header className="gamification-panel-head">
+              <span className="gamification-panel-icon" aria-hidden="true">
+                <Trophy size={15} />
+              </span>
+              <div className="gamification-panel-title-wrap">
+                <h3>Recent achievements</h3>
+                <span className="gamification-panel-sub">Milestones unlocked</span>
+              </div>
+              {totalAchievements > 0 && (
+                <span className="gamification-panel-meta tabular-nums">{totalAchievements}</span>
+              )}
+            </header>
+
+            {recentAchievements.length === 0 ? (
+              <div className="panel-empty">
+                <Trophy size={20} aria-hidden="true" />
+                <p>Study a topic to unlock your first badge.</p>
+              </div>
+            ) : (
+              <ul className="achievements-list">
+                {recentAchievements.map((ach) => {
+                  const IconComponent = getAchievementIcon(ach.icon_name);
+                  const tierColor = ach.tier ? TIER_COLORS[ach.tier] || TIER_COLORS.bronze : 'var(--accent-brand)';
+                  return (
+                    <li key={ach.id} className="achievement-item">
+                      <span
+                        className="achievement-icon-wrapper"
+                        style={{ background: ach.tier ? `${tierColor}1a` : 'var(--accent-brand-soft)', color: tierColor }}
+                        aria-hidden="true"
+                      >
+                        <IconComponent size={16} />
                       </span>
-                    </div>
-                    {ach.xp_reward ? (
-                      <span className="achievement-xp">+{ach.xp_reward} XP</span>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
+                      <div className="achievement-info">
+                        <span className="achievement-title">{ach.title}</span>
+                        <span className="achievement-desc">
+                          {ach.tier && (
+                            <>
+                              <span className="achievement-tier" style={{ color: tierColor }}>
+                                {ach.tier}
+                              </span>
+                              {ach.description ? ' · ' : ''}
+                            </>
+                          )}
+                          {ach.description}
+                        </span>
+                      </div>
+                      {ach.xp_reward ? (
+                        <span className="achievement-xp tabular-nums">+{ach.xp_reward} XP</span>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        </div>
       </div>
     </section>
   );

@@ -1,34 +1,39 @@
 .streak-flame-premium {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
-  background: var(--bg-surface-active);
+  gap: 11px;
+  padding: 8px 14px 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--raised);
   transition: border-color var(--transition-fast), background-color var(--transition-fast);
 }
 
 .streak-flame-premium.active {
-  border-color: rgba(249, 115, 22, 0.22);
-  background: rgba(249, 115, 22, 0.07);
+  border-color: var(--brand-sf-peach-300);
+  background: var(--brand-sf-peach-50);
+}
+
+[data-theme='dark'] .streak-flame-premium.active {
+  border-color: rgba(252, 165, 138, 0.25);
+  background: var(--brand-sf-peach-1050);
 }
 
 .streak-flame-icon-box {
   display: grid;
   flex-shrink: 0;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: rgba(148, 163, 184, 0.16);
-  color: var(--text-muted);
-  transition: background 0.3s ease, color 0.3s ease;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--secondary);
+  color: var(--muted-foreground);
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .streak-flame-premium.active .streak-flame-icon-box {
   background: var(--brand-sf-peach-500);
-  color: var(--brand-off-black);
+  color: #0f172a;
 }
 
 .streak-flame-premium.hot .streak-flame-icon-box {
@@ -46,12 +51,12 @@
 .streak-flame-top-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
 }
 
 .streak-flame-count {
-  color: var(--text-primary);
-  font-size: 0.95rem;
+  color: var(--foreground);
+  font-size: 0.88rem;
   font-weight: 700;
   letter-spacing: -0.01em;
   white-space: nowrap;
@@ -62,20 +67,22 @@
   align-items: center;
   gap: 3px;
   padding: 1px 6px;
-  border: 1px solid rgba(56, 189, 248, 0.3);
+  border: 1px solid var(--brand-sf-blue-300);
   border-radius: var(--radius-full);
-  background: rgba(56, 189, 248, 0.14);
-  color: #0284c7;
+  background: var(--brand-sf-blue-100);
+  color: var(--brand-sf-blue-800);
   font-size: 0.68rem;
   font-weight: 700;
 }
 
 [data-theme='dark'] .streak-freeze-tag {
-  color: #7dd3fc;
+  border-color: rgba(147, 197, 253, 0.28);
+  background: var(--brand-sf-blue-1100);
+  color: var(--brand-sf-blue-300);
 }
 
 .streak-flame-best {
-  color: var(--text-muted);
+  color: var(--muted-foreground);
   font-size: 0.72rem;
   font-weight: 600;
   white-space: nowrap;
